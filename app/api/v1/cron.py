@@ -29,11 +29,13 @@ from app.models.finanzas import CronEjecucionLog, TasaCambioBcv
 from app.models.personal import Empleado
 from app.services.bcv_service import get_tasa_bcv_from_db
 from app.services.report_mailer import (
+    _get_db_config,
     get_google_bridge_url,
     parse_recipients,
     send_daily_executive_email,
 )
 from app.services.reportes.ejecutivo_diario_pdf import build_reporte_ejecutivo_diario
+from app.services.simulacion_erp_service import ejecutar_simulacion_operativa_diaria
 
 logger = logging.getLogger("cines_unidos.cron")
 router = APIRouter(prefix="/cron", tags=["Tareas Programadas Cloud (Supabase pg_cron)"])
@@ -41,6 +43,7 @@ router = APIRouter(prefix="/cron", tags=["Tareas Programadas Cloud (Supabase pg_
 TZ_VE = timezone(timedelta(hours=-4))
 _BCV_LOCK = threading.Lock()
 _REPORT_LOCK = threading.Lock()
+_SIMULACION_LOCK = threading.Lock()
 
 
 def _authorize_cron(
@@ -359,6 +362,99 @@ def previsualizar_pdf_ejecutivo_6am(
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{bundle.pdf_filename}"'},
     )
+
+
+@router.post("/simular-operacion-11pm")
+def ejecutar_cron_simulacion_11pm(
+    force: bool = Query(default=False, description="Ejecutar aunque ya haya corrido hoy"),
+    auth: dict[str, str] = Depends(_authorize_cron),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """
+    Cron 11:00 PM VET:
+    Genera movimientos operativos ERP aleatorios en múltiples sedes (recepciones 101,
+    surtidos 311 a barra/cuarto frío, salidas POS 261, mermas 551, recepciones 305 y
+    nuevas transferencias 303 en TRN-CIRCUITO) para visibilidad en el reporte de las 6:00 AM.
+    Puede pausarse sin redeploy fijando sistema_configuracion.simulacion_11pm_enabled = 'false'.
+    """
+    if not _SIMULACION_LOCK.acquire(blocking=False):
+        return {"status": "omitido", "detail": "Simulación operativa 11PM ya en ejecución."}
+
+    t0 = time.perf_counter()
+    iniciado = datetime.now(timezone.utc)
+    hoy_ve = iniciado.astimezone(TZ_VE).date()
+
+    try:
+        flag = _get_db_config(db, "simulacion_11pm_enabled").lower()
+        if not force and flag in ("false", "0", "no", "off"):
+            return {
+                "job": "simulacion_erp_11pm",
+                "estado": "omitido",
+                "detail": "Simulación nocturna desactivada vía sistema_configuracion (simulacion_11pm_enabled=false).",
+            }
+
+        if not force:
+            ya_corrio = (
+                db.execute(
+                    select(CronEjecucionLog)
+                    .where(
+                        CronEjecucionLog.job_name == "simulacion_erp_11pm",
+                        CronEjecucionLog.fecha_operativa == hoy_ve,
+                        CronEjecucionLog.estado == "exitoso",
+                        CronEjecucionLog.verificado.is_(True),
+                    )
+                    .limit(1)
+                )
+                .scalars()
+                .first()
+            )
+            if ya_corrio is not None:
+                return {
+                    "job": "simulacion_erp_11pm",
+                    "estado": "omitido",
+                    "detail": f"Simulación nocturna ya ejecutada hoy ({hoy_ve.isoformat()}, log #{ya_corrio.id}). Use force=true para repetir.",
+                }
+
+        resumen = ejecutar_simulacion_operativa_diaria(db)
+        dur_ms = int((time.perf_counter() - t0) * 1000)
+        ok = resumen.get("total_documentos_creados", 0) > 0
+        log = _registrar_log(
+            db,
+            job_name="simulacion_erp_11pm",
+            estado="exitoso" if ok else "fallido",
+            verificado=ok,
+            origen=auth["actor"],
+            detalle=resumen,
+            duracion_ms=dur_ms,
+            iniciado_en=iniciado,
+        )
+        return {
+            "log_id": log.id,
+            "job": "simulacion_erp_11pm",
+            "estado": log.estado,
+            "verificado": ok,
+            "duracion_ms": dur_ms,
+            "resumen": resumen,
+        }
+    except Exception as exc:
+        dur_ms = int((time.perf_counter() - t0) * 1000)
+        logger.exception("Error en cron simulacion_erp_11pm: %s", exc)
+        _registrar_log(
+            db,
+            job_name="simulacion_erp_11pm",
+            estado="fallido",
+            verificado=False,
+            origen=auth["actor"],
+            error=str(exc),
+            duracion_ms=dur_ms,
+            iniciado_en=iniciado,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error al ejecutar simulación operativa ERP 11PM: {exc}",
+        ) from exc
+    finally:
+        _SIMULACION_LOCK.release()
 
 
 @router.get("/status")

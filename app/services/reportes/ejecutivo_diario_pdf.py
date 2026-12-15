@@ -19,9 +19,9 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
-from app.models.enums import EstadoOrdenTrabajo, TipoAlmacen
+from app.models.enums import EstadoOrdenTrabajo, TipoAlmacen, TipoOperacionInventario
 from app.models.finanzas import CronEjecucionLog
-from app.models.inventario import Almacen, Producto, StockAlmacen
+from app.models.inventario import Almacen, DocumentoInventario, Producto, StockAlmacen
 from app.models.mantenimiento import Activo, OrdenDeTrabajo
 from app.models.operaciones import Cine, Incidencia, Sala
 from app.services.bcv_service import get_tasa_bcv_from_db
@@ -177,6 +177,41 @@ def build_reporte_ejecutivo_diario(
         .all()
     )
 
+    # 6. Movimientos / Documentos ERP registrados en las últimas 24 horas (incluye cierre 11:00 PM)
+    desde_24h = datetime.now(timezone.utc) - timedelta(hours=24)
+    docs_24h = list(
+        db.execute(
+            select(DocumentoInventario)
+            .options(
+                joinedload(DocumentoInventario.almacen_origen),
+                joinedload(DocumentoInventario.almacen_destino),
+            )
+            .where(DocumentoInventario.created_at >= desde_24h)
+            .order_by(DocumentoInventario.created_at.desc(), DocumentoInventario.id.desc())
+        )
+        .scalars()
+        .all()
+    )
+    conteo_ops_24h: dict[str, int] = {}
+    unidades_movidas_24h = 0
+    valor_movido_24h = Decimal("0.00")
+    for d in docs_24h:
+        k = d.tipo_operacion.value
+        conteo_ops_24h[k] = conteo_ops_24h.get(k, 0) + 1
+        unidades_movidas_24h += int(d.total_unidades or 0)
+        valor_movido_24h += Decimal(str(d.valor_total_usd or 0))
+
+    TIPO_DOC_ETIQUETA = {
+        TipoOperacionInventario.RECEPCION: "101 · Recepción",
+        TipoOperacionInventario.TRASLADO_INTERNO: "311 · Surtido Interno",
+        TipoOperacionInventario.TRANSFERENCIA_SEDE: "303 · Transferencia Sede",
+        TipoOperacionInventario.SALIDA_POS: "261 · Salida POS",
+        TipoOperacionInventario.CONSUMO_INTERNO: "201 · Consumo Interno",
+        TipoOperacionInventario.MERMA: "551 · Merma",
+        TipoOperacionInventario.AJUSTE_FISICO: "701/702 · Ajuste Físico",
+        TipoOperacionInventario.REVERSO: "102 · Reverso",
+    }
+
     # --- Construcción del PDF vectorial con CinesPdfBuilder (Cines Unidos) ---
     pdf = CinesPdfBuilder(
         title="Reporte Ejecutivo Diario — Circuito Cines Unidos",
@@ -296,8 +331,45 @@ def build_reporte_ejecutivo_diario(
         ],
     )
 
-    # Sección 2: Mercancía en Tránsito Activa
-    pdf.add_section_title(f"2. Mercancía en Tránsito Activa (TRN-CIRCUITO · {len(resumen.items_en_transito)} línea(s))")
+    # Sección 2: Actividad ERP de las Últimas 24 Horas (Recepciones, Surtidos, POS, Mermas, Transferencias)
+    pdf.add_section_title(
+        f"2. Movimientos ERP Registrados en las Últimas 24 Horas ({len(docs_24h)} documento(s) · "
+        f"{_fmt_int(unidades_movidas_24h)} u. · {_fmt_usd(valor_movido_24h)})"
+    )
+    rows_docs_24h = [
+        [
+            d.correlativo,
+            TIPO_DOC_ETIQUETA.get(d.tipo_operacion, d.tipo_operacion.value),
+            f"{d.almacen_origen.nombre if d.almacen_origen else '—'} -> {d.almacen_destino.nombre if d.almacen_destino else '—'}",
+            d.referencia_externa or "—",
+            _fmt_int(d.total_unidades),
+            _fmt_usd(d.valor_total_usd),
+            d.estado.value.replace("_", " ").upper(),
+        ]
+        for d in docs_24h[:30]
+    ]
+    pdf.add_table(
+        ["Documento", "Operación", "Origen -> Destino", "Referencia", "Unidades", "Valor USD", "Estado"],
+        rows_docs_24h,
+        width_ratios=[1.2, 1.35, 2.7, 1.25, 0.75, 0.95, 0.9],
+        aligns=["left", "left", "left", "left", "right", "right", "center"],
+        totals_row=(
+            [
+                f"TOTAL 24H ({len(docs_24h)} doc.)",
+                f"101:{conteo_ops_24h.get('recepcion', 0)} · 311:{conteo_ops_24h.get('traslado_interno', 0)} · 303:{conteo_ops_24h.get('transferencia_sede', 0)} · 261:{conteo_ops_24h.get('salida_pos', 0)}",
+                "—",
+                "—",
+                _fmt_int(unidades_movidas_24h),
+                _fmt_usd(valor_movido_24h),
+                "—",
+            ]
+            if rows_docs_24h
+            else None
+        ),
+    )
+
+    # Sección 3: Mercancía en Tránsito Activa
+    pdf.add_section_title(f"3. Mercancía en Tránsito Activa (TRN-CIRCUITO · {len(resumen.items_en_transito)} línea(s))")
     rows_trn = [
         [
             it.correlativo,
@@ -330,8 +402,8 @@ def build_reporte_ejecutivo_diario(
         ),
     )
 
-    # Sección 3: Top Alertas de Stock Crítico en Caramelería
-    pdf.add_section_title(f"3. Alertas de Stock Crítico en Caramelería ({len(productos_criticos)} SKUs)")
+    # Sección 4: Top Alertas de Stock Crítico en Caramelería
+    pdf.add_section_title(f"4. Alertas de Stock Crítico en Caramelería ({len(productos_criticos)} SKUs)")
     rows_crit = [
         [
             p.cine.nombre if p.cine else "Sin sede",
@@ -350,9 +422,9 @@ def build_reporte_ejecutivo_diario(
         aligns=["left", "left", "left", "right", "right", "center"],
     )
 
-    # Sección 4: Incidencias Abiertas y Órdenes de Mantenimiento Activas
+    # Sección 5: Incidencias Abiertas y Órdenes de Mantenimiento Activas
     pdf.add_section_title(
-        f"4. Operación Técnica de Salas ({len(incidencias_abiertas)} Incidencias abiertas · {len(ordenes_activas)} Órdenes activas)"
+        f"5. Operación Técnica de Salas ({len(incidencias_abiertas)} Incidencias abiertas · {len(ordenes_activas)} Órdenes activas)"
     )
     rows_inc = [
         [
@@ -405,6 +477,13 @@ def build_reporte_ejecutivo_diario(
         f"<strong>Tasa Oficial BCV ({bcv_snap.fecha}):</strong> USD Bs. {float(tasa_usd):,.4f}"
         + (f" · EUR Bs. {float(tasa_eur):,.4f}" if tasa_eur else "")
         + f" ({verif_label}).",
+        f"<strong>Actividad ERP Últimas 24h:</strong> {len(docs_24h)} documento(s) registrados "
+        f"({_fmt_int(unidades_movidas_24h)} u. · {_fmt_usd(valor_movido_24h)}) — "
+        f"{conteo_ops_24h.get('recepcion', 0)} recepciones (101), "
+        f"{conteo_ops_24h.get('traslado_interno', 0)} surtidos (311), "
+        f"{conteo_ops_24h.get('transferencia_sede', 0)} transferencias (303), "
+        f"{conteo_ops_24h.get('salida_pos', 0)} cierres POS (261) y "
+        f"{conteo_ops_24h.get('merma', 0)} mermas (551).",
         f"<strong>Consolidado de Sedes:</strong> {_fmt_int(resumen.total_unidades_sedes)} unidades valorizadas en "
         f"{_fmt_usd(resumen.valor_sedes_usd)} ({_fmt_bs(resumen.valor_sedes_bs)}) distribuidas en {len(sedes)} sedes activas.",
     ]
@@ -445,6 +524,10 @@ def build_reporte_ejecutivo_diario(
         "incidencias_abiertas": len(incidencias_abiertas),
         "incidencias_criticas": incidencias_criticas,
         "ordenes_activas": len(ordenes_activas),
+        "documentos_24h": len(docs_24h),
+        "unidades_movidas_24h": unidades_movidas_24h,
+        "valor_movido_24h_usd": float(valor_movido_24h),
+        "ops_24h_por_tipo": conteo_ops_24h,
         "pdf_filename": pdf_filename,
         "pdf_size_bytes": len(pdf_bytes),
     }

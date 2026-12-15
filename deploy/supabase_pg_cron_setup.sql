@@ -1,3 +1,5 @@
+--     * 10:58 PM VET = 02:58 UTC  -> Wake-up /health (despierta Render Free)
+--     * 11:00 PM VET = 03:00 UTC  -> POST /v1/cron/simular-operacion-11pm (movimientos ERP diarios)
 -- ============================================================================
 -- Cines Unidos Operaciones · Configuración de pg_cron + pg_net en Supabase
 -- Ejecutar en: Supabase Dashboard -> SQL Editor
@@ -9,6 +11,8 @@
 --     * 01:15 AM VET = 05:15 UTC  -> Auditor SQL: verifica tasa del día y reintenta si faltó
 --     * 05:58 AM VET = 09:58 UTC  -> Wake-up /health (despierta Render Free)
 --     * 06:00 AM VET = 10:00 UTC  -> POST /v1/cron/reporte-ejecutivo-6am (PDF + Correo)
+--     * 10:58 PM VET = 02:58 UTC  -> Wake-up /health (despierta Render Free)
+--     * 11:00 PM VET = 03:00 UTC  -> POST /v1/cron/simular-operacion-11pm (movimientos ERP diarios)
 -- ============================================================================
 
 -- 1. Habilitar extensiones requeridas en Supabase
@@ -183,7 +187,9 @@ BEGIN
     'cines_bcv_sync_0100am_ve',
     'cines_bcv_verify_0115am_ve',
     'cines_wakeup_0558am_ve',
-    'cines_reporte_pdf_0600am_ve'
+    'cines_reporte_pdf_0600am_ve',
+    'cines_wakeup_1058pm_ve',
+    'cines_simulacion_erp_1100pm_ve'
   ] LOOP
     IF EXISTS (SELECT 1 FROM cron.job WHERE jobname = v_job) THEN
       PERFORM cron.unschedule(v_job);
@@ -224,6 +230,20 @@ SELECT cron.schedule(
   'cines_reporte_pdf_0600am_ve',
   '0 10 * * *',
   $$ SELECT public.disparar_cron_cines('/v1/cron/reporte-ejecutivo-6am', 60000); $$
+);
+
+-- 10:58 PM VET (02:58 UTC): Despierta Render Free antes de la jornada operativa nocturna
+SELECT cron.schedule(
+  'cines_wakeup_1058pm_ve',
+  '58 2 * * *',
+  $$ SELECT public.wakeup_backend_cines(); $$
+);
+
+-- 11:00 PM VET (03:00 UTC): Genera movimientos ERP aleatorios de varias sucursales para el cierre del día
+SELECT cron.schedule(
+  'cines_simulacion_erp_1100pm_ve',
+  '0 3 * * *',
+  $$ SELECT public.disparar_cron_cines('/v1/cron/simular-operacion-11pm', 60000); $$
 );
 
 -- Verificar jobs creados:
