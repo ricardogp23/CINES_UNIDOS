@@ -1,0 +1,828 @@
+import { clearSession, getToken } from "@/lib/session";
+import type {
+  Activo,
+  ActivoCreatePayload,
+  Almacen,
+  AprovisionarAlmacenesResultado,
+  AuditoriaTransitoERP,
+  CatalogoPermisos,
+  ConsultaDisponiblesParams,
+  ConteoFisicoResultado,
+  CopiarSemanaPayload,
+  CopiarSemanaResultado,
+  DocumentoInventario,
+  Empleado,
+  EstadoDocumentoInventario,
+  EstadoIncidencia,
+  EstadoTurno,
+  FiltrosActivosParams,
+  FiltrosEmpleadosParams,
+  FiltrosMovimientosParams,
+  FiltrosOrdenesParams,
+  FiltrosProductosConsolidadosParams,
+  FiltrosProductosParams,
+  FiltrosTurnosParams,
+  FiltrosUsuariosParams,
+  GenerarPreventivasResponse,
+  Incidencia,
+  IncidenciaBitacoraEvento,
+  IncidenciaCreatePayload,
+  IncidenciaDetalle,
+  IncidenciaEstadoConfig,
+  IncidenciaEstadoCreatePayload,
+  IncidenciaEstadoUpdatePayload,
+  IncidenciaUpdatePayload,
+  IngestaPOSResponse,
+  KardexMovimiento,
+  LoginResponse,
+  Movimiento,
+  MovimientoCreatePayload,
+  OrdenTrabajo,
+  OrdenTrabajoUpdatePayload,
+  Paginated,
+  PermisoOverride,
+  PrioridadIncidencia,
+  Producto,
+  ProductoConsolidadoResponse,
+  ProductoCreatePayload,
+  ProductoUpdatePayload,
+  RegistroVentaPOSItem,
+  ResetPasswordResponse,
+  ResumenInventarioERP,
+  Sala,
+  SalaCreatePayload,
+  SalaUpdatePayload,
+  Sede,
+  SedeCreatePayload,
+  SedeUpdatePayload,
+  StockAlmacenItem,
+  TasaBcv,
+  TipoAlmacen,
+  TipoOperacionInventario,
+  Turno,
+  TurnoCreatePayload,
+  TurnoLoteResultado,
+  TurnoUpdatePayload,
+  Usuario,
+  UsuarioCreatePayload,
+  UsuarioCreateResponse,
+  UsuarioDetalle,
+  UsuarioPermisosResponse,
+  UsuarioUpdatePayload,
+} from "@/types";
+
+/**
+ * Cliente HTTP centralizado.
+ * - Adjunta `Authorization: Bearer <token>` automáticamente.
+ * - Ante un 401 en endpoints protegidos: limpia la sesión y redirige a /login.
+ * - Las rutas pasan por el rewrite /backend/* de next.config.ts (sin CORS).
+ */
+
+const BASE_URL = "/backend/v1";
+
+export class ApiError extends Error {
+  readonly status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+interface RequestOptions extends Omit<RequestInit, "body"> {
+  body?: unknown;
+  /** false para endpoints públicos (login). */
+  auth?: boolean;
+}
+
+function extractDetail(body: unknown, fallback: string): string {
+  if (body === null || typeof body !== "object" || !("detail" in body)) return fallback;
+  const detail = (body as { detail: unknown }).detail;
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail)) {
+    const mensajes = detail
+      .map((item: unknown) =>
+        item !== null && typeof item === "object" && typeof (item as { msg?: unknown }).msg === "string"
+          ? (item as { msg: string }).msg
+          : null,
+      )
+      .filter((msg): msg is string => msg !== null);
+    if (mensajes.length > 0) return mensajes.join(" · ");
+  }
+  return fallback;
+}
+
+async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const { auth = true, body, headers, ...rest } = options;
+  const finalHeaders = new Headers(headers);
+  finalHeaders.set("Accept", "application/json");
+  if (body !== undefined) finalHeaders.set("Content-Type", "application/json");
+  if (auth) {
+    const token = getToken();
+    if (token) finalHeaders.set("Authorization", `Bearer ${token}`);
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(`${BASE_URL}${path}`, {
+      ...rest,
+      headers: finalHeaders,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiError(0, "No se pudo conectar con la API. Verifique que el backend esté activo en el puerto 8011.");
+  }
+
+  if (response.status === 401 && auth) {
+    clearSession();
+    if (typeof window !== "undefined" && window.location.pathname !== "/login") {
+      window.location.replace("/login?sesion=expirada");
+    }
+    throw new ApiError(401, "Su sesión expiró. Inicie sesión nuevamente.");
+  }
+
+  const text = await response.text();
+  let data: unknown = null;
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = null;
+    }
+  }
+
+  if (!response.ok) {
+    throw new ApiError(response.status, extractDetail(data, `Error ${response.status} al contactar la API.`));
+  }
+  return data as T;
+}
+
+export function errorMessage(error: unknown): string {
+  if (error instanceof ApiError) return error.message;
+  if (error instanceof Error) return error.message;
+  return "Ocurrió un error inesperado.";
+}
+
+export interface FiltrosIncidencias {
+  cineId?: number;
+  salaId?: number;
+  estado?: string;
+  prioridad?: PrioridadIncidencia;
+  q?: string;
+  fechaDesde?: string;
+  fechaHasta?: string;
+  limit?: number;
+  offset?: number;
+}
+
+export const api = {
+  login(email: string, password: string): Promise<LoginResponse> {
+    return request<LoginResponse>("/auth/login", {
+      method: "POST",
+      body: { email, password },
+      auth: false,
+    });
+  },
+
+  listarSalas(filtros: { cineId?: number; activa?: boolean; q?: string } = {}): Promise<Paginated<Sala>> {
+    const params = new URLSearchParams({ limit: "500" });
+    if (filtros.cineId) params.set("cine_id", String(filtros.cineId));
+    if (filtros.activa !== undefined) params.set("activa", String(filtros.activa));
+    if (filtros.q) params.set("q", filtros.q);
+    return request<Paginated<Sala>>(`/salas?${params.toString()}`);
+  },
+
+  crearSala(payload: SalaCreatePayload): Promise<Sala> {
+    return request<Sala>("/salas", { method: "POST", body: payload });
+  },
+
+  actualizarSala(salaId: number, payload: SalaUpdatePayload): Promise<Sala> {
+    return request<Sala>(`/salas/${salaId}`, { method: "PATCH", body: payload });
+  },
+
+  getEstadosIncidencia(includeInactive = false): Promise<IncidenciaEstadoConfig[]> {
+    const qs = includeInactive ? "?include_inactive=true" : "";
+    return request<IncidenciaEstadoConfig[]>(`/incidencias/estados${qs}`);
+  },
+
+  crearEstadoIncidencia(
+    payload: IncidenciaEstadoCreatePayload,
+  ): Promise<IncidenciaEstadoConfig> {
+    return request<IncidenciaEstadoConfig>("/incidencias/estados", {
+      method: "POST",
+      body: payload,
+    });
+  },
+
+  actualizarEstadoIncidencia(
+    estadoId: number,
+    payload: IncidenciaEstadoUpdatePayload,
+  ): Promise<IncidenciaEstadoConfig> {
+    return request<IncidenciaEstadoConfig>(`/incidencias/estados/${estadoId}`, {
+      method: "PATCH",
+      body: payload,
+    });
+  },
+
+  async descargarReporte(
+    path: string,
+    formato: "pdf" | "excel",
+    params: Record<string, string | number | boolean | null | undefined> = {},
+    fallbackName = "reporte_cines_unidos",
+  ): Promise<void> {
+    const qs = new URLSearchParams({ formato });
+    for (const [key, val] of Object.entries(params)) {
+      if (val === undefined || val === null || val === "") continue;
+      qs.set(key, String(val));
+    }
+
+    const token = getToken();
+    const res = await fetch(`${BASE_URL}${path}?${qs.toString()}`, {
+      method: "GET",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) {
+      throw new ApiError(res.status, `No se pudo generar el reporte (${res.status}).`);
+    }
+
+    const disp = res.headers.get("Content-Disposition") ?? "";
+    const match = /filename="?([^";]+)"?/i.exec(disp);
+    const ext = formato === "excel" ? "xlsx" : "pdf";
+    const filename = match?.[1] ?? `${fallbackName}.${ext}`;
+
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  },
+
+  async exportarIncidencias(
+    formato: "pdf" | "excel",
+    filtros: FiltrosIncidencias = {},
+  ): Promise<void> {
+    const params = new URLSearchParams({ formato });
+    if (filtros.cineId) params.set("cine_id", String(filtros.cineId));
+    if (filtros.salaId) params.set("sala_id", String(filtros.salaId));
+    if (filtros.estado) params.set("estado", filtros.estado);
+    if (filtros.prioridad) params.set("prioridad", filtros.prioridad);
+    if (filtros.q && filtros.q.trim()) params.set("q", filtros.q.trim());
+    if (filtros.fechaDesde) params.set("fecha_desde", filtros.fechaDesde);
+    if (filtros.fechaHasta) params.set("fecha_hasta", filtros.fechaHasta);
+
+    const token = getToken();
+    const res = await fetch(`${BASE_URL}/incidencias/exportar?${params.toString()}`, {
+      method: "GET",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) {
+      throw new ApiError(res.status, `No se pudo exportar el reporte (${res.status}).`);
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download =
+      formato === "excel"
+        ? "reporte_incidencias_cines_unidos.xlsx"
+        : "reporte_incidencias_cines_unidos.pdf";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  },
+
+  listarIncidencias(filtros: FiltrosIncidencias = {}): Promise<Paginated<Incidencia>> {
+    const params = new URLSearchParams({
+      limit: String(filtros.limit ?? 20),
+      offset: String(filtros.offset ?? 0),
+    });
+    if (filtros.cineId) params.set("cine_id", String(filtros.cineId));
+    if (filtros.salaId) params.set("sala_id", String(filtros.salaId));
+    if (filtros.estado) params.set("estado", filtros.estado);
+    if (filtros.prioridad) params.set("prioridad", filtros.prioridad);
+    if (filtros.q && filtros.q.trim()) params.set("q", filtros.q.trim());
+    if (filtros.fechaDesde) params.set("fecha_desde", filtros.fechaDesde);
+    if (filtros.fechaHasta) params.set("fecha_hasta", filtros.fechaHasta);
+    return request<Paginated<Incidencia>>(`/incidencias?${params.toString()}`);
+  },
+
+  obtenerIncidencia(id: number): Promise<IncidenciaDetalle> {
+    return request<IncidenciaDetalle>(`/incidencias/${id}`);
+  },
+
+  reportarIncidencia(payload: IncidenciaCreatePayload): Promise<Incidencia> {
+    return request<Incidencia>("/incidencias", { method: "POST", body: payload });
+  },
+
+  actualizarIncidencia(
+    id: number,
+    payload: IncidenciaUpdatePayload,
+  ): Promise<IncidenciaDetalle> {
+    return request<IncidenciaDetalle>(`/incidencias/${id}`, {
+      method: "PATCH",
+      body: payload,
+    });
+  },
+
+  cambiarEstadoIncidencia(
+    id: number,
+    estado: string,
+    nota?: string,
+  ): Promise<IncidenciaDetalle> {
+    return request<IncidenciaDetalle>(`/incidencias/${id}`, {
+      method: "PATCH",
+      body: nota && nota.trim() ? { estado, nota: nota.trim() } : { estado },
+    });
+  },
+
+  eliminarIncidencia(id: number): Promise<void> {
+    return request<void>(`/incidencias/${id}`, { method: "DELETE" });
+  },
+
+  agregarNotaBitacora(
+    id: number,
+    mensaje: string,
+    tipo_evento: "nota" | "llamada" | "whatsapp" | "correo" | "visita" = "nota",
+  ): Promise<IncidenciaBitacoraEvento> {
+    return request<IncidenciaBitacoraEvento>(`/incidencias/${id}/bitacora`, {
+      method: "POST",
+      body: { mensaje, tipo_evento },
+    });
+  },
+
+  // --- Módulo CMMS (Activos y Órdenes de Trabajo) ---
+
+  getActivos(filtros: FiltrosActivosParams = {}): Promise<Paginated<Activo>> {
+    const params = new URLSearchParams({ limit: "200" });
+    if (filtros.salaId) params.set("sala_id", String(filtros.salaId));
+    if (filtros.tipo) params.set("tipo", filtros.tipo);
+    return request<Paginated<Activo>>(`/activos?${params.toString()}`);
+  },
+
+  crearActivo(payload: ActivoCreatePayload): Promise<Activo> {
+    return request<Activo>("/activos", { method: "POST", body: payload });
+  },
+
+  getOrdenes(filtros: FiltrosOrdenesParams = {}): Promise<Paginated<OrdenTrabajo>> {
+    const params = new URLSearchParams({ limit: "200" });
+    if (filtros.estado) params.set("estado", filtros.estado);
+    if (filtros.activoId) params.set("activo_id", String(filtros.activoId));
+    if (filtros.tecnicoId) params.set("tecnico_id", String(filtros.tecnicoId));
+    return request<Paginated<OrdenTrabajo>>(`/ordenes?${params.toString()}`);
+  },
+
+  asignarTecnico(ordenId: number, tecnicoId: number): Promise<OrdenTrabajo> {
+    return request<OrdenTrabajo>(`/ordenes/${ordenId}/asignar-tecnico`, {
+      method: "PUT",
+      body: { tecnico_id: tecnicoId },
+    });
+  },
+
+  cambiarEstadoOrden(ordenId: number, payload: OrdenTrabajoUpdatePayload): Promise<OrdenTrabajo> {
+    return request<OrdenTrabajo>(`/ordenes/${ordenId}/estado`, {
+      method: "PATCH",
+      body: payload,
+    });
+  },
+
+  generarPreventivas(): Promise<GenerarPreventivasResponse> {
+    return request<GenerarPreventivasResponse>("/ordenes/generar-preventivas", {
+      method: "POST",
+    });
+  },
+
+  getTecnicos(): Promise<Paginated<Empleado>> {
+    return request<Paginated<Empleado>>("/empleados?rol=tecnico&activo=true&limit=200");
+  },
+
+  // --- Módulo Personal y Turnos ---
+
+  getTurnos(filtros: FiltrosTurnosParams = {}): Promise<Paginated<Turno>> {
+    const params = new URLSearchParams({ limit: "500" });
+    if (filtros.empleadoId) params.set("empleado_id", String(filtros.empleadoId));
+    if (filtros.cineId) params.set("cine_id", String(filtros.cineId));
+    if (filtros.salaId) params.set("sala_id", String(filtros.salaId));
+    if (filtros.area) params.set("area", filtros.area);
+    if (filtros.estado) params.set("estado", filtros.estado);
+    if (filtros.fechaDesde) params.set("fecha_desde", filtros.fechaDesde);
+    if (filtros.fechaHasta) params.set("fecha_hasta", filtros.fechaHasta);
+    return request<Paginated<Turno>>(`/turnos?${params.toString()}`);
+  },
+
+  crearTurno(payload: TurnoCreatePayload): Promise<Turno> {
+    return request<Turno>("/turnos", { method: "POST", body: payload });
+  },
+
+  crearTurnosLote(turnos: TurnoCreatePayload[]): Promise<TurnoLoteResultado> {
+    return request<TurnoLoteResultado>("/turnos/lote", {
+      method: "POST",
+      body: { turnos },
+    });
+  },
+
+  actualizarTurno(turnoId: number, payload: TurnoUpdatePayload): Promise<Turno> {
+    return request<Turno>(`/turnos/${turnoId}`, { method: "PATCH", body: payload });
+  },
+
+  copiarSemanaTurnos(payload: CopiarSemanaPayload): Promise<CopiarSemanaResultado> {
+    return request<CopiarSemanaResultado>("/turnos/copiar-semana", {
+      method: "POST",
+      body: payload,
+    });
+  },
+
+  cambiarEstadoTurno(turnoId: number, estado: EstadoTurno): Promise<Turno> {
+    return request<Turno>(`/turnos/${turnoId}/estado`, {
+      method: "PATCH",
+      body: { estado },
+    });
+  },
+
+  cancelarTurno(turnoId: number): Promise<Turno> {
+    return request<Turno>(`/turnos/${turnoId}/estado`, {
+      method: "PATCH",
+      body: { estado: "cancelado" },
+    });
+  },
+
+  getEmpleados(filtros: FiltrosEmpleadosParams = {}): Promise<Paginated<Empleado>> {
+    const params = new URLSearchParams({ limit: "200" });
+    if (filtros.rol) params.set("rol", filtros.rol);
+    if (filtros.activo !== undefined) params.set("activo", String(filtros.activo));
+    return request<Paginated<Empleado>>(`/empleados?${params.toString()}`);
+  },
+
+  getDisponibles(params: ConsultaDisponiblesParams): Promise<Empleado[]> {
+    const query = new URLSearchParams({
+      fecha_inicio: params.fechaInicio,
+      fecha_fin: params.fechaFin,
+    });
+    if (params.rol) query.set("rol", params.rol);
+    if (params.cineId) query.set("cine_id", String(params.cineId));
+    return request<Empleado[]>(`/empleados/disponibles?${query.toString()}`);
+  },
+
+  // --- Módulo Sedes y Tasa BCV ---
+
+  getSedes(ciudad?: string): Promise<Paginated<Sede>> {
+    const params = new URLSearchParams({ limit: "100" });
+    if (ciudad) params.set("ciudad", ciudad);
+    return request<Paginated<Sede>>(`/sedes?${params.toString()}`);
+  },
+
+  crearSede(payload: SedeCreatePayload): Promise<Sede> {
+    return request<Sede>("/sedes", { method: "POST", body: payload });
+  },
+
+  actualizarSede(sedeId: number, payload: SedeUpdatePayload): Promise<Sede> {
+    return request<Sede>(`/sedes/${sedeId}`, { method: "PATCH", body: payload });
+  },
+
+  getSalasSede(sedeId: number): Promise<Sala[]> {
+    return request<Sala[]>(`/sedes/${sedeId}/salas`);
+  },
+
+  actualizarSalaSede(
+    sedeId: number,
+    salaId: number,
+    payload: SalaUpdatePayload,
+  ): Promise<Sala> {
+    return request<Sala>(`/sedes/${sedeId}/salas/${salaId}`, {
+      method: "PATCH",
+      body: payload,
+    });
+  },
+
+  getTasaBcv(refresh = false): Promise<TasaBcv> {
+    return request<TasaBcv>(refresh ? "/tasa-bcv?refresh=true" : "/tasa-bcv");
+  },
+
+  // --- Módulo Caramelería e Inventario ---
+
+  getProductos(filtros: FiltrosProductosParams = {}): Promise<Paginated<Producto>> {
+    const params = new URLSearchParams({ limit: "500" });
+    if (filtros.cineId) params.set("cine_id", String(filtros.cineId));
+    if (filtros.categoria) params.set("categoria", filtros.categoria);
+    if (filtros.bajoStock !== undefined) params.set("bajo_stock", String(filtros.bajoStock));
+    if (filtros.q) params.set("q", filtros.q);
+    return request<Paginated<Producto>>(`/productos?${params.toString()}`);
+  },
+
+  getProductosConsolidados(
+    filtros: FiltrosProductosConsolidadosParams = {},
+  ): Promise<ProductoConsolidadoResponse> {
+    const params = new URLSearchParams();
+    if (filtros.cineId) params.set("cine_id", String(filtros.cineId));
+    if (filtros.categoria) params.set("categoria", filtros.categoria);
+    if (filtros.bajoStock !== undefined) params.set("bajo_stock", String(filtros.bajoStock));
+    if (filtros.estadoStock) params.set("estado_stock", filtros.estadoStock);
+    if (filtros.q && filtros.q.trim()) params.set("q", filtros.q.trim());
+    const qs = params.toString();
+    return request<ProductoConsolidadoResponse>(
+      qs ? `/productos/consolidado?${qs}` : "/productos/consolidado",
+    );
+  },
+
+  getBajoStock(): Promise<Producto[]> {
+    return request<Producto[]>("/productos/bajo-stock");
+  },
+
+  crearProducto(payload: ProductoCreatePayload): Promise<Producto> {
+    return request<Producto>("/productos", { method: "POST", body: payload });
+  },
+
+  actualizarProducto(productoId: number, payload: ProductoUpdatePayload): Promise<Producto> {
+    return request<Producto>(`/productos/${productoId}`, { method: "PATCH", body: payload });
+  },
+
+  getMovimientos(filtros: FiltrosMovimientosParams = {}): Promise<Paginated<Movimiento>> {
+    const params = new URLSearchParams({
+      limit: String(filtros.limit ?? 20),
+      offset: String(filtros.offset ?? 0),
+    });
+    if (filtros.cineId) params.set("cine_id", String(filtros.cineId));
+    if (filtros.productoId) params.set("producto_id", String(filtros.productoId));
+    if (filtros.tipo) params.set("tipo", filtros.tipo);
+    if (filtros.empleadoId) params.set("empleado_id", String(filtros.empleadoId));
+    if (filtros.fechaDesde) params.set("fecha_desde", filtros.fechaDesde);
+    if (filtros.fechaHasta) params.set("fecha_hasta", filtros.fechaHasta);
+    return request<Paginated<Movimiento>>(`/movimientos?${params.toString()}`);
+  },
+
+  crearMovimiento(payload: MovimientoCreatePayload): Promise<Movimiento> {
+    return request<Movimiento>("/movimientos", { method: "POST", body: payload });
+  },
+
+  ingestaPOS(items: RegistroVentaPOSItem[]): Promise<IngestaPOSResponse> {
+    return request<IngestaPOSResponse>("/integracion/pos/ingesta", {
+      method: "POST",
+      body: items,
+    });
+  },
+
+  // --- Módulo Usuarios, Permisos y Cambio Obligatorio ---
+
+  cambiarPasswordObligatorio(passwordNueva: string): Promise<{ message: string }> {
+    return request<{ message: string }>("/auth/cambiar-password-obligatorio", {
+      method: "POST",
+      body: { password_nueva: passwordNueva },
+    });
+  },
+
+  getUsuarios(filtros: FiltrosUsuariosParams = {}): Promise<Paginated<Usuario>> {
+    const params = new URLSearchParams({ limit: "200" });
+    if (filtros.rol) params.set("rol", filtros.rol);
+    if (filtros.activo !== undefined) params.set("activo", String(filtros.activo));
+    if (filtros.email && filtros.email.trim()) params.set("email", filtros.email.trim());
+    return request<Paginated<Usuario>>(`/usuarios?${params.toString()}`);
+  },
+
+  crearUsuario(payload: UsuarioCreatePayload): Promise<UsuarioCreateResponse> {
+    return request<UsuarioCreateResponse>("/usuarios", {
+      method: "POST",
+      body: payload,
+    });
+  },
+
+  actualizarUsuario(usuarioId: number, payload: UsuarioUpdatePayload): Promise<UsuarioDetalle> {
+    return request<UsuarioDetalle>(`/usuarios/${usuarioId}`, {
+      method: "PATCH",
+      body: payload,
+    });
+  },
+
+  activarDesactivarUsuario(usuarioId: number, activo: boolean): Promise<Usuario> {
+    return request<Usuario>(`/usuarios/${usuarioId}/estado`, {
+      method: "PATCH",
+      body: { activo },
+    });
+  },
+
+  resetPassword(usuarioId: number): Promise<ResetPasswordResponse> {
+    return request<ResetPasswordResponse>(`/usuarios/${usuarioId}/reset-password`, {
+      method: "POST",
+    });
+  },
+
+  getPermisos(usuarioId: number): Promise<UsuarioPermisosResponse> {
+    return request<UsuarioPermisosResponse>(`/usuarios/${usuarioId}/permisos`);
+  },
+
+  actualizarPermisos(
+    usuarioId: number,
+    overrides: PermisoOverride[],
+  ): Promise<UsuarioPermisosResponse> {
+    return request<UsuarioPermisosResponse>(`/usuarios/${usuarioId}/permisos`, {
+      method: "PUT",
+      body: {
+        overrides: overrides.map((o) => ({
+          modulo: o.modulo,
+          accion: o.accion,
+          permitido: o.permitido,
+        })),
+      },
+    });
+  },
+
+  getCatalogoPermisos(): Promise<CatalogoPermisos> {
+    return request<CatalogoPermisos>("/permisos/catalogo");
+  },
+
+  // --- Inventario ERP (Almacenes, Doble Partida, Tránsito y Conteo Físico) ---
+
+  listarAlmacenes(params: {
+    cineId?: number | null;
+    incluirVirtuales?: boolean;
+    incluirTransito?: boolean;
+    soloActivos?: boolean;
+  } = {}): Promise<Almacen[]> {
+    const qs = new URLSearchParams();
+    if (params.cineId) qs.set("cine_id", String(params.cineId));
+    if (params.incluirVirtuales) qs.set("incluir_virtuales", "true");
+    if (params.incluirTransito === false) qs.set("incluir_transito", "false");
+    if (params.soloActivos === false) qs.set("solo_activos", "false");
+    const q = qs.toString();
+    return request<Almacen[]>(`/inventario/almacenes${q ? `?${q}` : ""}`);
+  },
+
+  crearAlmacen(payload: {
+    cine_id?: number | null;
+    codigo: string;
+    nombre: string;
+    tipo: TipoAlmacen;
+  }): Promise<Almacen> {
+    return request<Almacen>("/inventario/almacenes", {
+      method: "POST",
+      body: payload,
+    });
+  },
+
+  actualizarAlmacen(
+    almacenId: number,
+    payload: { nombre?: string; activo?: boolean },
+  ): Promise<Almacen> {
+    return request<Almacen>(`/inventario/almacenes/${almacenId}`, {
+      method: "PATCH",
+      body: payload,
+    });
+  },
+
+  aprovisionarAlmacenesFaltantes(): Promise<AprovisionarAlmacenesResultado> {
+    return request<AprovisionarAlmacenesResultado>("/inventario/almacenes/aprovisionar-faltantes", {
+      method: "POST",
+    });
+  },
+
+  obtenerAuditoriaTransito(): Promise<AuditoriaTransitoERP> {
+    return request<AuditoriaTransitoERP>("/inventario/transito/auditoria");
+  },
+
+  obtenerResumenInventarioErp(cineId?: number | null): Promise<ResumenInventarioERP> {
+    const q = cineId ? `?cine_id=${cineId}` : "";
+    return request<ResumenInventarioERP>(`/inventario/resumen${q}`);
+  },
+
+  listarExistenciasAlmacen(params: {
+    cineId?: number | null;
+    almacenId?: number | null;
+    q?: string;
+    soloConStock?: boolean;
+    soloBajoMinimo?: boolean;
+    incluirTransito?: boolean;
+    limit?: number;
+    offset?: number;
+  } = {}): Promise<Paginated<StockAlmacenItem>> {
+    const qs = new URLSearchParams({
+      limit: String(params.limit ?? 100),
+      offset: String(params.offset ?? 0),
+    });
+    if (params.cineId) qs.set("cine_id", String(params.cineId));
+    if (params.almacenId) qs.set("almacen_id", String(params.almacenId));
+    if (params.q && params.q.trim()) qs.set("q", params.q.trim());
+    if (params.soloConStock === false) qs.set("solo_con_stock", "false");
+    if (params.soloBajoMinimo) qs.set("solo_bajo_minimo", "true");
+    if (params.incluirTransito === false) qs.set("incluir_transito", "false");
+    return request<Paginated<StockAlmacenItem>>(`/inventario/existencias?${qs.toString()}`);
+  },
+
+  listarDocumentosInventario(params: {
+    cineId?: number | null;
+    almacenId?: number | null;
+    tipoOperacion?: TipoOperacionInventario | null;
+    estado?: EstadoDocumentoInventario | null;
+    q?: string;
+    limit?: number;
+    offset?: number;
+  } = {}): Promise<Paginated<DocumentoInventario>> {
+    const qs = new URLSearchParams({
+      limit: String(params.limit ?? 50),
+      offset: String(params.offset ?? 0),
+    });
+    if (params.cineId) qs.set("cine_id", String(params.cineId));
+    if (params.almacenId) qs.set("almacen_id", String(params.almacenId));
+    if (params.tipoOperacion) qs.set("tipo_operacion", params.tipoOperacion);
+    if (params.estado) qs.set("estado", params.estado);
+    if (params.q && params.q.trim()) qs.set("q", params.q.trim());
+    return request<Paginated<DocumentoInventario>>(`/inventario/documentos?${qs.toString()}`);
+  },
+
+  obtenerDocumentoInventario(id: number): Promise<DocumentoInventario> {
+    return request<DocumentoInventario>(`/inventario/documentos/${id}`);
+  },
+
+  crearDocumentoInventario(payload: {
+    tipo_operacion: TipoOperacionInventario;
+    almacen_origen_id?: number | null;
+    almacen_destino_id?: number | null;
+    usar_transito?: boolean;
+    referencia_externa?: string | null;
+    motivo?: string | null;
+    validar_inmediatamente?: boolean;
+    lineas: {
+      producto_id: number;
+      cantidad: number;
+      lote?: string;
+      fecha_vencimiento?: string | null;
+      costo_unitario_usd?: number | null;
+      notas?: string | null;
+    }[];
+  }): Promise<DocumentoInventario> {
+    return request<DocumentoInventario>("/inventario/documentos", {
+      method: "POST",
+      body: payload,
+    });
+  },
+
+  validarDocumentoInventario(id: number): Promise<DocumentoInventario> {
+    return request<DocumentoInventario>(`/inventario/documentos/${id}/validar`, {
+      method: "POST",
+    });
+  },
+
+  recibirTransito(
+    id: number,
+    payload: {
+      motivo_diferencia?: string | null;
+      lineas: {
+        linea_id: number;
+        cantidad_recibida: number;
+        cantidad_merma?: number;
+        notas?: string | null;
+      }[];
+    },
+  ): Promise<DocumentoInventario> {
+    return request<DocumentoInventario>(`/inventario/documentos/${id}/recibir`, {
+      method: "POST",
+      body: payload,
+    });
+  },
+
+  reversarDocumentoInventario(id: number, motivo: string): Promise<DocumentoInventario> {
+    return request<DocumentoInventario>(`/inventario/documentos/${id}/reversar`, {
+      method: "POST",
+      body: { motivo },
+    });
+  },
+
+  aplicarConteoFisico(payload: {
+    almacen_id: number;
+    referencia_externa?: string | null;
+    motivo: string;
+    lineas: { producto_id: number; lote: string; cantidad_contada: number }[];
+  }): Promise<ConteoFisicoResultado> {
+    return request<ConteoFisicoResultado>("/inventario/conteo-fisico", {
+      method: "POST",
+      body: payload,
+    });
+  },
+
+  listarKardexErp(params: {
+    cineId?: number | null;
+    almacenId?: number | null;
+    codigoMovimiento?: string | null;
+    fechaDesde?: string | null;
+    fechaHasta?: string | null;
+    q?: string;
+    limit?: number;
+    offset?: number;
+  } = {}): Promise<Paginated<KardexMovimiento>> {
+    const qs = new URLSearchParams({
+      limit: String(params.limit ?? 80),
+      offset: String(params.offset ?? 0),
+    });
+    if (params.cineId) qs.set("cine_id", String(params.cineId));
+    if (params.almacenId) qs.set("almacen_id", String(params.almacenId));
+    if (params.codigoMovimiento) qs.set("codigo_movimiento", params.codigoMovimiento);
+    if (params.fechaDesde) qs.set("fecha_desde", params.fechaDesde);
+    if (params.fechaHasta) qs.set("fecha_hasta", params.fechaHasta);
+    if (params.q && params.q.trim()) qs.set("q", params.q.trim());
+    return request<Paginated<KardexMovimiento>>(`/inventario/kardex?${qs.toString()}`);
+  },
+};

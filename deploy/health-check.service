@@ -1,0 +1,9 @@
+[Unit]
+Description=Cines Unidos — Chequeo de salud y observabilidad local
+After=network.target
+
+[Service]
+Type=oneshot
+# Reemplazar %h/SISTEMAS/CINES-UNIDOS por la ruta real del repositorio
+WorkingDirectory=%h/SISTEMAS/CINES-UNIDOS
+ExecStart=%h/SISTEMAS/CINES-UNIDOS/scripts/health_check_cron.sh

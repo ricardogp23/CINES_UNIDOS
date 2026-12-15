@@ -1,0 +1,53 @@
+from fastapi import FastAPI
+
+from app.api.v1.activos import router as activos_router
+from app.api.v1.auth import router as auth_router
+from app.api.v1.bcv import router as bcv_router
+from app.api.v1.cron import router as cron_router
+from app.api.v1.empleados import router as empleados_router
+from app.api.v1.incidencias import router as incidencias_router
+from app.api.v1.integracion_pos import router as integracion_pos_router
+from app.api.v1.inventario_erp import router as inventario_erp_router
+from app.api.v1.movimientos import router as movimientos_router
+from app.api.v1.ordenes_trabajo import router as ordenes_trabajo_router
+from app.api.v1.permisos import router as permisos_router
+from app.api.v1.productos import router as productos_router
+from app.api.v1.reportes import router as reportes_router
+from app.api.v1.router import api_v1_router
+from app.api.v1.sedes import router as sedes_router
+from app.api.v1.turnos import router as turnos_router
+from app.api.v1.usuarios import router as usuarios_router
+from app.core.config import settings
+
+app = FastAPI(
+    title=settings.app_name,
+    description=(
+        "API de Gestión Interna — Cines Unidos. "
+        "Módulos: Operaciones de Sala, Caramelería/Inventario, Personal/Turnos y Mantenimiento (CMMS)."
+    ),
+    version="0.6.0",
+    debug=settings.debug,
+)
+
+app.include_router(auth_router, prefix=settings.api_v1_prefix)
+app.include_router(bcv_router, prefix=settings.api_v1_prefix)
+app.include_router(usuarios_router, prefix=settings.api_v1_prefix)
+app.include_router(permisos_router, prefix=settings.api_v1_prefix)
+app.include_router(sedes_router, prefix=settings.api_v1_prefix)
+app.include_router(api_v1_router, prefix=settings.api_v1_prefix)
+app.include_router(incidencias_router, prefix=settings.api_v1_prefix)
+app.include_router(activos_router, prefix=settings.api_v1_prefix)
+app.include_router(ordenes_trabajo_router, prefix=settings.api_v1_prefix)
+app.include_router(empleados_router, prefix=settings.api_v1_prefix)
+app.include_router(turnos_router, prefix=settings.api_v1_prefix)
+app.include_router(productos_router, prefix=settings.api_v1_prefix)
+app.include_router(movimientos_router, prefix=settings.api_v1_prefix)
+app.include_router(integracion_pos_router, prefix=settings.api_v1_prefix)
+app.include_router(inventario_erp_router, prefix=settings.api_v1_prefix)
+app.include_router(reportes_router, prefix=settings.api_v1_prefix)
+app.include_router(cron_router, prefix=settings.api_v1_prefix)
+
+
+@app.get("/health", tags=["Health"])
+def health_check() -> dict[str, str]:
+    return {"status": "ok"}

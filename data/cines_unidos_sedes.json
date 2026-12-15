@@ -1,0 +1,146 @@
+{
+  "updated_at": "2026-12-01T19:07:33.569Z",
+  "total_sedes": 20,
+  "sedes": [
+    {
+      "codigo_externo": "1027",
+      "nombre": "Líder",
+      "ciudad": "Caracas",
+      "foto_url": "/sedes/1027.jpg",
+      "foto_remota": "https://cinesunidosweb.blob.core.windows.net/cines/1027.jpg"
+    },
+    {
+      "codigo_externo": "1005",
+      "nombre": "Sambil Caracas",
+      "ciudad": "Caracas",
+      "foto_url": "/sedes/1005.jpg",
+      "foto_remota": "https://cinesunidosweb.blob.core.windows.net/cines/1005.jpg"
+    },
+    {
+      "codigo_externo": "1026",
+      "nombre": "Millennium",
+      "ciudad": "Caracas",
+      "foto_url": "/sedes/1026.jpg",
+      "foto_remota": "https://cinesunidosweb.blob.core.windows.net/cines/1026.jpg"
+    },
+    {
+      "codigo_externo": "1008",
+      "nombre": "El Marqués",
+      "ciudad": "Caracas",
+      "foto_url": "/sedes/1008.jpg",
+      "foto_remota": "https://cinesunidosweb.blob.core.windows.net/cines/1008.jpg"
+    },
+    {
+      "codigo_externo": "1009",
+      "nombre": "Galerías Paraíso",
+      "ciudad": "Caracas",
+      "foto_url": "/sedes/1009.jpg",
+      "foto_remota": "https://cinesunidosweb.blob.core.windows.net/cines/1009.jpg"
+    },
+    {
+      "codigo_externo": "1002",
+      "nombre": "Metrocenter",
+      "ciudad": "Caracas",
+      "foto_url": "/sedes/1002.jpg",
+      "foto_remota": "https://cinesunidosweb.blob.core.windows.net/cines/1002.jpg"
+    },
+    {
+      "codigo_externo": "1006",
+      "nombre": "Trinitarias",
+      "ciudad": "Barquisimeto",
+      "foto_url": "/sedes/1006.jpg",
+      "foto_remota": "https://cinesunidosweb.blob.core.windows.net/cines/1006.jpg"
+    },
+    {
+      "codigo_externo": "1025",
+      "nombre": "Sambil Barquisimeto",
+      "ciudad": "Barquisimeto",
+      "foto_url": "/sedes/1025.jpg",
+      "foto_remota": "https://cinesunidosweb.blob.core.windows.net/cines/1025.jpg"
+    },
+    {
+      "codigo_externo": "1007",
+      "nombre": "Petroriente",
+      "ciudad": "Maturín",
+      "foto_url": "/sedes/1007.jpg",
+      "foto_remota": "https://cinesunidosweb.blob.core.windows.net/cines/1007.jpg"
+    },
+    {
+      "codigo_externo": "1010",
+      "nombre": "Las Américas",
+      "ciudad": "Maracay",
+      "foto_url": "/sedes/1010.jpg",
+      "foto_remota": "https://cinesunidosweb.blob.core.windows.net/cines/1010.jpg"
+    },
+    {
+      "codigo_externo": "1015",
+      "nombre": "Hiperjumbo",
+      "ciudad": "Maracay",
+      "foto_url": "/sedes/1015.jpg",
+      "foto_remota": "https://cinesunidosweb.blob.core.windows.net/cines/1015.jpg"
+    },
+    {
+      "codigo_externo": "1011",
+      "nombre": "Metrópolis",
+      "ciudad": "Valencia",
+      "foto_url": "/sedes/1011.jpg",
+      "foto_remota": "https://cinesunidosweb.blob.core.windows.net/cines/1011.jpg"
+    },
+    {
+      "codigo_externo": "1014",
+      "nombre": "Sambil Valencia",
+      "ciudad": "Valencia",
+      "foto_url": "/sedes/1014.jpg",
+      "foto_remota": "https://cinesunidosweb.blob.core.windows.net/cines/1014.jpg"
+    },
+    {
+      "codigo_externo": "1016",
+      "nombre": "Metrosol",
+      "ciudad": "Maracaibo",
+      "foto_url": "/sedes/1016.jpg",
+      "foto_remota": "https://cinesunidosweb.blob.core.windows.net/cines/1016.jpg"
+    },
+    {
+      "codigo_externo": "1017",
+      "nombre": "Sambil Maracaibo",
+      "ciudad": "Maracaibo",
+      "foto_url": "/sedes/1017.jpg",
+      "foto_remota": "https://cinesunidosweb.blob.core.windows.net/cines/1017.jpg"
+    },
+    {
+      "codigo_externo": "1019",
+      "nombre": "Regina",
+      "ciudad": "Puerto La Cruz",
+      "foto_url": "/sedes/1019.jpg",
+      "foto_remota": "https://cinesunidosweb.blob.core.windows.net/cines/1019.jpg"
+    },
+    {
+      "codigo_externo": "1021",
+      "nombre": "Sambil Margarita",
+      "ciudad": "Margarita",
+      "foto_url": "/sedes/1021.jpg",
+      "foto_remota": "https://cinesunidosweb.blob.core.windows.net/cines/1021.jpg"
+    },
+    {
+      "codigo_externo": "3000",
+      "nombre": "La Vela",
+      "ciudad": "Margarita",
+      "foto_url": "/sedes/3000.jpg",
+      "foto_remota": "https://cinesunidosweb.blob.core.windows.net/cines/3000.jpg"
+    },
+    {
+      "codigo_externo": "1023",
+      "nombre": "Orinokia",
+      "ciudad": "Puerto Ordaz",
+      "foto_url": "/sedes/1023.jpg",
+      "foto_remota": "https://cinesunidosweb.blob.core.windows.net/cines/1023.jpg"
+    },
+    {
+      "codigo_externo": "1024",
+      "nombre": "Sambil San Cristóbal",
+      "ciudad": "San Cristóbal",
+      "foto_url": "/sedes/1024.jpg",
+      "foto_remota": "https://cinesunidosweb.blob.core.windows.net/cines/1024.jpg"
+    }
+  ]
+}

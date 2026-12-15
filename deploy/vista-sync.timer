@@ -1,0 +1,11 @@
+[Unit]
+Description=Ejecutar sincronización VISTA POS cada 15 minutos
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=15min
+Persistent=true
+Unit=vista-sync.service
+
+[Install]
+WantedBy=timers.target

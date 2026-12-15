@@ -1,0 +1,38 @@
+# Entornos virtuales y Python
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Variables de entorno y secretos (NUNCA subir a Git)
+.env
+.env.*
+!.env.example
+!.env.supabase.example
+frontend/.env.local
+frontend/.env.production.local
+frontend/.env.development.local
+
+# Node / Next.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/tsconfig.tsbuildinfo
+e2e/node_modules/
+
+# Logs, backups y archivos temporales
+logs/
+*.log
+backups/
+*.dump
+*.sql.bak
+tmp/
+.impeccable/
+Auditoria_*.html
+cines_rsc_sample.txt
+.DS_Store
+Thumbs.db

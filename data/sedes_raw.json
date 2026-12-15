@@ -1,0 +1,73 @@
+{
+  "cities": [
+    "Caracas",
+    "Barquisimeto",
+    "Maturín",
+    "Maracay",
+    "Valencia",
+    "Maracaibo",
+    "Puerto La Cruz",
+    "Margarita",
+    "Puerto Ordaz",
+    "San Cristóbal"
+  ],
+  "sedes": [],
+  "carameleriaUrls": [
+    {
+      "url": "https://www.cinesunidos.com/carameleria?city=caracas",
+      "status": 200,
+      "ct": "text/html; charset=utf-8"
+    },
+    {
+      "url": "https://www.cinesunidos.com/_next/static/chunks/app/carameleria/page-6507f82084fc5abe.js",
+      "status": 200,
+      "ct": "application/javascript; charset=UTF-8"
+    },
+    {
+      "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-HJFCBFMKC4&gtm=45je6bi0h1v9173788481za20ozb9204866566zd9204866566xf1&_p=1796151957514&gcd=13l3l3l3l1l1&npa=0&dma=0&_eu=AAAAAAQ&cid=901756040.1796151940&frm=0&ngs=1&pscdl=noapi&rcb=11&sr=1280x720&uaa=x86&uab=64&uafvl=HeadlessChrome%3B159.0.8154.6%7CNot%252FA)Brand%3B8.0.0.0%7CChromium%3B159.0.8154.6&uam=&uamb=0&uap=Windows&uapv=19.0.0&uaw=0&ul=en-us&_s=1&tag_exp=115616986~115938466~115938468~120213116~120385423~121246026~121246034&sid=1796151940&sct=1&seg=1&dl=https%3A%2F%2Fwww.cinesunidos.com%2Fcarameleria%3Fcity%3Dcaracas&dt=Carameleria%20%7C%20Cines%20Unidos&en=page_view&tfd=206",
+      "status": 204,
+      "ct": "text/plain"
+    },
+    {
+      "url": "https://gateway.cinesunidos.com/search/cities",
+      "status": 200,
+      "ct": "application/json; charset=utf-8"
+    },
+    {
+      "url": "https://alternativecinesunidos-dphxagfpc6c0hues.a03.azurefd.net/carameleria/10002565.jpg",
+      "status": 200,
+      "ct": "application/octet-stream"
+    },
+    {
+      "url": "https://alternativecinesunidos-dphxagfpc6c0hues.a03.azurefd.net/carameleria/10001530.jpg",
+      "status": 200,
+      "ct": "application/octet-stream"
+    },
+    {
+      "url": "https://alternativecinesunidos-dphxagfpc6c0hues.a03.azurefd.net/carameleria/10002271.jpg",
+      "status": 200,
+      "ct": "application/octet-stream"
+    },
+    {
+      "url": "https://www.cinesunidos.com/carameleria?city=caracas&theaterId=1027&_rsc=sego0",
+      "status": 200,
+      "ct": "text/x-component"
+    },
+    {
+      "url": "https://gateway.cinesunidos.com/search/configuration/www/configs/1027",
+      "status": 200,
+      "ct": "application/json; charset=utf-8"
+    },
+    {
+      "url": "https://gateway.cinesunidos.com/search/configuration/www/configs/1027",
+      "status": 200,
+      "ct": "application/json; charset=utf-8"
+    },
+    {
+      "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-HJFCBFMKC4&gtm=45je6bi0h1v9173788481za20gzb9204866566zd9204866566xf1&_p=1796151957514&gcd=13l3l3l3l1l1&npa=0&dma=0&_eu=AEAAAAQ&ae=a&cid=901756040.1796151940&frm=0&ngs=1&pscdl=noapi&rcb=11&sr=1280x720&uaa=x86&uab=64&uafvl=HeadlessChrome%3B159.0.8154.6%7CNot%252FA)Brand%3B8.0.0.0%7CChromium%3B159.0.8154.6&uam=&uamb=0&uap=Windows&uapv=19.0.0&uaw=0&ul=en-us&tag_exp=115616986~115938466~115938468~120213116~120385423~121246026~121246034&sid=1796151940&sct=1&seg=1&dl=https%3A%2F%2Fwww.cinesunidos.com%2Fcarameleria%3Fcity%3Dcaracas&dt=Carameleria%20%7C%20Cines%20Unidos&_s=2&tfd=5223",
+      "status": 204,
+      "ct": "text/plain"
+    }
+  ],
+  "carameleriaCards": []
+}

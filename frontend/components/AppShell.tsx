@@ -1,0 +1,334 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
+
+import { BcvFilmstripRibbon } from "@/components/BcvFilmstripRibbon";
+import { Sidebar } from "@/components/Sidebar";
+import { useAuth } from "@/context/AuthContext";
+import { useSedeActiva } from "@/context/SedeContext";
+import { useTheme } from "@/context/ThemeContext";
+import { ROL_LABEL } from "@/lib/format";
+
+const SIDEBAR_STORAGE_KEY = "cu_sidebar_collapsed";
+const IS_QA = process.env.NEXT_PUBLIC_APP_ENV === "qa";
+
+function getBreadcrumbModule(pathname: string): string {
+  if (pathname.startsWith("/resumen")) return "Resumen hoy";
+  if (pathname.startsWith("/sedes")) return "Sedes";
+  if (pathname.startsWith("/incidencias")) return "Incidencias";
+  if (pathname.startsWith("/activos")) return "Equipos de sala";
+  if (pathname.startsWith("/ordenes")) return "Órdenes de mantenimiento";
+  if (pathname.startsWith("/turnos")) return "Turnos";
+  if (pathname.startsWith("/disponibilidad")) return "Disponibilidad";
+  if (pathname.startsWith("/productos")) return "Caramelería";
+  if (pathname.startsWith("/movimientos")) return "Movimientos POS";
+  if (pathname.startsWith("/usuarios")) return "Usuarios y permisos";
+  if (pathname.startsWith("/configuracion")) return "Configuración";
+  return "Operaciones";
+}
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { user, logout } = useAuth();
+  const { sedes, sedeActivaId, setSedeActivaId } = useSedeActiva();
+  const { isDark, toggleTheme } = useTheme();
+  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [sinRed, setSinRed] = useState(false);
+
+  useEffect(() => {
+    try {
+      setIsCollapsed(localStorage.getItem(SIDEBAR_STORAGE_KEY) === "true");
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  useEffect(() => {
+    const syncNetwork = () => setSinRed(!navigator.onLine);
+    syncNetwork();
+    window.addEventListener("online", syncNetwork);
+    window.addEventListener("offline", syncNetwork);
+    return () => {
+      window.removeEventListener("online", syncNetwork);
+      window.removeEventListener("offline", syncNetwork);
+    };
+  }, []);
+
+  function handleToggleCollapse() {
+    setIsCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }
+
+  function handleGoBack() {
+    if (pathname === "/resumen") return;
+    if (typeof window !== "undefined" && document.referrer.startsWith(window.location.origin)) {
+      router.back();
+    } else {
+      router.push("/resumen");
+    }
+  }
+
+  function handleLogout() {
+    logout();
+    router.replace("/login");
+  }
+
+  const initials = (user?.nombre || "CU")
+    .split(" ")
+    .map((n) => n[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+
+  const modulo = getBreadcrumbModule(pathname);
+
+  return (
+    <div className="flex h-dvh w-full overflow-hidden bg-page text-body">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-sm focus:bg-primary focus:px-4 focus:py-2 focus:text-small focus:font-semibold focus:text-inverse"
+      >
+        Saltar al contenido principal
+      </a>
+
+      <Sidebar
+        isCollapsed={isCollapsed}
+        onToggleCollapse={handleToggleCollapse}
+        mobileOpen={mobileOpen}
+        onCloseMobile={() => setMobileOpen(false)}
+      />
+
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        {IS_QA && (
+          <div
+            role="status"
+            aria-label="Entorno de pruebas QA"
+            className="flex flex-shrink-0 items-center justify-between gap-2 bg-warning px-3 py-1 text-small font-semibold text-inverse sm:px-6"
+          >
+            <span className="truncate">
+              <span aria-hidden="true">⚠ </span>
+              AMBIENTE DE PRUEBAS (QA) · Base de datos aislada: cines_db_qa
+            </span>
+            <span className="hidden flex-shrink-0 tabular-nums sm:inline">
+              Web :3001 · API :8011
+            </span>
+          </div>
+        )}
+
+        <BcvFilmstripRibbon />
+
+        <header className="flex h-14 flex-shrink-0 items-center justify-between gap-3 border-b border-subtle bg-surface px-3 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Abrir menú de navegación"
+              className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-sm border border-subtle text-heading transition-colors hover:bg-page lg:hidden"
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <line x1="4" y1="6" x2="20" y2="6" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <line x1="4" y1="18" x2="20" y2="18" />
+              </svg>
+            </button>
+
+            {pathname !== "/resumen" && (
+              <button
+                type="button"
+                onClick={handleGoBack}
+                title="Volver"
+                aria-label="Volver a la vista anterior"
+                className="flex h-9 items-center gap-1.5 rounded-sm border border-subtle bg-surface px-2.5 text-small font-semibold text-heading transition-colors hover:border-primary hover:text-primary-ink"
+              >
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M19 12H5" />
+                  <path d="m12 19-7-7 7-7" />
+                </svg>
+                <span className="hidden sm:inline">Volver</span>
+              </button>
+            )}
+
+            <nav aria-label="Ruta actual" className="flex min-w-0 items-center gap-1.5 text-small">
+              <Link
+                href="/resumen"
+                className="hidden font-medium text-muted transition-colors hover:text-heading md:inline"
+              >
+                Circuito
+              </Link>
+              <span aria-hidden="true" className="hidden text-muted md:inline">
+                /
+              </span>
+              <span className="truncate font-semibold text-heading">{modulo}</span>
+              {IS_QA && (
+                <span className="ml-1 inline-flex items-center rounded-sm border border-warning bg-page px-1.5 py-0.5 text-small font-bold text-warning">
+                  QA
+                </span>
+              )}
+            </nav>
+          </div>
+
+          <div className="flex flex-shrink-0 items-center gap-2 sm:gap-2.5">
+            {sedes.length > 0 && (
+              <div className="hidden items-center sm:flex">
+                <label htmlFor="sede-activa-global" className="sr-only">
+                  Sede activa del circuito
+                </label>
+                <select
+                  id="sede-activa-global"
+                  value={sedeActivaId ?? ""}
+                  onChange={(event) =>
+                    setSedeActivaId(event.target.value ? Number(event.target.value) : null)
+                  }
+                  className="h-9 max-w-48 rounded-sm border border-subtle bg-page px-2.5 text-small font-medium text-heading"
+                >
+                  <option value="">Todas las sedes ({sedes.length})</option>
+                  {sedes.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.nombre}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {sinRed && (
+              <span
+                role="alert"
+                className="inline-flex h-9 items-center gap-1.5 rounded-sm border border-danger bg-surface px-2.5 text-small font-semibold text-danger"
+              >
+                <span aria-hidden="true">⚠</span>
+                Sin conexión
+              </span>
+            )}
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+              title={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+              className="inline-flex h-9 items-center gap-1.5 rounded-sm border border-subtle bg-page px-2.5 text-small font-semibold text-heading transition-colors hover:border-primary hover:text-primary-ink"
+            >
+              {isDark ? (
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2" />
+                  <path d="M12 20v2" />
+                  <path d="m4.93 4.93 1.41 1.41" />
+                  <path d="m17.66 17.66 1.41 1.41" />
+                  <path d="M2 12h2" />
+                  <path d="M20 12h2" />
+                  <path d="m6.34 17.66-1.41 1.41" />
+                  <path d="m19.07 4.93-1.41 1.41" />
+                </svg>
+              ) : (
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+                </svg>
+              )}
+              <span className="hidden xl:inline">{isDark ? "Claro" : "Oscuro"}</span>
+            </button>
+
+            {/* Usuario activo + Cerrar sesión arriba a la derecha */}
+            {user && (
+              <div className="flex items-center gap-2 border-l border-subtle pl-2.5 sm:gap-2.5 sm:pl-3">
+                <div className="flex items-center gap-2">
+                  <span
+                    aria-hidden="true"
+                    className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-sm bg-primary text-small font-bold text-inverse"
+                  >
+                    {initials}
+                  </span>
+                  <div className="hidden text-left leading-tight md:block">
+                    <p className="max-w-44 truncate text-small font-semibold text-heading">
+                      {user.nombre}
+                    </p>
+                    <p className="text-small text-muted">{ROL_LABEL[user.rol]}</p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  title="Cerrar sesión"
+                  aria-label="Cerrar sesión"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-sm border border-subtle bg-surface px-2.5 text-small font-semibold text-heading transition-colors hover:border-primary hover:bg-primary hover:text-inverse"
+                >
+                  <svg
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                    <polyline points="16 17 21 12 16 7" />
+                    <line x1="21" y1="12" x2="9" y2="12" />
+                  </svg>
+                  <span className="hidden sm:inline">Cerrar sesión</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </header>
+
+        <main id="main-content" className="flex-1 overflow-y-auto px-3 py-4 sm:px-5 sm:py-5 lg:px-6">
+          <div className="mx-auto w-full max-w-[1680px]">{children}</div>
+        </main>
+      </div>
+    </div>
+  );
+}

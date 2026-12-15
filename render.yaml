@@ -1,0 +1,36 @@
+# ==============================================================================
+# Render Blueprint — Cines Unidos Operaciones (Backend Docker Free -> Supabase)
+# ==============================================================================
+services:
+  - type: web
+    name: cines-unidos-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./docker/Dockerfile.backend
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: APP_NAME
+        value: "Cines Unidos - Gestión Interna API"
+      - key: APP_ENV
+        value: production
+      - key: DEBUG
+        value: "false"
+      - key: TZ
+        value: America/Caracas
+      - key: RUN_MIGRATIONS_ON_START
+        value: "true"
+      - key: DATABASE_URL
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: CRON_SECRET
+        generateValue: true
+      - key: BREVO_API_KEY
+        sync: false
+      - key: SMTP_FROM_EMAIL
+        sync: false
+      - key: SMTP_FROM_NAME
+        value: "Cines Unidos · Operaciones del Circuito"
+      - key: REPORT_RECIPIENTS
+        sync: false

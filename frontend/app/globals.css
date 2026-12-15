@@ -1,0 +1,406 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Tokens de marca: brands/cines-unidos.md (única fuente de color) */
+:root {
+  --color-primary: #c00a25;
+  --color-secondary: #4a1520;
+  --color-accent: #e4002b;
+  --color-primary-ink: #c00a25;
+  --color-secondary-ink: #4a1520;
+  --color-success: #15803d;
+  --color-warning: #b45309;
+  --color-danger: #991b1b;
+
+  --bg-page: #fbfcfc;
+  --bg-surface: #ffffff;
+  --bg-overlay: rgb(15 23 42 / 0.55);
+  --bg-shell: #ffffff;
+  --bg-shell-deep: #f8fafc;
+  --bg-shell-hover: #f1f5f9;
+  --border-shell: #d0d5dd;
+  --text-shell: #0f172a;
+  --text-shell-muted: #475569;
+
+  --bg-filmstrip: #18080c;
+  --bg-filmstrip-btn: #230b11;
+  --border-filmstrip: #4a1520;
+  --text-filmstrip: #ffffff;
+  --text-filmstrip-muted: #fde68a;
+  --color-filmstrip-dot: #facc15;
+
+  --text-body: #1e293b;
+  --text-heading: #0f172a;
+  --text-muted: #475569;
+  --text-inverse: #ffffff;
+  --border-subtle: #d0d5dd;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Modo Oscuro — Rampa Graphite (unslop) + acento Cines Unidos (WCAG AA >=4.5:1) */
+html.dark {
+  color-scheme: dark;
+  --color-primary: #c00a25;
+  --color-secondary: #9a081e;
+  --color-accent: #e4002b;
+  --color-primary-ink: #f06579;
+  --color-secondary-ink: #d49aa4;
+  --color-success: #4cc38a;
+  --color-warning: #e5a93c;
+  --color-danger: #f26c70;
+
+  --bg-page: #141415;
+  --bg-surface: #19191b;
+  --bg-raised: #222225;
+  --bg-overlay: rgb(9 9 11 / 0.78);
+  --bg-shell: #0f0f10;
+  --bg-shell-deep: #0a0a0b;
+  --bg-shell-hover: #1f1f22;
+  --border-shell: rgb(237 237 237 / 0.08);
+  --text-shell: #ededed;
+  --text-shell-muted: #a1a1a6;
+
+  --bg-filmstrip: #0f0f10;
+  --bg-filmstrip-btn: #19191b;
+  --border-filmstrip: rgb(237 237 237 / 0.08);
+  --text-filmstrip: #ededed;
+  --text-filmstrip-muted: #e5a93c;
+  --color-filmstrip-dot: #e5a93c;
+
+  --text-body: #b4b4ba;
+  --text-heading: #ededed;
+  --text-muted: #85858b;
+  --text-inverse: #ffffff;
+  --border-subtle: rgb(237 237 237 / 0.09);
+}
+
+html.dark input,
+html.dark select,
+html.dark textarea {
+  color-scheme: dark;
+  color: var(--text-heading);
+}
+
+html.dark option {
+  background-color: var(--bg-surface);
+  color: var(--text-heading);
+}
+
+html.dark .login-input-themed {
+  background-color: var(--bg-raised);
+  border-color: rgb(237 237 237 / 0.11);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.03);
+}
+
+html.dark .login-input-themed:focus {
+  border-color: var(--color-primary-ink);
+  background-color: #26262a;
+}
+
+html.dark .login-input-themed:-webkit-autofill,
+html.dark .login-input-themed:-webkit-autofill:hover,
+html.dark .login-input-themed:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px var(--bg-raised) inset;
+}
+
+html.dark .btn-primary-dark {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--bg-page);
+    color: var(--text-body);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background-color: var(--color-primary);
+    color: var(--text-inverse);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary-ink);
+    outline-offset: 2px;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* ==========================================================================
+   Entrada controlada y perforaciones 35mm (sin bucles perpetuos ni will-change fijo)
+   ========================================================================== */
+
+@keyframes cinema-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes cinema-fade {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.animate-cinema-enter {
+  animation: cinema-enter 260ms var(--ease-out) both;
+}
+
+/* Feedback táctil inmediato en botones (emil-design-eng) */
+.press-tactile {
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 150ms ease,
+    color 150ms ease,
+    border-color 150ms ease;
+}
+
+.press-tactile:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Botones de texto: propiedades explícitas (color + transform) y feedback táctil */
+.press-text-action {
+  display: inline-flex;
+  align-items: center;
+  transition:
+    color 150ms ease,
+    transform 160ms var(--ease-out);
+}
+
+.press-text-action:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Capa emergente con entrada (200ms) y salida más rápida (150ms), origin-aware */
+.popover-layer {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translate3d(0, -4px, 0) scale(0.96);
+  transform-origin: top right;
+  pointer-events: none;
+  transition:
+    grid-template-rows 150ms var(--ease-out),
+    opacity 150ms var(--ease-out),
+    transform 150ms var(--ease-out);
+}
+
+.popover-layer[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  pointer-events: auto;
+  transition:
+    grid-template-rows 200ms var(--ease-out),
+    opacity 200ms var(--ease-out),
+    transform 200ms var(--ease-out);
+}
+
+.popover-layer-inner {
+  overflow: hidden;
+}
+
+/* Entrada suave para alertas y paneles dinámicos sin salto brusco */
+.reveal-panel {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition:
+    opacity 180ms var(--ease-out),
+    transform 180ms var(--ease-out);
+}
+
+@starting-style {
+  .reveal-panel {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0) scale(0.97);
+  }
+}
+
+/* Swap continuo entre estados de un mismo control (icono de ojo / texto de botón) */
+.state-swap {
+  transition:
+    opacity 160ms var(--ease-out),
+    transform 160ms var(--ease-out),
+    filter 160ms var(--ease-out);
+}
+
+.state-swap[data-visible="false"] {
+  opacity: 0;
+  transform: scale(0.94);
+  filter: blur(2px);
+  pointer-events: none;
+}
+
+.state-swap[data-visible="true"] {
+  opacity: 1;
+  transform: scale(1);
+  filter: blur(0px);
+}
+
+/* Crossfade de galería bajo 300ms con blur sutil para enmascarar el cambio */
+.hero-scene {
+  transition:
+    opacity 280ms var(--ease-out),
+    filter 280ms var(--ease-out);
+}
+
+.hero-scene[data-active="false"] {
+  opacity: 0;
+  filter: blur(2px);
+}
+
+.hero-scene[data-active="true"] {
+  opacity: 1;
+  filter: blur(0px);
+}
+
+/* Indicador de galería en GPU (solo transform + opacity, cero layout shift) */
+.hero-dot-pill {
+  transform-origin: center;
+  transition:
+    transform 200ms var(--ease-out),
+    opacity 200ms var(--ease-out);
+}
+
+.hero-dot-pill[data-active="false"] {
+  transform: scaleX(0.4);
+  opacity: 0.5;
+}
+
+.hero-dot-pill[data-active="true"] {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+.login-input-themed {
+  transition: border-color 150ms ease;
+}
+
+.login-input-themed:-webkit-autofill,
+.login-input-themed:-webkit-autofill:hover,
+.login-input-themed:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--text-heading);
+  -webkit-box-shadow: 0 0 0 1000px var(--bg-surface) inset;
+  transition: background-color 9999s ease-in-out 0s;
+  caret-color: var(--text-heading);
+}
+
+/* ==========================================================================
+   Cinta Cinematográfica 35mm — Ticker Horizontal Tasa BCV (60fps GPU)
+   ========================================================================== */
+
+@keyframes filmstrip-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes filmstrip-sprockets {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: -220px 0;
+  }
+}
+
+.filmstrip-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: filmstrip-marquee 32s linear infinite;
+}
+
+.filmstrip-marquee-wrap:hover .filmstrip-marquee-track,
+.filmstrip-marquee-wrap:hover .filmstrip-perforations {
+  animation-play-state: paused;
+}
+
+.filmstrip-perforations {
+  background-image: repeating-linear-gradient(
+    to right,
+    transparent 0px,
+    transparent 6px,
+    rgb(255 255 255 / 0.28) 6px,
+    rgb(255 255 255 / 0.28) 14px,
+    transparent 14px,
+    transparent 22px
+  );
+  animation: filmstrip-sprockets 6s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-cinema-enter {
+    animation: cinema-fade 200ms ease both;
+  }
+  .press-tactile:active:not(:disabled),
+  .press-text-action:active:not(:disabled) {
+    transform: none;
+  }
+  .reveal-panel,
+  .popover-layer,
+  .state-swap,
+  .hero-scene,
+  .hero-dot-pill {
+    transition: opacity 200ms ease !important;
+    transform: none !important;
+    filter: none !important;
+  }
+  .filmstrip-marquee-track,
+  .filmstrip-perforations {
+    animation: none !important;
+  }
+}
+
+/* Scrollbar leve y estilizado para el sidebar (respeta modo claro y oscuro) */
+.sidebar-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-shell) transparent;
+}
+
+.sidebar-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--border-shell);
+  border-radius: 4px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: var(--color-primary);
+}

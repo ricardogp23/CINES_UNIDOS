@@ -1,0 +1,90 @@
+# ==============================================================================
+# Cines Unidos Operaciones · Docker Compose Completo Local (PostgreSQL + API + Web)
+# Uso:
+#   docker compose up -d --build
+# ==============================================================================
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: cines_unidos_pg
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-cines_db}
+      POSTGRES_USER: ${POSTGRES_USER:-cines_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cines_pass}
+      TZ: America/Caracas
+    volumes:
+      - cines_pg_data:/var/lib/postgresql/data
+    networks:
+      - cines_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cines_user} -d ${POSTGRES_DB:-cines_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+    image: cines-unidos-backend:latest
+    container_name: cines_unidos_api_local
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${BACKEND_PORT:-8010}:8010"
+    environment:
+      APP_NAME: ${APP_NAME:-Cines Unidos - Gestión Interna API}
+      APP_ENV: ${APP_ENV:-production}
+      DEBUG: "false"
+      TZ: America/Caracas
+      PORT: "8010"
+      RUN_MIGRATIONS_ON_START: "true"
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-cines_user}:${POSTGRES_PASSWORD:-cines_pass}@postgres:5432/${POSTGRES_DB:-cines_db}
+      SECRET_KEY: ${SECRET_KEY:-cambia-esta-clave-en-produccion-minimo-32-chars}
+      CRON_SECRET: ${CRON_SECRET:-cambia-este-cron-secret}
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-Cines Unidos · Operaciones del Circuito}
+      REPORT_RECIPIENTS: ${REPORT_RECIPIENTS:-}
+    networks:
+      - cines_net
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.frontend
+      args:
+        NEXT_PUBLIC_API_URL: http://backend:8010
+        BACKEND_INTERNAL_URL: http://backend:8010
+        NEXT_PUBLIC_APP_ENV: ${NEXT_PUBLIC_APP_ENV:-production}
+    image: cines-unidos-frontend:latest
+    container_name: cines_unidos_web_local
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    environment:
+      BACKEND_INTERNAL_URL: http://backend:8010
+      NEXT_PUBLIC_API_URL: http://backend:8010
+      NEXT_PUBLIC_APP_ENV: ${NEXT_PUBLIC_APP_ENV:-production}
+      TZ: America/Caracas
+    networks:
+      - cines_net
+
+volumes:
+  cines_pg_data:
+
+networks:
+  cines_net:
+    driver: bridge
