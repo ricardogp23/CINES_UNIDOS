@@ -28,7 +28,11 @@ from app.models.enums import RolEmpleado
 from app.models.finanzas import CronEjecucionLog, TasaCambioBcv
 from app.models.personal import Empleado
 from app.services.bcv_service import get_tasa_bcv_from_db
-from app.services.report_mailer import parse_recipients, send_daily_executive_email
+from app.services.report_mailer import (
+    get_google_bridge_url,
+    parse_recipients,
+    send_daily_executive_email,
+)
 from app.services.reportes.ejecutivo_diario_pdf import build_reporte_ejecutivo_diario
 
 logger = logging.getLogger("cines_unidos.cron")
@@ -296,8 +300,8 @@ def ejecutar_cron_reporte_6am(
                 "metricas": bundle.metricas,
             }
 
-        override_list = parse_recipients(destinatarios) if destinatarios else None
-        mail_result = send_daily_executive_email(bundle, recipients_override=override_list)
+        override_list = parse_recipients(destinatarios, db=db) if destinatarios else None
+        mail_result = send_daily_executive_email(bundle, recipients_override=override_list, db=db)
         dur_ms = int((time.perf_counter() - t0) * 1000)
         detalle = {
             "bcv_guard": bcv_guard,
@@ -374,9 +378,9 @@ def estado_tareas_programadas(
     return {
         "fecha_hora_ve": now_ve.isoformat(),
         "bcv_hoy": bcv_estado,
-        "destinatarios_configurados": len(parse_recipients()),
+        "destinatarios_configurados": len(parse_recipients(db=db)),
         "transporte_correo": "google_mail_bridge"
-        if settings.google_mail_bridge_url.strip()
+        if get_google_bridge_url(db)
         else (
             "resend_https"
             if settings.resend_api_key.strip()

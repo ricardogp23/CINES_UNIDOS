@@ -24,6 +24,9 @@ from email.mime.text import MIMEText
 from email.utils import formataddr
 from typing import Any
 
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
 from app.core.config import settings
 from app.services.reportes.ejecutivo_diario_pdf import ReporteEjecutivoDiarioBundle
 
@@ -37,8 +40,29 @@ def _esc(val: Any) -> str:
     return html.escape(str(val if val is not None else ""))
 
 
-def parse_recipients(raw: str | None = None) -> list[str]:
-    source = raw if raw is not None else settings.report_recipients
+def _get_db_config(db: Session | None, clave: str) -> str:
+    if db is None:
+        return ""
+    try:
+        row = db.execute(
+            text("SELECT valor FROM public.sistema_configuracion WHERE clave = :k LIMIT 1"),
+            {"k": clave},
+        ).first()
+        return str(row[0]).strip() if row and row[0] else ""
+    except Exception:
+        try:
+            db.rollback()
+        except Exception:
+            pass
+        return ""
+
+
+def get_google_bridge_url(db: Session | None = None) -> str:
+    return settings.google_mail_bridge_url.strip() or _get_db_config(db, "google_mail_bridge_url")
+
+
+def parse_recipients(raw: str | None = None, db: Session | None = None) -> list[str]:
+    source = raw if raw is not None else (settings.report_recipients.strip() or _get_db_config(db, "report_recipients"))
     if not source:
         return []
     return [addr.strip() for addr in source.replace(";", ",").split(",") if addr.strip() and "@" in addr]
@@ -155,6 +179,7 @@ def render_executive_email_html(bundle: ReporteEjecutivoDiarioBundle) -> str:
 
 def _send_via_google_bridge(
     *,
+    bridge_url: str,
     recipients: list[str],
     subject: str,
     html_body: str,
@@ -162,7 +187,7 @@ def _send_via_google_bridge(
     pdf_bytes: bytes,
 ) -> dict[str, Any]:
     """Despacho gratuito por HTTPS (443) hacia Google Apps Script conectado a Gmail (100% apto para Venezuela)."""
-    url = settings.google_mail_bridge_url.strip()
+    url = bridge_url.strip()
     secret = settings.cron_secret.strip()
     payload = {
         "secret": secret,
@@ -349,20 +374,23 @@ def send_daily_executive_email(
     bundle: ReporteEjecutivoDiarioBundle,
     *,
     recipients_override: list[str] | None = None,
+    db: Session | None = None,
 ) -> dict[str, Any]:
-    """Envía el reporte ejecutivo diario usando Brevo API (HTTPS 443) o SMTP TLS."""
-    recipients = recipients_override if recipients_override is not None else parse_recipients()
+    """Envía el reporte ejecutivo diario usando Google Mail Bridge, Resend, Brevo o SMTP TLS."""
+    recipients = recipients_override if recipients_override is not None else parse_recipients(db=db)
     if not recipients:
         raise ValueError(
-            "No hay destinatarios configurados. Configure REPORT_RECIPIENTS en el archivo .env."
+            "No hay destinatarios configurados. Configure REPORT_RECIPIENTS en .env o sistema_configuracion."
         )
 
     subject = f"[Cines Unidos] Reporte Ejecutivo Diario — {bundle.fecha_iso}"
     html_body = render_executive_email_html(bundle)
 
-    if settings.google_mail_bridge_url.strip():
+    bridge_url = get_google_bridge_url(db)
+    if bridge_url:
         logger.info("Despachando reporte ejecutivo 6AM vía Google Apps Script Bridge (Gmail HTTPS) a %d destinatario(s)", len(recipients))
         return _send_via_google_bridge(
+            bridge_url=bridge_url,
             recipients=recipients,
             subject=subject,
             html_body=html_body,
