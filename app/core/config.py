@@ -44,6 +44,8 @@ class Settings(BaseSettings):
 
     # --- Tareas Programadas Cloud (Supabase pg_cron -> FastAPI) y Correo Ejecutivo ---
     cron_secret: str = ""
+    google_mail_bridge_url: str = ""
+    resend_api_key: str = ""
     brevo_api_key: str = ""
     smtp_host: str = "smtp.gmail.com"
     smtp_port: int = 587

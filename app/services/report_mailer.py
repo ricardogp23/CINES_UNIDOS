@@ -30,6 +30,7 @@ from app.services.reportes.ejecutivo_diario_pdf import ReporteEjecutivoDiarioBun
 logger = logging.getLogger("cines_unidos.mailer")
 
 BREVO_API_URL = "https://api.brevo.com/v3/smtp/email"
+RESEND_API_URL = "https://api.resend.com/emails"
 
 
 def _esc(val: Any) -> str:
@@ -152,6 +153,96 @@ def render_executive_email_html(bundle: ReporteEjecutivoDiarioBundle) -> str:
 </html>"""
 
 
+def _send_via_google_bridge(
+    *,
+    recipients: list[str],
+    subject: str,
+    html_body: str,
+    pdf_filename: str,
+    pdf_bytes: bytes,
+) -> dict[str, Any]:
+    """Despacho gratuito por HTTPS (443) hacia Google Apps Script conectado a Gmail (100% apto para Venezuela)."""
+    url = settings.google_mail_bridge_url.strip()
+    secret = settings.cron_secret.strip()
+    payload = {
+        "secret": secret,
+        "to": recipients,
+        "from_name": settings.smtp_from_name,
+        "subject": subject,
+        "text": f"{subject}\nAdjunto: {pdf_filename}",
+        "html": html_body,
+        "pdf_filename": pdf_filename,
+        "pdf_base64": base64.b64encode(pdf_bytes).decode("ascii"),
+    }
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            raw = resp.read().decode("utf-8", errors="ignore")
+            data = json.loads(raw) if raw else {}
+            if not data.get("ok"):
+                raise RuntimeError(f"Google Mail Bridge error: {data.get('error', raw[:250])}")
+            return {
+                "transport": "google_mail_bridge",
+                "status_code": resp.status,
+                "recipients": recipients,
+            }
+    except urllib.error.HTTPError as exc:
+        err_body = exc.read().decode("utf-8", errors="ignore")
+        raise RuntimeError(f"Google Mail Bridge HTTP {exc.code}: {err_body[:300]}") from exc
+
+
+def _send_via_resend(
+    *,
+    recipients: list[str],
+    subject: str,
+    html_body: str,
+    pdf_filename: str,
+    pdf_bytes: bytes,
+) -> dict[str, Any]:
+    """Despacho gratuito por HTTPS (443) usando Resend API (3.000 correos/mes gratis, disponible en Venezuela)."""
+    from_addr = (settings.smtp_from_email or "onboarding@resend.dev").strip()
+    payload = {
+        "from": f"{settings.smtp_from_name} <{from_addr}>",
+        "to": recipients,
+        "subject": subject,
+        "html": html_body,
+        "attachments": [
+            {
+                "filename": pdf_filename,
+                "content": base64.b64encode(pdf_bytes).decode("ascii"),
+            }
+        ],
+    }
+    req = urllib.request.Request(
+        RESEND_API_URL,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {settings.resend_api_key.strip()}",
+            "Content-Type": "application/json",
+            "User-Agent": "CinesUnidos-ERP/1.0",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=25) as resp:
+            raw = resp.read().decode("utf-8", errors="ignore")
+            data = json.loads(raw) if raw else {}
+            return {
+                "transport": "resend_https",
+                "status_code": resp.status,
+                "message_id": data.get("id"),
+                "recipients": recipients,
+            }
+    except urllib.error.HTTPError as exc:
+        err_body = exc.read().decode("utf-8", errors="ignore")
+        raise RuntimeError(f"Resend API HTTP {exc.code}: {err_body[:300]}") from exc
+
+
 def _send_via_brevo(
     *,
     recipients: list[str],
@@ -268,6 +359,26 @@ def send_daily_executive_email(
 
     subject = f"[Cines Unidos] Reporte Ejecutivo Diario — {bundle.fecha_iso}"
     html_body = render_executive_email_html(bundle)
+
+    if settings.google_mail_bridge_url.strip():
+        logger.info("Despachando reporte ejecutivo 6AM vía Google Apps Script Bridge (Gmail HTTPS) a %d destinatario(s)", len(recipients))
+        return _send_via_google_bridge(
+            recipients=recipients,
+            subject=subject,
+            html_body=html_body,
+            pdf_filename=bundle.pdf_filename,
+            pdf_bytes=bundle.pdf_bytes,
+        )
+
+    if settings.resend_api_key.strip():
+        logger.info("Despachando reporte ejecutivo 6AM vía Resend HTTPS API a %d destinatario(s)", len(recipients))
+        return _send_via_resend(
+            recipients=recipients,
+            subject=subject,
+            html_body=html_body,
+            pdf_filename=bundle.pdf_filename,
+            pdf_bytes=bundle.pdf_bytes,
+        )
 
     if settings.brevo_api_key.strip():
         logger.info("Despachando reporte ejecutivo 6AM vía Brevo HTTPS API a %d destinatario(s)", len(recipients))

@@ -375,9 +375,17 @@ def estado_tareas_programadas(
         "fecha_hora_ve": now_ve.isoformat(),
         "bcv_hoy": bcv_estado,
         "destinatarios_configurados": len(parse_recipients()),
-        "transporte_correo": "brevo_https"
-        if settings.brevo_api_key.strip()
-        else ("smtp_tls" if (settings.smtp_user and settings.smtp_password) else "sin_configurar"),
+        "transporte_correo": "google_mail_bridge"
+        if settings.google_mail_bridge_url.strip()
+        else (
+            "resend_https"
+            if settings.resend_api_key.strip()
+            else (
+                "brevo_https"
+                if settings.brevo_api_key.strip()
+                else ("smtp_tls" if (settings.smtp_user and settings.smtp_password) else "sin_configurar")
+            )
+        ),
         "historial": [
             {
                 "id": l.id,
