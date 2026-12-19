@@ -254,6 +254,107 @@ html.dark .btn-primary-dark {
   animation: cines-logo-breath 1.8s var(--ease-out) infinite;
 }
 
+/* Animaciones de confirmación con logo Cines Unidos (CinesSuccessOverlay) */
+@keyframes cines-success-pulse {
+  0% {
+    transform: scale(0.84);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.52);
+    opacity: 0;
+  }
+}
+
+@keyframes cines-ring-draw {
+  0% {
+    stroke-dasharray: 271;
+    stroke-dashoffset: 271;
+  }
+  100% {
+    stroke-dasharray: 271;
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes cines-success-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.68);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes cines-badge-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.45);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes cines-check-draw {
+  0% {
+    stroke-dasharray: 28;
+    stroke-dashoffset: 28;
+  }
+  100% {
+    stroke-dasharray: 28;
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes cines-text-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.cines-success-pulse {
+  animation: cines-success-pulse 780ms var(--ease-out) 60ms both;
+}
+
+.cines-ring-draw {
+  stroke-dasharray: 271;
+  animation: cines-ring-draw 520ms var(--ease-out) both;
+}
+
+.cines-success-pop {
+  animation: cines-success-pop 420ms var(--ease-out) both;
+}
+
+.cines-badge-pop {
+  animation: cines-badge-pop 340ms var(--ease-out) 240ms both;
+}
+
+.cines-check-draw {
+  stroke-dasharray: 28;
+  animation: cines-check-draw 300ms var(--ease-out) 340ms both;
+}
+
+.cines-text-rise {
+  animation: cines-text-rise 320ms var(--ease-out) 140ms both;
+}
+
 /* Feedback táctil inmediato en botones (emil-design-eng) */
 .press-tactile {
   transition:
@@ -465,7 +566,13 @@ html.dark .btn-primary-dark {
     filter: none !important;
   }
   .filmstrip-marquee-track,
-  .filmstrip-perforations {
+  .filmstrip-perforations,
+  .cines-success-pulse,
+  .cines-ring-draw,
+  .cines-success-pop,
+  .cines-badge-pop,
+  .cines-check-draw,
+  .cines-text-rise {
     animation: none !important;
   }
 }

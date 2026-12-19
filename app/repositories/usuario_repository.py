@@ -28,6 +28,14 @@ class UsuarioRepository(BaseRepository[Empleado]):
         stmt = select(Empleado).where(func.lower(Empleado.email) == email.lower())
         return self._db.scalar(stmt)
 
+    def get_by_email_with_permisos(self, email: str) -> Empleado | None:
+        stmt = (
+            select(Empleado)
+            .options(selectinload(Empleado.permisos_overrides))
+            .where(func.lower(Empleado.email) == email.lower())
+        )
+        return self._db.scalar(stmt)
+
     def list_with_filters(
         self,
         *,

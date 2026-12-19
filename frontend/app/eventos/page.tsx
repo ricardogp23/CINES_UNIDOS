@@ -8,6 +8,7 @@ import {
   getHoyVenezuelaIso,
 } from "@/components/CalendarioVenezuelaRange";
 import { CinesLoaderOverlay } from "@/components/CinesLoaderOverlay";
+import { CinesSuccessOverlay } from "@/components/CinesSuccessOverlay";
 import { Modal } from "@/components/Modal";
 import { useSedeActiva } from "@/context/SedeContext";
 import { api, errorMessage } from "@/lib/api";
@@ -201,6 +202,12 @@ export default function EventosB2BPage() {
   const [pagoObs, setPagoObs] = useState("");
   const [guardandoPago, setGuardandoPago] = useState(false);
   const [actualizandoEstado, setActualizandoEstado] = useState(false);
+  const [exitoOverlay, setExitoOverlay] = useState<{
+    title: string;
+    detail?: string;
+    subtitle?: string;
+    onDone?: () => void;
+  } | null>(null);
 
   // Cápsula deslizante de pestañas
   const tabRefs = useRef<Record<TabEventos, HTMLButtonElement | null>>({
@@ -402,9 +409,16 @@ export default function EventosB2BPage() {
       setCotContenido("");
       setCotNotas("");
       setTab("pipeline");
-      setEventoModal(created);
-      setModalTab("resumen");
       void cargarPipeline();
+      setExitoOverlay({
+        title: "Presupuesto generado",
+        detail: `${created.codigo} · ${fmtUsd(created.total_con_iva_usd)} Con IVA`,
+        subtitle: "Proforma comercial B2B · Cines Unidos",
+        onDone: () => {
+          setEventoModal(created);
+          setModalTab("resumen");
+        },
+      });
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -480,6 +494,19 @@ export default function EventosB2BPage() {
     setError(null);
     try {
       await api.descargarPdfEventoB2B(eventoId, tipo);
+      if (tipo === "presupuesto") {
+        const refEv =
+          eventoModal?.id === eventoId
+            ? eventoModal
+            : eventos.find((e) => e.id === eventoId) ?? null;
+        setExitoOverlay({
+          title: "Presupuesto generado",
+          detail: refEv
+            ? `${refEv.codigo} · Proforma PDF lista`
+            : "Proforma comercial PDF descargada",
+          subtitle: "Cines Unidos · Eventos B2B",
+        });
+      }
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -518,6 +545,18 @@ export default function EventosB2BPage() {
 
   return (
     <div className="space-y-5">
+      <CinesSuccessOverlay
+        visible={exitoOverlay !== null}
+        title={exitoOverlay?.title ?? ""}
+        detail={exitoOverlay?.detail}
+        subtitle={exitoOverlay?.subtitle}
+        onComplete={() => {
+          const cb = exitoOverlay?.onDone;
+          setExitoOverlay(null);
+          cb?.();
+        }}
+      />
+
       {/* Cabecera */}
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">

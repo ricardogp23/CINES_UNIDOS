@@ -6,6 +6,7 @@ import string
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.api.deps import invalidate_auth_cache
 from app.core.permisos import (
     permisos_efectivos,
     tiene_permiso,
@@ -188,6 +189,7 @@ class UsuarioService:
             cine_id=payload.cine_id,
             update_cine_id="cine_id" in payload.model_fields_set,
         )
+        invalidate_auth_cache(actualizado.id)
         return self._to_detalle(actualizado)
 
     def cambiar_estado_activo(
@@ -221,6 +223,7 @@ class UsuarioService:
                 )
 
         actualizado = self._repository.set_activo(empleado, payload.activo)
+        invalidate_auth_cache(actualizado.id)
         return UsuarioRead.model_validate(actualizado)
 
     def resetear_password(self, usuario_id: int) -> ResetPasswordResponse:
@@ -237,6 +240,7 @@ class UsuarioService:
             password_hash=hash_password(temporal),
             debe_cambiar_password=True,
         )
+        invalidate_auth_cache(empleado.id)
         return ResetPasswordResponse(
             empleado_id=empleado.id,
             email=empleado.email,
@@ -298,6 +302,7 @@ class UsuarioService:
                 )
 
         actualizado = self._repository.replace_overrides(empleado.id, overrides)
+        invalidate_auth_cache(actualizado.id)
         return UsuarioPermisosRead(
             empleado_id=actualizado.id,
             rol=actualizado.rol,

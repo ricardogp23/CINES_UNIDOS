@@ -17,6 +17,14 @@ export function LoginForm() {
   const [aviso, setAviso] = useState<string | null>(null);
   const [mostrarAyuda, setMostrarAyuda] = useState(false);
   const [enviando, setEnviando] = useState(false);
+  const [despertando, setDespertando] = useState(false);
+
+  // Pre-calentamiento silencioso del contenedor API + pool de BD mientras el usuario escribe
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/backend/health?warm=1", { cache: "no-store", signal: controller.signal }).catch(() => {});
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     if (!ready || !user) return;
@@ -37,13 +45,18 @@ export function LoginForm() {
       return;
     }
     setEnviando(true);
+    setDespertando(false);
     setError(null);
+    const slowTimer = window.setTimeout(() => setDespertando(true), 3500);
     try {
       const sessionUser = await login(email, password);
       router.replace(sessionUser.debe_cambiar_password ? "/cambiar-password" : "/resumen");
     } catch (err) {
       setError(errorMessage(err));
       setEnviando(false);
+    } finally {
+      window.clearTimeout(slowTimer);
+      setDespertando(false);
     }
   }
 
@@ -244,7 +257,7 @@ export function LoginForm() {
                 aria-hidden={!enviando}
                 className="state-swap absolute inset-0 flex items-center justify-center"
               >
-                Validando…
+                {despertando ? "Conectando servidor…" : "Validando…"}
               </span>
             </button>
           </form>

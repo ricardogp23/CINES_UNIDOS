@@ -38,6 +38,7 @@ from app.schemas.eventos import (
 )
 from app.services.bcv_service import get_tasa_bcv_from_db
 from app.services.reportes.pdf_builder import C_BORDER, C_HEADING, C_MUTED, C_PAGE, C_PRIMARY, C_SECONDARY, CinesPdfBuilder
+from app.services.reportes.presupuesto_proforma_pdf import build_presupuesto_proforma_pdf
 
 TZ_VE = timezone(timedelta(hours=-4))
 IVA_RATE = Decimal("0.16")
@@ -785,89 +786,9 @@ class EventosService:
             pdf.elements.append(sig_tbl)
             return pdf.to_bytes(), "application/pdf", f"Orden_Servicio_{det.codigo}.pdf"
 
-        # --- PRESUPUESTO / COTIZACIÓN CORPORATIVA B2B ---
-        pdf = CinesPdfBuilder(
-            title=f"Presupuesto Comercial B2B — {det.codigo}",
-            subtitle=f"{det.titulo_evento} · {TIPO_EVENTO_LABELS.get(det.tipo_evento, det.tipo_evento)}",
-            filtros=f"Sede: {det.sede_nombre} ({det.ciudad}) · Fecha Evento: {det.fecha_evento.strftime('%d/%m/%Y')} ({det.hora_inicio}–{det.hora_fin})",
-            autor=autor,
-            is_landscape=False,
-            extra_meta=f"Tasa BCV: Bs. {float(det.tasa_bcv):,.4f}/USD · Validez: {det.validez_dias} días",
-        )
-
-        pdf.add_kpis(
-            [
-                ("Total Con IVA (USD)", _fmt_usd(det.total_con_iva_usd), f"Base Sin IVA: {_fmt_usd(det.base_sin_iva_usd)}", "primary"),
-                ("Total Con IVA (Bs. BCV)", _fmt_bs(det.total_con_iva_bs), f"IVA 16%: {_fmt_bs(det.iva_bs)}", "secondary"),
-                ("Anticipo Requerido", _fmt_usd(det.anticipo_requerido_usd), f"{float(det.anticipo_requerido_pct):.0f}% para bloqueo de sala", "warning"),
-                ("Asistentes / Sala", f"{det.asistentes_estimados} pers.", f"{det.sala_nombre or 'Sala por asignar'} · {det.formato_proyeccion}", "success"),
-            ]
-        )
-
-        pdf.add_section_title("1. Datos del Cliente y Evento")
-        pdf.add_table(
-            ["Cliente / Razón Social", "RIF / Contacto", "Sede y Sala", "Fecha y Horario"],
-            [
-                [
-                    det.cliente_empresa or det.cliente_nombre,
-                    f"{det.cliente_rif or 'N/A'} · {det.cliente_nombre}\n{det.cliente_telefono or ''} · {det.cliente_email or ''}",
-                    f"{det.sede_nombre} ({det.ciudad})\n{det.sala_nombre or 'Por asignar'}",
-                    f"{det.fecha_evento.strftime('%d/%m/%Y')}\n{det.hora_inicio} – {det.hora_fin} VET",
-                ]
-            ],
-            width_ratios=[1.5, 1.8, 1.4, 1.2],
-            aligns=["left", "left", "left", "left"],
-        )
-
-        pdf.add_section_title("2. Desglose Económico (Base Sin IVA + IVA 16% Venezuela)")
-        rows_cot: list[list[str]] = [
-            [
-                "Alquiler de Sala",
-                f"Alquiler {det.sala_nombre or 'Sala Privada'} ({det.hora_inicio}–{det.hora_fin}) · {det.pelicula_o_contenido or det.titulo_evento}",
-                "1",
-                _fmt_usd(det.tarifa_sala_sin_iva_usd),
-                _fmt_usd(det.tarifa_sala_sin_iva_usd),
-                _fmt_bs(det.tarifa_sala_sin_iva_usd * det.tasa_bcv),
-            ]
-        ]
-        for it in det.items:
-            rows_cot.append(
-                [
-                    "Caramelería" if it.categoria == "carameleria" else "Servicio",
-                    it.descripcion,
-                    str(it.cantidad),
-                    _fmt_usd(it.precio_unitario_sin_iva_usd),
-                    _fmt_usd(it.subtotal_sin_iva_usd),
-                    _fmt_bs(it.subtotal_sin_iva_usd * det.tasa_bcv),
-                ]
-            )
-        rows_cot.extend(
-            [
-                ["", "SUBTOTAL BASE IMPONIBLE (SIN IVA)", "", "", _fmt_usd(det.base_sin_iva_usd), _fmt_bs(det.base_sin_iva_bs)],
-                ["", "IVA 16% VENEZUELA", "", "", _fmt_usd(det.iva_usd), _fmt_bs(det.iva_bs)],
-                ["", "TOTAL PRESUPUESTO (CON IVA 16%)", "", "", _fmt_usd(det.total_con_iva_usd), _fmt_bs(det.total_con_iva_bs)],
-            ]
-        )
-        pdf.add_table(
-            ["Rubro", "Descripción", "Cant.", "Unit. ($)", "Subtotal ($)", "Equiv. Bs. BCV"],
-            rows_cot,
-            width_ratios=[1.05, 2.5, 0.5, 0.85, 0.95, 1.25],
-            aligns=["left", "left", "right", "right", "right", "right"],
-        )
-
-        pdf.add_callout(
-            "Condiciones Comerciales y Bloqueo de Sala",
-            (
-                f"1) Validez de la oferta: {det.validez_dias} días calendario. "
-                f"2) La reserva firme de la sala requiere anticipo del {float(det.anticipo_requerido_pct):.0f}% ({_fmt_usd(det.anticipo_requerido_usd)}). "
-                f"3) El saldo restante debe cancelarse 48 horas antes del evento. "
-                f"4) Los pagos en bolívares se liquidan a la tasa oficial BCV vigente del día del pago. "
-                f"5) Material audiovisual ({det.formato_proyeccion}) debe entregarse 24 horas antes para prueba técnica en cabina."
-            ),
-            tone="primary",
-        )
-
-        return pdf.to_bytes(), "application/pdf", f"Presupuesto_B2B_{det.codigo}.pdf"
+        # --- PRESUPUESTO / COTIZACIÓN COMERCIAL B2B (FORMATO PROFORMA) ---
+        pdf_bytes = build_presupuesto_proforma_pdf(det, autor=autor)
+        return pdf_bytes, "application/pdf", f"Presupuesto_Proforma_{det.codigo}.pdf"
 
     def exportar_pipeline_pdf(
         self,

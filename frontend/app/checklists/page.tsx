@@ -9,6 +9,7 @@ import {
   getHoyVenezuelaIso,
 } from "@/components/CalendarioVenezuelaRange";
 import { CinesLoaderOverlay } from "@/components/CinesLoaderOverlay";
+import { CinesSuccessOverlay } from "@/components/CinesSuccessOverlay";
 import { Modal } from "@/components/Modal";
 import { useSedeActiva } from "@/context/SedeContext";
 import { api, errorMessage } from "@/lib/api";
@@ -70,6 +71,12 @@ export default function ChecklistsPage() {
   const [modalFirma, setModalFirma] = useState<{
     paso: "confirmar" | "firmada";
     auditoria: ChecklistAuditoriaDetalle;
+  } | null>(null);
+  const [exitoOverlay, setExitoOverlay] = useState<{
+    title: string;
+    detail?: string;
+    subtitle?: string;
+    onDone?: () => void;
   } | null>(null);
   const [descargandoActa, setDescargandoActa] = useState<boolean>(false);
 
@@ -236,11 +243,19 @@ export default function ChecklistsPage() {
         auto_crear_incidencias_criticas: autoIncidencias,
       });
       setAuditoriaActiva(done);
-      setModalFirma({ paso: "firmada", auditoria: done });
+      setModalFirma(null);
       setAviso(
         `Auditoría de ${done.tipo_turno === "apertura" ? "Apertura" : "Cierre"} firmada para ${done.sede_nombre} · Score ${Number(done.score_cumplimiento).toFixed(1)}%.`,
       );
       void cargarDashboard();
+      setExitoOverlay({
+        title: "Checklist operativo firmado",
+        detail: `Acta #${done.id} · ${done.sede_nombre} · Score ${Number(done.score_cumplimiento).toFixed(1)}%`,
+        subtitle: `${done.tipo_turno === "apertura" ? "Auditoría de Apertura" : "Auditoría de Cierre"} · Cines Unidos`,
+        onDone: () => {
+          setModalFirma({ paso: "firmada", auditoria: done });
+        },
+      });
     } catch (err) {
       setError(errorMessage(err));
       setModalFirma(null);
@@ -328,6 +343,18 @@ export default function ChecklistsPage() {
   return (
     <div className="space-y-5">
       {/* Cabecera ejecutiva responsive */}
+      <CinesSuccessOverlay
+        visible={exitoOverlay !== null}
+        title={exitoOverlay?.title ?? ""}
+        detail={exitoOverlay?.detail}
+        subtitle={exitoOverlay?.subtitle}
+        onComplete={() => {
+          const cb = exitoOverlay?.onDone;
+          setExitoOverlay(null);
+          cb?.();
+        }}
+      />
+
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <h1 className="text-[24px] font-semibold leading-[1.15] tracking-[-0.02em] text-heading sm:text-[28px]">

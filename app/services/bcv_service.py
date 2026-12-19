@@ -7,7 +7,7 @@ import ssl
 import time
 import urllib.request
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, ROUND_HALF_UP
 
 from sqlalchemy.orm import Session
@@ -17,10 +17,15 @@ from app.repositories.bcv_repository import BcvRepository
 
 logger = logging.getLogger("cines_unidos.bcv")
 
+TZ_VE = timezone(timedelta(hours=-4))
 BCV_URL = "https://www.bcv.org.ve/"
 DOLARAPI_URL = "https://ve.dolarapi.com/v1/dolares/oficial"
 DOLARAPI_EUR_URL = "https://ve.dolarapi.com/v1/euros/oficial"
 CACHE_TTL_SECONDS = 1800  # 30 minutos
+
+
+def _today_ve() -> date:
+    return datetime.now(TZ_VE).date()
 
 
 @dataclass(slots=True)
@@ -172,7 +177,11 @@ def sync_bcv_to_db(db: Session) -> TasaBcvSnapshot:
 
 
 def get_tasa_bcv_from_db(db: Session, *, force_refresh: bool = False) -> TasaBcvSnapshot:
-    """Retorna la tasa BCV más reciente desde PostgreSQL y sincroniza en vivo si hace falta."""
+    """Retorna la tasa BCV más reciente desde PostgreSQL sin bloquear requests interactivos.
+
+    Solo consulta fuentes externas (bcv.org.ve / dolarapi) cuando `force_refresh=True`
+    o cuando la tabla está completamente vacía. La actualización diaria corre por pg_cron a la 1:00 AM.
+    """
     global _cached_snapshot, _cached_at
 
     now = time.monotonic()
@@ -186,8 +195,9 @@ def get_tasa_bcv_from_db(db: Session, *, force_refresh: bool = False) -> TasaBcv
     repo = BcvRepository(db)
     ultimo = repo.get_latest()
 
-    if not force_refresh and ultimo is not None and ultimo.fecha >= date.today():
-        snapshot = _record_to_snapshot(ultimo, en_vivo=True)
+    if not force_refresh and ultimo is not None:
+        es_vigente = ultimo.fecha >= _today_ve()
+        snapshot = _record_to_snapshot(ultimo, en_vivo=es_vigente)
         _cached_snapshot = snapshot
         _cached_at = now
         return snapshot
@@ -198,10 +208,13 @@ def get_tasa_bcv_from_db(db: Session, *, force_refresh: bool = False) -> TasaBcv
         logger.warning("Error sincronizando tasa BCV en vivo: %s", exc)
 
     if ultimo is not None:
-        return _record_to_snapshot(ultimo, en_vivo=False)
+        snapshot = _record_to_snapshot(ultimo, en_vivo=False)
+        _cached_snapshot = snapshot
+        _cached_at = now
+        return snapshot
 
     return TasaBcvSnapshot(
-        fecha=date.today().isoformat(),
+        fecha=_today_ve().isoformat(),
         tasa_usd=0.0,
         tasa_eur=None,
         fuente="Sin conexión BCV",

@@ -56,6 +56,16 @@ app.include_router(checklists_router, prefix=settings.api_v1_prefix)
 app.include_router(eventos_router, prefix=settings.api_v1_prefix)
 
 
+from sqlalchemy import text
+from app.db.session import engine
+
+
 @app.get("/health", tags=["Health"])
-def health_check() -> dict[str, str]:
+def health_check(warm: bool = False) -> dict[str, str]:
+    if warm:
+        try:
+            with engine.connect() as conn:
+                conn.execute(text("SELECT 1"))
+        except Exception:
+            pass
     return {"status": "ok"}
