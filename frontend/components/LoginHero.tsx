@@ -12,22 +12,27 @@ const ESCENAS: readonly Escena[] = [
   {
     src: "/login-bg/lobby-hd.jpg",
     titulo: "Lobby y Taquilla",
-    descripcion: "Operación diaria de sedes y atención al público.",
+    descripcion: "Operación diaria de sedes, autoservicio y atención al público.",
   },
   {
-    src: "/login-bg/fachada-hd.webp",
+    src: "/login-bg/sala-hd.jpg",
+    titulo: "Salas VIP y Proyección",
+    descripcion: "Seguimiento técnico de salas, confort, audio e incidencias.",
+  },
+  {
+    src: "/login-bg/pasillo-salas-hd.jpg",
     titulo: "Acceso a Salas",
-    descripcion: "Control de sedes, accesos y experiencia del circuito.",
+    descripcion: "Control de sedes, horarios de funciones y experiencia del circuito.",
   },
   {
     src: "/login-bg/carameleria-hd.jpg",
     titulo: "Caramelería e Inventario",
-    descripcion: "Gestión de stock por sede y sincronización POS.",
+    descripcion: "Gestión de combos, stock por almacén y facturación POS.",
   },
   {
-    src: "/login-bg/sala-hd.png",
-    titulo: "Salas de Proyección",
-    descripcion: "Seguimiento técnico de salas, audio e incidencias.",
+    src: "/login-bg/lounge-hd.jpg",
+    titulo: "Experiencia del Circuito",
+    descripcion: "Monitoreo ejecutivo de las 20 sedes activas a nivel nacional.",
   },
 ];
 
