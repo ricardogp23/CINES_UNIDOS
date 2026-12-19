@@ -19,6 +19,7 @@ logger = logging.getLogger("cines_unidos.bcv")
 
 BCV_URL = "https://www.bcv.org.ve/"
 DOLARAPI_URL = "https://ve.dolarapi.com/v1/dolares/oficial"
+DOLARAPI_EUR_URL = "https://ve.dolarapi.com/v1/euros/oficial"
 CACHE_TTL_SECONDS = 1800  # 30 minutos
 
 
@@ -108,7 +109,21 @@ def _fetch_from_dolarapi(timeout: int = 8) -> tuple[date, Decimal, Decimal | Non
         raise ValueError("Respuesta inválida de dolarapi.")
 
     tasa_usd = Decimal(str(promedio)).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
-    return date.today(), tasa_usd, None, "BCV (DolarAPI)"
+
+    tasa_eur: Decimal | None = None
+    try:
+        req_eur = urllib.request.Request(
+            DOLARAPI_EUR_URL,
+            headers={"User-Agent": "CinesUnidos-Operaciones/1.0", "Accept": "application/json"},
+        )
+        with urllib.request.urlopen(req_eur, timeout=timeout) as resp_eur:
+            data_eur = json.loads(resp_eur.read().decode("utf-8", errors="ignore"))
+        if data_eur.get("promedio") is not None:
+            tasa_eur = Decimal(str(data_eur["promedio"])).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+    except Exception as exc:
+        logger.warning("No se pudo obtener EUR desde dolarapi: %s", exc)
+
+    return date.today(), tasa_usd, tasa_eur, "BCV (DolarAPI)"
 
 
 def _record_to_snapshot(rec: TasaCambioBcv, *, en_vivo: bool) -> TasaBcvSnapshot:
