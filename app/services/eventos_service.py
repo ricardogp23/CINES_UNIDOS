@@ -844,12 +844,19 @@ class EventosService:
             ]
             for e in eventos
         ]
-        pdf.add_table(
-            ["Código", "Fecha", "Sede / Sala", "Tipo", "Cliente / Evento", "Estado", "Asist.", "Total ($)", "Pagado ($)", "Saldo ($)"],
-            rows or [["—", "—", "Sin eventos en el periodo", "—", "—", "—", "0", "$0.00", "$0.00", "$0.00"]],
-            width_ratios=[1.05, 0.8, 1.35, 0.95, 2.0, 0.95, 0.55, 0.9, 0.85, 0.85],
-            aligns=["left", "center", "left", "left", "left", "center", "right", "right", "right", "right"],
-        )
+        if not rows:
+            pdf.add_callout(
+                "Sin eventos B2B en el periodo",
+                f"No hay presupuestos ni alquileres de sala registrados entre {res.fecha_desde.strftime('%d/%m/%Y')} y {res.fecha_hasta.strftime('%d/%m/%Y')}.",
+                tone="neutral",
+            )
+        else:
+            pdf.add_table(
+                ["Código", "Fecha", "Sede / Sala", "Tipo", "Cliente / Evento", "Estado", "Asist.", "Total ($)", "Pagado ($)", "Saldo ($)"],
+                rows,
+                width_ratios=[1.05, 0.8, 1.35, 0.95, 2.0, 0.95, 0.55, 0.9, 0.85, 0.85],
+                aligns=["left", "center", "left", "left", "left", "center", "right", "right", "right", "right"],
+            )
         fn = f"Pipeline_Eventos_B2B_{res.fecha_desde.strftime('%Y%m%d')}_{res.fecha_hasta.strftime('%Y%m%d')}.pdf"
         return pdf.to_bytes(), "application/pdf", fn
 

@@ -13,6 +13,7 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.pdfgen import canvas as rl_canvas
 from reportlab.platypus import (
+    CondPageBreak,
     HRFlowable,
     Image,
     Paragraph,
@@ -59,7 +60,19 @@ def _logo_path() -> Path | None:
 def _esc(val: Any) -> str:
     if val is None or val == "":
         return "—"
-    return escape(str(val)).replace("\n", "<br/>")
+    # Normaliza glifos Unicode sin soporte en Helvetica estándar (evita cuadros '■')
+    s = (
+        str(val)
+        .replace("₂", "2")
+        .replace("₃", "3")
+        .replace("²", "2")
+        .replace("³", "3")
+        .replace("≥", ">=")
+        .replace("≤", "<=")
+        .replace("→", "->")
+        .replace("✓", "OK")
+    )
+    return escape(s).replace("\n", "<br/>")
 
 
 class _NumberedCanvas(rl_canvas.Canvas):
@@ -84,7 +97,7 @@ class _NumberedCanvas(rl_canvas.Canvas):
 
     def _draw_chrome(self, page_count: int) -> None:
         w, h = self._pagesize
-        margin = 14 * mm
+        margin = 10 * mm
 
         # Línea superior roja fina (2pt)
         self.saveState()
@@ -93,15 +106,15 @@ class _NumberedCanvas(rl_canvas.Canvas):
         self.line(0, h - 1, w, h - 1)
 
         # Pie de página con separador sutil
-        y_line = 11.5 * mm
+        y_line = 10 * mm
         self.setStrokeColor(C_BORDER)
         self.setLineWidth(0.5)
         self.line(margin, y_line, w - margin, y_line)
 
-        self.setFont("Helvetica", 7.5)
+        self.setFont("Helvetica", 7.4)
         self.setFillColor(C_MUTED)
-        self.drawString(margin, 7.5 * mm, self._footer_left)
-        self.drawRightString(w - margin, 7.5 * mm, f"Página {self._pageNumber} de {page_count}")
+        self.drawString(margin, 6.2 * mm, self._footer_left)
+        self.drawRightString(w - margin, 6.2 * mm, f"Página {self._pageNumber} de {page_count}")
         self.restoreState()
 
 
@@ -119,7 +132,7 @@ class CinesPdfBuilder:
         extra_meta: str | None = None,
     ) -> None:
         self.pagesize = landscape(A4) if is_landscape else A4
-        self.margin = 14 * mm
+        self.margin = 10 * mm
         self.content_width = self.pagesize[0] - 2 * self.margin
         self.generated_at = datetime.now()
         self.footer_left = (
@@ -140,8 +153,8 @@ class CinesPdfBuilder:
             fontSize=10.5,
             leading=13,
             textColor=C_SECONDARY,
-            spaceBefore=6,
-            spaceAfter=4,
+            spaceBefore=5,
+            spaceAfter=3.5,
         )
         self.s_meta = ParagraphStyle(
             "cu_meta",
@@ -260,7 +273,13 @@ class CinesPdfBuilder:
         )
 
     def add_section_title(self, text: str) -> None:
+        # Evita títulos huérfanos sin impedir que tablas largas empiecen en la hoja actual
+        self.elements.append(CondPageBreak(32 * mm))
         self.elements.append(Paragraph(_esc(text), self.s_h2))
+
+    def add_smart_page_break(self, min_height_mm: float = 55.0) -> None:
+        """Salto de página adaptativo: solo salta si no queda espacio útil suficiente en la hoja actual."""
+        self.elements.append(CondPageBreak(min_height_mm * mm))
 
     def add_kpis(self, items: Sequence[tuple[str, str, str, str]]) -> None:
         """Agrega fila de 3 a 6 tarjetas KPI: (etiqueta, valor, nota, tono)."""
@@ -293,9 +312,6 @@ class CinesPdfBuilder:
                         ("BOTTOMPADDING", (0, 1), (0, 1), 1),
                         ("TOPPADDING", (0, 2), (0, 2), 0),
                         ("BOTTOMPADDING", (0, 2), (0, 2), 2.5 * mm),
-                        ("BACKGROUND", (0, 0), (-1, -1), C_PAGE),
-                        ("BOX", (0, 0), (-1, -1), 0.5, C_BORDER),
-                        ("LINEABOVE", (0, 0), (-1, 0), 2.2, accent),
                     ]
                 )
             )
@@ -306,19 +322,27 @@ class CinesPdfBuilder:
                 col_widths.append(gap)
 
         outer = Table([row_cells], colWidths=col_widths)
-        outer.setStyle(
-            TableStyle(
+        outer_style: list[Any] = [
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 0),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+            ("TOPPADDING", (0, 0), (-1, -1), 0),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+        ]
+        # Iguala la altura visual de todas las tarjetas KPI aunque alguna nota tenga 2 líneas
+        for idx, (_, _, _, tone) in enumerate(items):
+            col_i = idx * 2
+            accent = TONE_COLOR_MAP.get(tone, C_PRIMARY)
+            outer_style.extend(
                 [
-                    ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                    ("LEFTPADDING", (0, 0), (-1, -1), 0),
-                    ("RIGHTPADDING", (0, 0), (-1, -1), 0),
-                    ("TOPPADDING", (0, 0), (-1, -1), 0),
-                    ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+                    ("BACKGROUND", (col_i, 0), (col_i, 0), C_PAGE),
+                    ("BOX", (col_i, 0), (col_i, 0), 0.5, C_BORDER),
+                    ("LINEABOVE", (col_i, 0), (col_i, 0), 2.2, accent),
                 ]
             )
-        )
+        outer.setStyle(TableStyle(outer_style))
         self.elements.append(outer)
-        self.elements.append(Spacer(1, 6))
+        self.elements.append(Spacer(1, 5))
 
     def add_callout(self, title: str, text: str, tone: str = "warning") -> None:
         accent = TONE_COLOR_MAP.get(tone, C_WARNING)
@@ -393,10 +417,37 @@ class CinesPdfBuilder:
         width_ratios: Sequence[float],
         aligns: Sequence[str] | None = None,
         totals_row: Sequence[Any] | None = None,
+        auto_fit: bool = True,
     ) -> None:
-        """Agrega tabla ejecutiva con encabezado oscuro repetible y totales opcionales."""
-        total_ratio = sum(width_ratios) or 1.0
-        col_widths = [self.content_width * (r / total_ratio) for r in width_ratios]
+        """Agrega tabla ejecutiva responsive al ancho útil completo con encabezado repetible y totales."""
+        n_cols = len(headers)
+        effective_ratios = list(width_ratios)
+        if auto_fit and n_cols > 1 and rows and len(effective_ratios) == n_cols:
+            # Mezcla suave (75% proporción base + 25% peso real del contenido) para aprovechar 100% del ancho
+            sample_rows = rows[:60]
+            content_weights: list[float] = []
+            for ci in range(n_cols):
+                h_len = len(str(headers[ci]))
+                max_cell = h_len
+                for r in sample_rows:
+                    if ci < len(r) and r[ci] is not None:
+                        longest_line = max((len(line) for line in str(r[ci]).splitlines()), default=0)
+                        if longest_line > max_cell:
+                            max_cell = longest_line
+                content_weights.append(float(max(6, min(max_cell, 46))))
+            sum_base = sum(effective_ratios) or 1.0
+            sum_cont = sum(content_weights) or 1.0
+            blended: list[float] = []
+            for ci in range(n_cols):
+                base_share = effective_ratios[ci] / sum_base
+                cont_share = content_weights[ci] / sum_cont
+                # Piso mínimo basado en longitud del encabezado para evitar quiebres incómodos
+                min_share = max(0.045, min(0.14, (len(str(headers[ci])) + 3) * 0.0042))
+                blended.append(max(min_share, 0.75 * base_share + 0.25 * cont_share))
+            effective_ratios = blended
+
+        total_ratio = sum(effective_ratios) or 1.0
+        col_widths = [self.content_width * (r / total_ratio) for r in effective_ratios]
 
         def _th_style(i: int) -> ParagraphStyle:
             a = aligns[i] if aligns and i < len(aligns) else "left"
@@ -472,8 +523,8 @@ class CinesPdfBuilder:
             pagesize=self.pagesize,
             leftMargin=self.margin,
             rightMargin=self.margin,
-            topMargin=12 * mm,
-            bottomMargin=16 * mm,
+            topMargin=10 * mm,
+            bottomMargin=13.5 * mm,
             title="Reporte Ejecutivo — Cines Unidos Operaciones",
             author="Cines Unidos Operaciones",
         )

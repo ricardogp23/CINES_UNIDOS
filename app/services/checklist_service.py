@@ -9,7 +9,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from reportlab.graphics.shapes import Drawing, Rect, String
 from reportlab.lib import colors
-from reportlab.platypus import PageBreak, Spacer
+from reportlab.platypus import Spacer
 from sqlalchemy import and_, select
 from sqlalchemy.orm import Session, joinedload
 
@@ -828,7 +828,8 @@ class ChecklistService:
 
     @staticmethod
     def _build_area_bars_drawing(areas: list[ChecklistAreaScoreItem], width: float) -> Drawing:
-        h = max(112.0, 20.0 + len(areas) * 20.0)
+        row_h = 18.0
+        h = max(96.0, 18.0 + len(areas) * row_h)
         d = Drawing(width, h)
         c_bg = colors.HexColor("#FBFCFC")
         c_border = colors.HexColor("#D0D5DD")
@@ -840,31 +841,31 @@ class ChecklistService:
 
         d.add(Rect(0, 0, width, h, fillColor=c_bg, strokeColor=c_border, strokeWidth=0.6, rx=4, ry=4))
         pad = 12.0
-        label_w = 175.0
-        val_w = 105.0
-        bar_w = width - 2 * pad - label_w - val_w
-        y = h - 18.0
+        label_w = min(168.0, width * 0.24)
+        val_w = min(102.0, width * 0.16)
+        bar_w = max(80.0, width - 2 * pad - label_w - val_w)
+        y = h - 16.0
 
         for item in areas:
             pct = float(item.cumplimiento_pct)
             fill = c_success if pct >= 95 else (c_warn if pct >= 85 else c_primary)
-            d.add(String(pad, y, item.area_label[:30], fontName="Helvetica-Bold", fontSize=7.5, fillColor=c_head))
+            d.add(String(pad, y, item.area_label[:30], fontName="Helvetica-Bold", fontSize=7.6, fillColor=c_head))
             bx = pad + label_w
-            d.add(Rect(bx, y - 1, bar_w, 8, fillColor=colors.HexColor("#E2E8F0"), strokeColor=None, rx=2, ry=2))
+            d.add(Rect(bx, y - 1, bar_w, 7.5, fillColor=colors.HexColor("#E2E8F0"), strokeColor=None, rx=2, ry=2))
             fw = max(2.0, bar_w * (pct / 100.0))
-            d.add(Rect(bx, y - 1, fw, 8, fillColor=fill, strokeColor=None, rx=2, ry=2))
+            d.add(Rect(bx, y - 1, fw, 7.5, fillColor=fill, strokeColor=None, rx=2, ry=2))
             d.add(
                 String(
                     width - pad,
                     y,
                     f"{pct:.1f}% ({item.checks_falla} fallas)",
                     fontName="Helvetica-Bold",
-                    fontSize=7.2,
+                    fontSize=7.3,
                     fillColor=fill if item.checks_falla > 0 else c_muted,
                     textAnchor="end",
                 )
             )
-            y -= 20.0
+            y -= row_h
         return d
 
     def exportar_pdf(
@@ -935,9 +936,10 @@ class ChecklistService:
 
         pdf.add_section_title("Cumplimiento por Área Operativa")
         pdf.elements.append(self._build_area_bars_drawing(res.por_area, pdf.content_width))
-        pdf.elements.append(Spacer(1, 10))
+        pdf.elements.append(Spacer(1, 7))
 
-        pdf.add_section_title(f"Ranking de Cumplimiento por Sede ({len(res.ranking_sedes)} complejos)")
+        complejo_lbl = "1 complejo" if len(res.ranking_sedes) == 1 else f"{len(res.ranking_sedes)} complejos"
+        pdf.add_section_title(f"Ranking de Cumplimiento por Sede ({complejo_lbl})")
         rows_sedes = [
             [
                 r.sede_nombre,
@@ -959,27 +961,37 @@ class ChecklistService:
             aligns=["left", "left", "right", "right", "right", "right", "right", "right", "center"],
         )
 
-        pdf.elements.append(PageBreak())
-        pdf.add_section_title(f"Detalle de Hallazgos y Fallas Detectadas ({len(res.hallazgos_recientes)})")
-        rows_hall = [
-            [
-                h.fecha_operativa.strftime("%d/%m/%Y"),
-                "Apertura" if h.tipo_turno == "apertura" else "Cierre",
-                f"{h.sede_nombre} ({h.ciudad})",
-                h.area_label,
-                f"{h.item_codigo} · {h.item_titulo}" + (" [CRÍTICO]" if h.es_critico else ""),
-                f"{h.valor_medido} {h.unidad_medida or ''}".strip() if h.valor_medido is not None else "—",
-                h.observacion or "Sin observación adicional",
-                f"#{h.incidencia_generada_id}" if h.incidencia_generada_id else "—",
+        # Salto de página inteligente: aprovecha el espacio de la hoja actual cuando cabe
+        if not res.hallazgos_recientes:
+            pdf.add_smart_page_break(26)
+            pdf.add_section_title("Detalle de Hallazgos y Fallas Detectadas (0)")
+            pdf.add_callout(
+                "100% cumplimiento operativo en el periodo",
+                f"No se registraron fallas ni hallazgos críticos en {sede_lbl} para los filtros aplicados ({turno_lbl}).",
+                tone="success",
+            )
+        else:
+            pdf.add_smart_page_break(48)
+            pdf.add_section_title(f"Detalle de Hallazgos y Fallas Detectadas ({len(res.hallazgos_recientes)})")
+            rows_hall = [
+                [
+                    h.fecha_operativa.strftime("%d/%m/%Y"),
+                    "Apertura" if h.tipo_turno == "apertura" else "Cierre",
+                    f"{h.sede_nombre} ({h.ciudad})",
+                    h.area_label,
+                    f"{h.item_codigo} · {h.item_titulo}" + (" [CRÍTICO]" if h.es_critico else ""),
+                    f"{h.valor_medido} {h.unidad_medida or ''}".strip() if h.valor_medido is not None else "—",
+                    h.observacion or "Sin observación adicional",
+                    f"#{h.incidencia_generada_id}" if h.incidencia_generada_id else "—",
+                ]
+                for h in res.hallazgos_recientes
             ]
-            for h in res.hallazgos_recientes
-        ]
-        pdf.add_table(
-            ["Fecha", "Turno", "Sede", "Área", "Ítem Auditado", "Lectura", "Observación", "Ticket"],
-            rows_hall or [["—", "—", "Sin fallas registradas en el periodo", "—", "100% cumplimiento", "—", "—", "—"]],
-            width_ratios=[0.85, 0.7, 1.5, 1.2, 2.0, 0.75, 2.0, 0.65],
-            aligns=["center", "center", "left", "left", "left", "right", "left", "center"],
-        )
+            pdf.add_table(
+                ["Fecha", "Turno", "Sede", "Área", "Ítem Auditado", "Lectura", "Observación", "Ticket"],
+                rows_hall,
+                width_ratios=[0.85, 0.7, 1.5, 1.2, 2.0, 0.75, 2.0, 0.65],
+                aligns=["center", "center", "left", "left", "left", "right", "left", "center"],
+            )
 
         filename = f"Checklist_Operativo_{res.fecha_desde.strftime('%Y%m%d')}_{res.fecha_hasta.strftime('%Y%m%d')}.pdf"
         return pdf.to_bytes(), "application/pdf", filename
