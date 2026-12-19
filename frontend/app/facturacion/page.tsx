@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
+import { AnimatedNumber } from "@/components/AnimatedNumber";
 import {
   CalendarioVenezuelaRange,
   getHoyVenezuelaIso,
@@ -86,61 +87,80 @@ function FiscalSummaryBand({
       className="grid overflow-hidden rounded-[12px] border border-subtle bg-surface lg:grid-cols-12"
     >
       {/* Bloque 1: USD Principal (4 cols) */}
-      <div className="flex flex-col justify-between border-b border-subtle p-5 lg:col-span-4 lg:border-b-0 lg:border-r">
+      <div
+        style={{ "--stagger-delay": "0ms" } as CSSProperties}
+        className="panel-stagger flex flex-col justify-between border-b border-subtle p-5 lg:col-span-4 lg:border-b-0 lg:border-r"
+      >
         <div>
           <p className="text-[12px] font-medium text-muted">Facturado USD · Con IVA 16%</p>
           <p className="mt-1.5 text-[28px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-heading">
-            {fmtUsd(insights.total_con_iva_usd)}
+            <AnimatedNumber value={insights.total_con_iva_usd} format="usd" duration={560} />
           </p>
         </div>
 
         <div className="mt-4 grid grid-cols-2 gap-3 border-t border-subtle pt-3 text-[12px] tabular-nums">
           <div>
             <span className="block text-[11px] text-muted">Base sin IVA</span>
-            <span className="font-semibold text-heading">{fmtUsd(insights.base_sin_iva_usd)}</span>
+            <span className="font-semibold text-heading">
+              <AnimatedNumber value={insights.base_sin_iva_usd} format="usd" duration={540} />
+            </span>
           </div>
           <div className="text-right">
             <span className="block text-[11px] text-muted">IVA 16%</span>
-            <span className="font-semibold text-primary-ink">{fmtUsd(insights.iva_usd)}</span>
+            <span className="font-semibold text-primary-ink">
+              <AnimatedNumber value={insights.iva_usd} format="usd" duration={540} />
+            </span>
           </div>
         </div>
       </div>
 
       {/* Bloque 2: Bolívares BCV (4 cols) */}
-      <div className="flex flex-col justify-between border-b border-subtle p-5 lg:col-span-4 lg:border-b-0 lg:border-r">
+      <div
+        style={{ "--stagger-delay": "55ms" } as CSSProperties}
+        className="panel-stagger flex flex-col justify-between border-b border-subtle p-5 lg:col-span-4 lg:border-b-0 lg:border-r"
+      >
         <div>
           <p className="text-[12px] font-medium text-muted">Facturado Bs. BCV · Con IVA 16%</p>
           <p className="mt-1.5 text-[24px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-heading sm:text-[26px]">
-            {fmtBs(insights.total_con_iva_bs)}
+            <AnimatedNumber value={insights.total_con_iva_bs} format="bs" duration={580} />
           </p>
         </div>
 
         <div className="mt-4 grid grid-cols-2 gap-3 border-t border-subtle pt-3 text-[12px] tabular-nums">
           <div>
             <span className="block text-[11px] text-muted">Base sin IVA</span>
-            <span className="font-semibold text-heading">{fmtBs(insights.base_sin_iva_bs)}</span>
+            <span className="font-semibold text-heading">
+              <AnimatedNumber value={insights.base_sin_iva_bs} format="bs" duration={560} />
+            </span>
           </div>
           <div className="text-right">
             <span className="block text-[11px] text-muted">IVA 16%</span>
-            <span className="font-semibold text-heading">{fmtBs(insights.iva_bs)}</span>
+            <span className="font-semibold text-heading">
+              <AnimatedNumber value={insights.iva_bs} format="bs" duration={560} />
+            </span>
           </div>
         </div>
       </div>
 
       {/* Bloque 3: Operación y Demanda Pico (4 cols) */}
-      <div className="grid grid-cols-2 divide-x divide-subtle lg:col-span-4">
+      <div
+        style={{ "--stagger-delay": "110ms" } as CSSProperties}
+        className="panel-stagger grid grid-cols-2 divide-x divide-subtle lg:col-span-4"
+      >
         <div className="flex flex-col justify-between p-5">
           <div>
             <p className="text-[12px] font-medium text-muted">{volumenLabel}</p>
             <p className="mt-1.5 text-[22px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-heading">
-              {insights.volumen_total.toLocaleString("es-VE")}
+              <AnimatedNumber value={insights.volumen_total} format="int" duration={540} />
             </p>
           </div>
           <div className="mt-4 border-t border-subtle pt-3 text-[12px] tabular-nums">
             <span className="block text-[11px] text-muted">Ticket promedio</span>
-            <span className="font-semibold text-heading">{fmtUsd(insights.ticket_promedio_usd)}</span>
+            <span className="font-semibold text-heading">
+              <AnimatedNumber value={insights.ticket_promedio_usd} format="usd" duration={500} />
+            </span>
             <span className="ml-1.5 text-[11px] text-muted">
-              · {insights.operaciones_totales.toLocaleString("es-VE")} {operacionLabel}
+              · <AnimatedNumber value={insights.operaciones_totales} format="int" duration={500} /> {operacionLabel}
             </span>
           </div>
         </div>
@@ -151,11 +171,16 @@ function FiscalSummaryBand({
               {subVista === "peliculas" ? "Película líder" : "Día pico"}
             </p>
             <p className="mt-1.5 truncate text-[16px] font-semibold leading-snug text-heading" title={peliculaLider ?? insights.dia_pico_nombre ?? undefined}>
-              {subVista === "peliculas"
-                ? peliculaLider ?? "Sin datos"
-                : insights.dia_pico_nombre
-                  ? `${insights.dia_pico_nombre} · ${Number(insights.dia_pico_pct).toFixed(0)}%`
-                  : "Sin datos"}
+              {subVista === "peliculas" ? (
+                peliculaLider ?? "Sin datos"
+              ) : insights.dia_pico_nombre ? (
+                <>
+                  {insights.dia_pico_nombre} ·{" "}
+                  <AnimatedNumber value={insights.dia_pico_pct} format="percent0" duration={500} />
+                </>
+              ) : (
+                "Sin datos"
+              )}
             </p>
           </div>
           <div className="mt-4 border-t border-subtle pt-3 text-[12px] tabular-nums">
@@ -163,11 +188,21 @@ function FiscalSummaryBand({
               {subVista === "peliculas" ? "Participación y ocupación" : "Franja pico · Sedes"}
             </span>
             <span className="font-semibold text-heading">
-              {subVista === "peliculas"
-                ? `${Number(peliculaLiderPct ?? 0).toFixed(1)}% · ${Number(insights.ocupacion_pct).toFixed(0)}% ocup.`
-                : insights.hora_pico_label
-                  ? `${insights.hora_pico_label.slice(0, 5)} · ${insights.tiendas_con_venta}/${insights.tiendas_totales}`
-                  : `${insights.tiendas_con_venta}/${insights.tiendas_totales} sedes`}
+              {subVista === "peliculas" ? (
+                <>
+                  <AnimatedNumber value={peliculaLiderPct ?? 0} format="percent1" duration={500} /> ·{" "}
+                  <AnimatedNumber value={insights.ocupacion_pct} format="percent0" duration={500} /> ocup.
+                </>
+              ) : insights.hora_pico_label ? (
+                <>
+                  {insights.hora_pico_label.slice(0, 5)} ·{" "}
+                  <AnimatedNumber value={insights.tiendas_con_venta} format="int" duration={450} />/{insights.tiendas_totales}
+                </>
+              ) : (
+                <>
+                  <AnimatedNumber value={insights.tiendas_con_venta} format="int" duration={450} />/{insights.tiendas_totales} sedes
+                </>
+              )}
             </span>
           </div>
         </div>
@@ -290,6 +325,7 @@ function TablaTiendasFacturacion({
                             opacity: idx === 0 ? 1 : 0.45,
                             transformOrigin: "left center",
                             transform: `scaleX(${barRatio})`,
+                            transition: `transform 460ms cubic-bezier(0.23, 1, 0.32, 1) ${Math.min(idx * 24, 240)}ms`,
                           }}
                           className="h-full"
                         />
@@ -348,6 +384,27 @@ export default function FacturacionPage() {
   const [pdfMenuOpen, setPdfMenuOpen] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const pdfMenuRef = useRef<HTMLDivElement | null>(null);
+  const tabRefs = useRef<Record<SubMenuFacturacion, HTMLButtonElement | null>>({
+    taquilla: null,
+    carameleria: null,
+    peliculas: null,
+  });
+  const [tabIndicator, setTabIndicator] = useState<{ left: number; width: number; ready: boolean }>({
+    left: 0,
+    width: 0,
+    ready: false,
+  });
+
+  useLayoutEffect(() => {
+    const syncIndicator = () => {
+      const el = tabRefs.current[subMenu];
+      if (!el) return;
+      setTabIndicator({ left: el.offsetLeft, width: el.offsetWidth, ready: true });
+    };
+    syncIndicator();
+    window.addEventListener("resize", syncIndicator);
+    return () => window.removeEventListener("resize", syncIndicator);
+  }, [subMenu]);
 
   useEffect(() => {
     function handleOutside(ev: MouseEvent) {
@@ -477,47 +534,69 @@ export default function FacturacionPage() {
               </svg>
             </button>
 
-            {pdfMenuOpen && (
-              <div
-                role="menu"
-                className="absolute right-0 top-11 z-30 w-64 rounded-[10px] border border-subtle bg-surface p-1.5 shadow-lg"
-              >
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => handleDescargarPdf("resumen_ejecutivo")}
-                  className="flex w-full items-center justify-between rounded-[6px] px-3 py-2 text-left text-[13px] font-medium text-heading transition-colors hover:bg-page"
+            <div
+              data-open={pdfMenuOpen ? "true" : "false"}
+              className="popover-layer absolute right-0 top-11 z-30 w-64"
+            >
+              <div className="popover-layer-inner">
+                <div
+                  role="menu"
+                  aria-hidden={!pdfMenuOpen}
+                  className="rounded-[10px] border border-subtle bg-surface p-1.5 shadow-lg"
                 >
-                  <span>Resumen Ejecutivo (gráficos)</span>
-                  <span className="text-[11px] text-primary-ink font-semibold">2 págs</span>
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => handleDescargarPdf(subMenu)}
-                  className="flex w-full items-center justify-between rounded-[6px] px-3 py-2 text-left text-[13px] font-medium text-heading transition-colors hover:bg-page"
-                >
-                  <span>Reporte detallado ({subMenuLabel})</span>
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => handleDescargarPdf("consolidado")}
-                  className="flex w-full items-center justify-between rounded-[6px] px-3 py-2 text-left text-[13px] font-medium text-heading transition-colors hover:bg-page"
-                >
-                  <span>Reporte completo (3 vistas)</span>
-                  <span className="text-[11px] text-muted">20 sedes</span>
-                </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    tabIndex={pdfMenuOpen ? 0 : -1}
+                    onClick={() => handleDescargarPdf("resumen_ejecutivo")}
+                    className="flex w-full items-center justify-between rounded-[6px] px-3 py-2 text-left text-[13px] font-medium text-heading transition-colors duration-150 hover:bg-page"
+                  >
+                    <span>Resumen Ejecutivo (gráficos)</span>
+                    <span className="text-[11px] font-semibold text-primary-ink">2 págs</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    tabIndex={pdfMenuOpen ? 0 : -1}
+                    onClick={() => handleDescargarPdf(subMenu)}
+                    className="flex w-full items-center justify-between rounded-[6px] px-3 py-2 text-left text-[13px] font-medium text-heading transition-colors duration-150 hover:bg-page"
+                  >
+                    <span>Reporte detallado ({subMenuLabel})</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    tabIndex={pdfMenuOpen ? 0 : -1}
+                    onClick={() => handleDescargarPdf("consolidado")}
+                    className="flex w-full items-center justify-between rounded-[6px] px-3 py-2 text-left text-[13px] font-medium text-heading transition-colors duration-150 hover:bg-page"
+                  >
+                    <span>Reporte completo (3 vistas)</span>
+                    <span className="text-[11px] text-muted">20 sedes</span>
+                  </button>
+                </div>
               </div>
-            )}
+            </div>
           </div>
         </div>
       </header>
 
       {/* Navegación por pestañas + barra de periodo en una estructura limpia sin wrapping torpe */}
       <div className="flex flex-col gap-3 border-b border-subtle pb-3 xl:flex-row xl:items-center xl:justify-between">
-        {/* Sub-menús en una sola línea con indicador inferior preciso */}
-        <nav className="flex items-center gap-1 overflow-x-auto" aria-label="Submódulos de Facturación">
+        {/* Sub-menús en una sola línea con cápsula deslizante GPU (ease-out 240ms) */}
+        <nav
+          className="relative inline-flex items-center gap-1 overflow-x-auto rounded-[10px] border border-subtle bg-page p-1"
+          aria-label="Submódulos de Facturación"
+        >
+          {tabIndicator.ready && (
+            <span
+              aria-hidden="true"
+              style={{
+                width: `${tabIndicator.width}px`,
+                transform: `translate3d(${tabIndicator.left}px, 0, 0)`,
+              }}
+              className="pointer-events-none absolute bottom-1 left-0 top-1 rounded-[7px] bg-surface ring-1 ring-inset ring-subtle transition-[transform,width] duration-[240ms] ease-[cubic-bezier(0.23,1,0.32,1)]"
+            />
+          )}
           {(
             [
               { id: "taquilla", label: "Taquilla" },
@@ -529,20 +608,21 @@ export default function FacturacionPage() {
             return (
               <button
                 key={item.id}
+                ref={(node) => {
+                  tabRefs.current[item.id] = node;
+                }}
                 type="button"
                 onClick={() => setSubMenu(item.id)}
-                className={`relative whitespace-nowrap rounded-[8px] px-3.5 py-2 text-[13px] font-semibold transition-colors duration-150 ${
-                  active
-                    ? "bg-page text-heading ring-1 ring-inset ring-subtle"
-                    : "text-muted hover:text-heading"
+                className={`press-tactile relative z-10 whitespace-nowrap rounded-[7px] px-3.5 py-1.5 text-[13px] font-semibold transition-colors duration-150 ${
+                  active ? "text-heading" : "text-muted hover:text-heading"
                 }`}
               >
-                {active && (
-                  <span
-                    aria-hidden="true"
-                    className="mr-2 inline-block h-1.5 w-1.5 rounded-full bg-primary align-middle"
-                  />
-                )}
+                <span
+                  aria-hidden="true"
+                  className={`mr-2 inline-block h-1.5 w-1.5 rounded-full bg-primary align-middle transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] ${
+                    active ? "scale-100 opacity-100" : "scale-0 opacity-0"
+                  }`}
+                />
                 {item.label}
               </button>
             );
@@ -607,7 +687,7 @@ export default function FacturacionPage() {
       >
         {/* VISTA 1: TAQUILLA */}
           {subMenu === "taquilla" && taquilla && (
-            <div className="space-y-6">
+            <div key="vista-taquilla" className="space-y-6">
               <FiscalSummaryBand
                 insights={taquilla.insights}
                 volumenLabel="Boletos facturados"
@@ -615,7 +695,10 @@ export default function FacturacionPage() {
                 subVista="taquilla"
               />
 
-              <div className="grid items-stretch gap-5 xl:grid-cols-12">
+              <div
+                style={{ "--stagger-delay": "70ms" } as CSSProperties}
+                className="panel-stagger grid items-stretch gap-5 xl:grid-cols-12"
+              >
                 <div className="xl:col-span-5">
                   <WeekdaySalesStrip
                     dias={taquilla.por_dia_semana}
@@ -632,18 +715,20 @@ export default function FacturacionPage() {
                 </div>
               </div>
 
-              <TablaTiendasFacturacion
-                tiendas={taquilla.por_tienda}
-                insights={taquilla.insights}
-                volumenCol="Boletos"
-                mostrarOcupacion={true}
-              />
+              <div style={{ "--stagger-delay": "130ms" } as CSSProperties} className="panel-stagger">
+                <TablaTiendasFacturacion
+                  tiendas={taquilla.por_tienda}
+                  insights={taquilla.insights}
+                  volumenCol="Boletos"
+                  mostrarOcupacion={true}
+                />
+              </div>
             </div>
           )}
 
           {/* VISTA 2: CARAMELERÍA */}
           {subMenu === "carameleria" && carameleria && (
-            <div className="space-y-6">
+            <div key="vista-carameleria" className="space-y-6">
               <FiscalSummaryBand
                 insights={carameleria.insights}
                 volumenLabel="Unidades facturadas"
@@ -651,7 +736,10 @@ export default function FacturacionPage() {
                 subVista="carameleria"
               />
 
-              <div className="grid items-stretch gap-5 xl:grid-cols-12">
+              <div
+                style={{ "--stagger-delay": "70ms" } as CSSProperties}
+                className="panel-stagger grid items-stretch gap-5 xl:grid-cols-12"
+              >
                 <div className="xl:col-span-5">
                   <WeekdaySalesStrip
                     dias={carameleria.por_dia_semana}
@@ -668,12 +756,14 @@ export default function FacturacionPage() {
                 </div>
               </div>
 
-              <TablaTiendasFacturacion
-                tiendas={carameleria.por_tienda}
-                insights={carameleria.insights}
-                volumenCol="Unidades"
-                mostrarOcupacion={false}
-              />
+              <div style={{ "--stagger-delay": "130ms" } as CSSProperties} className="panel-stagger">
+                <TablaTiendasFacturacion
+                  tiendas={carameleria.por_tienda}
+                  insights={carameleria.insights}
+                  volumenCol="Unidades"
+                  mostrarOcupacion={false}
+                />
+              </div>
 
               {carameleria.top_productos.length > 0 && (
                 <section className="overflow-hidden rounded-[12px] border border-subtle bg-surface">
@@ -737,7 +827,7 @@ export default function FacturacionPage() {
 
           {/* VISTA 3: TAQUILLA POR PELÍCULA */}
           {subMenu === "peliculas" && peliculas && (
-            <div className="space-y-6">
+            <div key="vista-peliculas" className="space-y-6">
               <FiscalSummaryBand
                 insights={peliculas.insights}
                 volumenLabel="Boletos vendidos"
@@ -747,9 +837,14 @@ export default function FacturacionPage() {
                 peliculaLiderPct={peliculas.pelicula_lider_pct}
               />
 
-              <FilmRankingBars peliculas={peliculas.peliculas} />
+              <div style={{ "--stagger-delay": "70ms" } as CSSProperties} className="panel-stagger">
+                <FilmRankingBars peliculas={peliculas.peliculas} />
+              </div>
 
-              <section className="overflow-hidden rounded-[12px] border border-subtle bg-surface">
+              <section
+                style={{ "--stagger-delay": "130ms" } as CSSProperties}
+                className="panel-stagger overflow-hidden rounded-[12px] border border-subtle bg-surface"
+              >
                 <div className="border-b border-subtle px-5 py-4">
                   <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-heading">
                     Detalle fiscal por película

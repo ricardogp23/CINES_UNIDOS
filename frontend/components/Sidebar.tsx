@@ -385,7 +385,7 @@ export function Sidebar({
                       href={item.href}
                       onClick={onCloseMobile}
                       aria-current={activo ? "page" : undefined}
-                      className={`flex h-9 items-center gap-2.5 rounded-sm px-2.5 text-body font-medium transition-colors ${
+                      className={`press-tactile flex h-9 items-center gap-2.5 rounded-sm px-2.5 text-body font-medium transition-[background-color,color,transform] duration-150 ${
                         collapsed ? "justify-center px-2" : ""
                       } ${
                         activo
@@ -421,7 +421,7 @@ export function Sidebar({
   return (
     <>
       <aside
-        className={`relative z-30 hidden h-dvh flex-shrink-0 select-none border-r border-shell-border lg:block ${
+        className={`relative z-30 hidden h-dvh flex-shrink-0 select-none border-r border-shell-border transition-[width] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] lg:block ${
           isCollapsed ? "w-[68px]" : "w-60"
         }`}
       >
@@ -436,11 +436,11 @@ export function Sidebar({
           className="fixed inset-0 z-50 flex lg:hidden"
         >
           <div
-            className="fixed inset-0 bg-overlay"
+            className="backdrop-enter fixed inset-0 bg-overlay"
             onClick={onCloseMobile}
             aria-hidden="true"
           />
-          <aside className="relative z-10 h-full w-60 border-r border-shell-border bg-shell">
+          <aside className="drawer-enter relative z-10 h-full w-60 border-r border-shell-border bg-shell">
             {sidebarContent(false)}
           </aside>
         </div>

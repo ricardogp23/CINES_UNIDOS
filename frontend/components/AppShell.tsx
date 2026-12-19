@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { BcvFilmstripRibbon } from "@/components/BcvFilmstripRibbon";
 import { Sidebar } from "@/components/Sidebar";
@@ -40,6 +40,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sinRed, setSinRed] = useState(false);
+  const mainRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0 });
+  }, [pathname]);
 
   useEffect(() => {
     try {
@@ -190,7 +195,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span aria-hidden="true" className="hidden text-muted md:inline">
                 /
               </span>
-              <span className="truncate font-semibold text-heading">{modulo}</span>
+              <span key={modulo} className="breadcrumb-enter truncate font-semibold text-heading">
+                {modulo}
+              </span>
               {IS_QA && (
                 <span className="ml-1 inline-flex items-center rounded-sm border border-warning bg-page px-1.5 py-0.5 text-small font-bold text-warning">
                   QA
@@ -327,8 +334,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main id="main-content" className="flex-1 overflow-y-auto px-3 py-4 sm:px-5 sm:py-5 lg:px-6">
-          <div className="mx-auto w-full max-w-[1680px]">{children}</div>
+        <main
+          ref={mainRef}
+          id="main-content"
+          className="flex-1 overflow-y-auto px-3 py-4 sm:px-5 sm:py-5 lg:px-6"
+        >
+          <div key={pathname} className="route-enter mx-auto w-full max-w-[1680px]">
+            {children}
+          </div>
         </main>
       </div>
     </div>

@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 
+import { AnimatedNumber } from "@/components/AnimatedNumber";
 import { ExportarReporteButtons } from "@/components/ExportarReporteButtons";
 
 import { useAuth } from "@/context/AuthContext";
@@ -149,13 +150,14 @@ export default function ResumenPage() {
       <section aria-label="Indicadores del circuito" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Link
           href="/incidencias"
-          className={`rounded-sm border bg-surface px-4 py-3.5 transition-colors hover:border-primary ${
+          style={{ "--stagger-delay": "0ms" } as CSSProperties}
+          className={`panel-stagger press-tactile rounded-sm border bg-surface px-4 py-3.5 transition-colors hover:border-primary ${
             incidenciasVisibles.length > 0 ? "border-primary" : "border-subtle"
           }`}
         >
           <p className="text-small font-semibold text-muted">Incidencias abiertas</p>
           <p className="mt-1 font-display text-3xl font-bold tabular-nums text-heading">
-            {cargando ? "—" : incidenciasVisibles.length}
+            {cargando ? "—" : <AnimatedNumber value={incidenciasVisibles.length} format="int" duration={480} />}
           </p>
           <p className="mt-1 text-small text-primary-ink">
             {incidenciasVisibles.length > 0 ? "Requieren seguimiento" : "Sin reportes abiertos"}
@@ -164,24 +166,27 @@ export default function ResumenPage() {
 
         <Link
           href="/ordenes"
-          className="rounded-sm border border-subtle bg-surface px-4 py-3.5 transition-colors hover:border-primary"
+          style={{ "--stagger-delay": "45ms" } as CSSProperties}
+          className="panel-stagger press-tactile rounded-sm border border-subtle bg-surface px-4 py-3.5 transition-colors hover:border-primary"
         >
           <p className="text-small font-semibold text-muted">Órdenes activas</p>
           <p className="mt-1 font-display text-3xl font-bold tabular-nums text-heading">
-            {cargando ? "—" : ordenesActivas.length}
+            {cargando ? "—" : <AnimatedNumber value={ordenesActivas.length} format="int" duration={480} />}
           </p>
           <p className="mt-1 text-small tabular-nums text-muted">
-            {ordenesPendientes.length} pendientes · {ordenesProceso.length} en proceso
+            <AnimatedNumber value={ordenesPendientes.length} format="int" duration={440} /> pendientes ·{" "}
+            <AnimatedNumber value={ordenesProceso.length} format="int" duration={440} /> en proceso
           </p>
         </Link>
 
         <Link
           href="/productos"
-          className="rounded-sm border border-subtle bg-surface px-4 py-3.5 transition-colors hover:border-primary"
+          style={{ "--stagger-delay": "90ms" } as CSSProperties}
+          className="panel-stagger press-tactile rounded-sm border border-subtle bg-surface px-4 py-3.5 transition-colors hover:border-primary"
         >
           <p className="text-small font-semibold text-muted">Caramelería bajo stock</p>
           <p className="mt-1 font-display text-3xl font-bold tabular-nums text-heading">
-            {cargando ? "—" : bajoStock.length}
+            {cargando ? "—" : <AnimatedNumber value={bajoStock.length} format="int" duration={480} />}
           </p>
           <p className="mt-1 text-small text-warning">
             {bajoStock.length > 0 ? "Revisar reposición" : "Stock dentro de mínimos"}
@@ -190,11 +195,12 @@ export default function ResumenPage() {
 
         <Link
           href="/sedes"
-          className="rounded-sm border border-subtle bg-surface px-4 py-3.5 transition-colors hover:border-primary"
+          style={{ "--stagger-delay": "135ms" } as CSSProperties}
+          className="panel-stagger press-tactile rounded-sm border border-subtle bg-surface px-4 py-3.5 transition-colors hover:border-primary"
         >
           <p className="text-small font-semibold text-muted">Complejos activos</p>
           <p className="mt-1 font-display text-3xl font-bold tabular-nums text-heading">
-            {sedesActivasCount}
+            <AnimatedNumber value={sedesActivasCount} format="int" duration={480} />
           </p>
           <p className="mt-1 text-small tabular-nums text-muted">
             de {sedes.length} sedes registradas

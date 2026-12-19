@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import { AnimatedNumber } from "@/components/AnimatedNumber";
 import type {
   FacturacionDiaSemanaItem,
   FacturacionHorarioItem,
@@ -110,10 +111,10 @@ export function WeekdaySalesStrip({
                 style={{
                   backgroundColor: tileBg,
                   opacity: entered ? 1 : 0,
-                  transform: entered ? "translateY(0)" : "translateY(6px)",
-                  transitionDelay: `${index * 35}ms`,
+                  transform: entered ? "translate3d(0, 0, 0) scale(1)" : "translate3d(0, 10px, 0) scale(0.92)",
+                  transitionDelay: `${index * 38}ms`,
                 }}
-                className={`flex aspect-square w-full items-center justify-center rounded-[6px] transition-[transform,opacity,box-shadow] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:-translate-y-0.5 ${
+                className={`flex aspect-square w-full items-center justify-center rounded-[6px] transition-[transform,opacity,box-shadow] duration-[340ms] ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:-translate-y-0.5 ${
                   isSelected
                     ? "ring-2 ring-white/90 ring-offset-2 ring-offset-[#111113]"
                     : "ring-1 ring-white/[0.08]"
@@ -124,11 +125,11 @@ export function WeekdaySalesStrip({
                 </span>
               </div>
               <span
-                className={`mt-2.5 text-[12px] font-semibold tabular-nums sm:text-[13px] ${
+                className={`mt-2.5 text-[12px] font-semibold tabular-nums transition-colors duration-150 sm:text-[13px] ${
                   isPeak ? "text-[#FF4D6A]" : isSelected ? "text-white" : "text-[#A1A1AA]"
                 }`}
               >
-                {pct >= 10 || pct === 0 ? `${pct.toFixed(0)}%` : `${pct.toFixed(1)}%`}
+                <AnimatedNumber value={pct} format="percentSmart" duration={500} />
               </span>
             </button>
           );
@@ -139,19 +140,31 @@ export function WeekdaySalesStrip({
         <div>
           <p className="text-[11px] font-medium text-[#A1A1AA]">Con IVA (USD)</p>
           <p className="mt-0.5 text-[15px] font-semibold tabular-nums text-white">
-            {activeDay ? fmtUsd(activeDay.total_con_iva_usd) : "$0.00"}
+            <AnimatedNumber
+              value={activeDay ? activeDay.total_con_iva_usd : 0}
+              format="usd"
+              duration={320}
+            />
           </p>
         </div>
         <div>
           <p className="text-[11px] font-medium text-[#A1A1AA]">Base sin IVA</p>
           <p className="mt-0.5 text-[15px] font-semibold tabular-nums text-[#D4D4D8]">
-            {activeDay ? fmtUsd(activeDay.base_sin_iva_usd) : "$0.00"}
+            <AnimatedNumber
+              value={activeDay ? activeDay.base_sin_iva_usd : 0}
+              format="usd"
+              duration={320}
+            />
           </p>
         </div>
         <div className="text-right">
           <p className="text-[11px] font-medium text-[#A1A1AA] capitalize">{unidadLabel}</p>
           <p className="mt-0.5 text-[15px] font-semibold tabular-nums text-white">
-            {activeDay ? activeDay.volumen.toLocaleString("es-VE") : "0"}
+            <AnimatedNumber
+              value={activeDay ? activeDay.volumen : 0}
+              format="int"
+              duration={320}
+            />
           </p>
         </div>
       </div>
@@ -179,6 +192,8 @@ export function HourlyBillingChart({
 }: HourlyBillingChartProps) {
   const [entered, setEntered] = useState(false);
   const [hoveredHora, setHoveredHora] = useState<number | null>(null);
+  const trendPathRef = useRef<SVGPathElement | null>(null);
+  const [trendLen, setTrendLen] = useState<number>(0);
 
   useEffect(() => {
     setEntered(false);
@@ -257,17 +272,19 @@ export function HourlyBillingChart({
   const avgY = avgUsd > 0 ? padT + plotH - (avgUsd / maxUsd) * plotH : null;
 
   // Curva suave de tendencia sobre los centros superiores de las barras
-  const trendPath = useMemo(() => {
-    if (visibleHorarios.length < 2 || totalUsd <= 0) return "";
+  const { trendPath, trendPoints } = useMemo(() => {
+    if (visibleHorarios.length < 2 || totalUsd <= 0) {
+      return { trendPath: "", trendPoints: [] as { hora: number; x: number; y: number; esPico: boolean; activo: boolean }[] };
+    }
     const pts = visibleHorarios.map((slot, idx) => {
       const val = Number(slot.total_con_iva_usd);
       const x = padL + idx * step + step / 2;
       const h = val > 0 ? Math.max(5, (val / maxUsd) * plotH) : 2;
       const y = padT + plotH - h;
-      return { x, y };
+      return { hora: slot.hora, x, y, esPico: slot.es_pico && val > 0, activo: val > 0 };
     });
     const first = pts[0];
-    if (!first) return "";
+    if (!first) return { trendPath: "", trendPoints: pts };
     let d = `M ${first.x.toFixed(1)} ${first.y.toFixed(1)}`;
     for (let i = 0; i < pts.length - 1; i++) {
       const p0 = pts[i];
@@ -276,8 +293,18 @@ export function HourlyBillingChart({
       const cx = ((p0.x + p1.x) / 2).toFixed(1);
       d += ` C ${cx} ${p0.y.toFixed(1)}, ${cx} ${p1.y.toFixed(1)}, ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
     }
-    return d;
+    return { trendPath: d, trendPoints: pts };
   }, [visibleHorarios, totalUsd, step, maxUsd, plotH]);
+
+  useLayoutEffect(() => {
+    if (trendPathRef.current && trendPath) {
+      try {
+        setTrendLen(trendPathRef.current.getTotalLength());
+      } catch {
+        setTrendLen(0);
+      }
+    }
+  }, [trendPath]);
 
   return (
     <section
@@ -297,10 +324,11 @@ export function HourlyBillingChart({
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-right tabular-nums">
             <span className="text-[12px] font-medium text-muted">{activeSlot.etiqueta}</span>
             <span className="text-[16px] font-semibold text-primary-ink">
-              {fmtUsd(activeSlot.total_con_iva_usd)}
+              <AnimatedNumber value={activeSlot.total_con_iva_usd} format="usd" duration={280} />
             </span>
             <span className="text-[12px] text-muted">
-              Sin IVA {fmtUsd(activeSlot.base_sin_iva_usd)} · {activeSlot.volumen.toLocaleString("es-VE")} {unidadLabel}
+              Sin IVA <AnimatedNumber value={activeSlot.base_sin_iva_usd} format="usd" duration={280} /> ·{" "}
+              <AnimatedNumber value={activeSlot.volumen} format="int" duration={280} /> {unidadLabel}
             </span>
           </div>
         ) : (
@@ -437,12 +465,16 @@ export function HourlyBillingChart({
                 {val > 0 && (
                   <text
                     x={xCenter}
-                    y={yBar - 6}
+                    y={yBar - 8}
                     textAnchor="middle"
                     fill={isPeak ? "var(--color-primary-ink)" : isActive ? "var(--text-heading)" : "var(--text-muted)"}
                     fontSize={isPeak || isActive ? "10.5" : "9.5"}
                     fontWeight={isPeak || isActive ? "600" : "500"}
-                    style={{ fontVariantNumeric: "tabular-nums" }}
+                    style={{
+                      fontVariantNumeric: "tabular-nums",
+                      opacity: entered ? 1 : 0,
+                      transition: `opacity 240ms cubic-bezier(0.23, 1, 0.32, 1) ${140 + idx * 24}ms`,
+                    }}
                   >
                     {pct >= 1 ? `${pct.toFixed(0)}%` : "<1%"}
                   </text>
@@ -463,35 +495,71 @@ export function HourlyBillingChart({
             );
           })}
 
-          {/* Curva suave de tendencia sobre las barras */}
+          {/* Curva suave de tendencia dibujándose de izquierda a derecha */}
           {trendPath && (
             <path
+              ref={trendPathRef}
               d={trendPath}
               fill="none"
               stroke="var(--color-primary)"
-              strokeWidth="1.75"
+              strokeWidth="1.85"
               strokeLinecap="round"
-              opacity={entered ? 0.65 : 0}
-              style={{ pointerEvents: "none", transition: "opacity 400ms ease 260ms" }}
+              strokeDasharray={trendLen > 0 ? trendLen : undefined}
+              strokeDashoffset={entered || trendLen === 0 ? 0 : trendLen}
+              opacity={entered ? 0.72 : 0}
+              style={{
+                pointerEvents: "none",
+                transition: "stroke-dashoffset 640ms cubic-bezier(0.23, 1, 0.32, 1) 180ms, opacity 240ms ease 140ms",
+              }}
             />
           )}
+
+          {/* Nodos sutiles sobre la curva con foco en la hora activa */}
+          {trendPoints.map((pt, idx) => {
+            if (!pt.activo) return null;
+            const isFocused = activeSlot?.hora === pt.hora;
+            return (
+              <circle
+                key={`node-${pt.hora}`}
+                cx={pt.x}
+                cy={pt.y}
+                r={isFocused ? 3.8 : pt.esPico ? 3.2 : 2.1}
+                fill={isFocused || pt.esPico ? "var(--color-primary)" : "var(--bg-surface)"}
+                stroke="var(--color-primary)"
+                strokeWidth={isFocused ? 1.8 : 1.3}
+                style={{
+                  pointerEvents: "none",
+                  opacity: entered ? 1 : 0,
+                  transition: `opacity 260ms ease ${220 + idx * 24}ms, r 160ms cubic-bezier(0.23, 1, 0.32, 1)`,
+                }}
+              />
+            );
+          })}
         </svg>
       </div>
 
       {/* Banda ejecutiva de 4 Franjas Cinematográficas (Matinée · Tarde · Estelar · Nocturna) */}
       <div className="mt-3 grid grid-cols-2 gap-3 border-t border-subtle pt-3 sm:grid-cols-4">
-        {franjas.map((f) => (
-          <div key={f.id} className="min-w-0">
+        {franjas.map((f, idx) => (
+          <div
+            key={f.id}
+            style={{
+              opacity: entered ? 1 : 0,
+              transform: entered ? "translate3d(0, 0, 0)" : "translate3d(0, 6px, 0)",
+              transition: `opacity 280ms cubic-bezier(0.23, 1, 0.32, 1) ${120 + idx * 45}ms, transform 280ms cubic-bezier(0.23, 1, 0.32, 1) ${120 + idx * 45}ms`,
+            }}
+            className="min-w-0"
+          >
             <div className="flex items-baseline justify-between gap-1 text-[11px]">
               <span className={`font-medium ${f.esPico ? "text-primary-ink font-semibold" : "text-muted"}`}>
                 {f.nombre} <span className="font-normal text-muted">({f.rango})</span>
               </span>
               <span className={`font-semibold tabular-nums ${f.esPico ? "text-primary-ink" : "text-heading"}`}>
-                {f.pct.toFixed(0)}%
+                <AnimatedNumber value={f.pct} format="percent0" duration={520} />
               </span>
             </div>
             <p className="mt-0.5 truncate text-[12px] font-semibold tabular-nums text-heading">
-              {fmtUsd(f.usd)}
+              <AnimatedNumber value={f.usd} format="usd" duration={520} />
             </p>
           </div>
         ))}
@@ -552,7 +620,15 @@ export function FilmRankingBars({ peliculas }: FilmRankingBarsProps) {
           const barOpacity = isLeader ? 1 : Math.max(0.28, 0.72 - idx * 0.06);
 
           return (
-            <div key={`${p.pelicula_titulo}-${idx}`} className="space-y-1.5">
+            <div
+              key={`${p.pelicula_titulo}-${idx}`}
+              style={{
+                opacity: entered ? 1 : 0,
+                transform: entered ? "translate3d(0, 0, 0)" : "translate3d(-6px, 0, 0)",
+                transition: `opacity 320ms cubic-bezier(0.23, 1, 0.32, 1) ${idx * 40}ms, transform 320ms cubic-bezier(0.23, 1, 0.32, 1) ${idx * 40}ms`,
+              }}
+              className="space-y-1.5"
+            >
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <div className="flex min-w-0 items-baseline gap-2.5">
                   <span
@@ -574,17 +650,18 @@ export function FilmRankingBars({ peliculas }: FilmRankingBarsProps) {
 
                 <div className="flex items-baseline gap-4 tabular-nums">
                   <span className="text-[12px] text-muted">
-                    {p.boletos_vendidos.toLocaleString("es-VE")} bol. · {Number(p.ocupacion_pct).toFixed(0)}% ocup.
+                    <AnimatedNumber value={p.boletos_vendidos} format="int" duration={520} /> bol. ·{" "}
+                    <AnimatedNumber value={p.ocupacion_pct} format="percent0" duration={520} /> ocup.
                   </span>
                   <span className="min-w-[92px] text-right text-[13px] font-semibold text-heading">
-                    {fmtUsd(usd)}
+                    <AnimatedNumber value={usd} format="usd" duration={560} />
                   </span>
                   <span
                     className={`w-12 text-right text-[12px] font-semibold ${
                       isLeader ? "text-primary-ink" : "text-muted"
                     }`}
                   >
-                    {Number(p.porcentaje_participacion).toFixed(1)}%
+                    <AnimatedNumber value={p.porcentaje_participacion} format="percent1" duration={540} />
                   </span>
                 </div>
               </div>

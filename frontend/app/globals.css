@@ -169,6 +169,70 @@ html.dark .btn-primary-dark {
   animation: cinema-enter 260ms var(--ease-out) both;
 }
 
+/* Transición suave entre módulos (rutas) y sub-menús (tabs) */
+@keyframes route-stage-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 7px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes breadcrumb-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(-4px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes panel-stagger-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes drawer-slide-in {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.route-enter {
+  animation: route-stage-enter 240ms var(--ease-out) both;
+}
+
+.breadcrumb-enter {
+  animation: breadcrumb-enter 180ms var(--ease-out) both;
+}
+
+.panel-stagger {
+  animation: panel-stagger-in 320ms var(--ease-out) both;
+  animation-delay: var(--stagger-delay, 0ms);
+}
+
+.drawer-enter {
+  animation: drawer-slide-in 240ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+.backdrop-enter {
+  animation: cinema-fade 200ms var(--ease-out) both;
+}
+
 /* Feedback táctil inmediato en botones (emil-design-eng) */
 .press-tactile {
   transition:
@@ -357,8 +421,14 @@ html.dark .btn-primary-dark {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-cinema-enter {
-    animation: cinema-fade 200ms ease both;
+  .animate-cinema-enter,
+  .route-enter,
+  .breadcrumb-enter,
+  .panel-stagger,
+  .drawer-enter,
+  .backdrop-enter {
+    animation: cinema-fade 160ms ease both;
+    animation-delay: 0ms !important;
   }
   .press-tactile:active:not(:disabled),
   .press-text-action:active:not(:disabled) {

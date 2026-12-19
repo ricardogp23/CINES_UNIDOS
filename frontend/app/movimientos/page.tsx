@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 
+import { AnimatedNumber } from "@/components/AnimatedNumber";
 import { DetalleDocumentoErpModal } from "@/components/DetalleDocumentoErpModal";
 import { ExportarReporteButtons } from "@/components/ExportarReporteButtons";
 import { ModalIngestaPOS } from "@/components/ModalIngestaPOS";
@@ -405,22 +406,31 @@ export default function MovimientosPage() {
 
       {/* 4 Tarjetas KPI Valorizadas (Sedes + Tránsito = Total Empresa) */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-md border border-subtle bg-surface px-4 py-3.5">
+        <div
+          style={{ "--stagger-delay": "0ms" } as CSSProperties}
+          className="panel-stagger rounded-md border border-subtle bg-surface px-4 py-3.5"
+        >
           <p className="text-small text-muted">Disponible en Sedes</p>
           <p className="mt-1 text-h2 font-bold tabular-nums text-heading">
-            {resumen ? fmtUsd(resumen.valor_sedes_usd) : "—"}
+            {resumen ? <AnimatedNumber value={resumen.valor_sedes_usd} format="usd" duration={560} /> : "—"}
           </p>
           <p className="mt-0.5 text-small tabular-nums text-muted">
-            {resumen
-              ? `${resumen.total_unidades_sedes.toLocaleString("es-VE")} u. · ${fmtBs(resumen.valor_sedes_bs)}`
-              : "Cargando…"}
+            {resumen ? (
+              <>
+                <AnimatedNumber value={resumen.total_unidades_sedes} format="int" duration={520} /> u. ·{" "}
+                <AnimatedNumber value={resumen.valor_sedes_bs} format="bs" duration={560} />
+              </>
+            ) : (
+              "Cargando…"
+            )}
           </p>
         </div>
 
         <button
           type="button"
           onClick={() => setTab("transito")}
-          className={`press-tactile rounded-md border px-4 py-3.5 text-left ${
+          style={{ "--stagger-delay": "45ms" } as CSSProperties}
+          className={`panel-stagger press-tactile rounded-md border px-4 py-3.5 text-left ${
             resumen && resumen.total_unidades_transito > 0
               ? "border-warning/50 bg-warning/5"
               : "border-subtle bg-surface"
@@ -430,36 +440,52 @@ export default function MovimientosPage() {
             <p className="text-small font-medium text-warning">Inventario en Tránsito</p>
             {resumen && resumen.documentos_en_transito > 0 && (
               <span className="rounded-sm bg-warning/15 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-warning">
-                {resumen.documentos_en_transito} en ruta
+                <AnimatedNumber value={resumen.documentos_en_transito} format="int" duration={450} /> en ruta
               </span>
             )}
           </div>
           <p className="mt-1 text-h2 font-bold tabular-nums text-heading">
-            {resumen ? fmtUsd(resumen.valor_transito_usd) : "—"}
+            {resumen ? <AnimatedNumber value={resumen.valor_transito_usd} format="usd" duration={560} /> : "—"}
           </p>
           <p className="mt-0.5 text-small tabular-nums text-muted">
-            {resumen
-              ? `${resumen.total_unidades_transito.toLocaleString("es-VE")} u. · ${fmtBs(resumen.valor_transito_bs)}`
-              : "Cargando…"}
+            {resumen ? (
+              <>
+                <AnimatedNumber value={resumen.total_unidades_transito} format="int" duration={520} /> u. ·{" "}
+                <AnimatedNumber value={resumen.valor_transito_bs} format="bs" duration={560} />
+              </>
+            ) : (
+              "Cargando…"
+            )}
           </p>
         </button>
 
-        <div className="rounded-md border border-subtle bg-surface px-4 py-3.5">
+        <div
+          style={{ "--stagger-delay": "90ms" } as CSSProperties}
+          className="panel-stagger rounded-md border border-subtle bg-surface px-4 py-3.5"
+        >
           <p className="text-small text-muted">Total Empresa (Sedes + Tránsito)</p>
           <p className="mt-1 text-h2 font-bold tabular-nums text-heading">
-            {resumen ? fmtUsd(resumen.valor_total_empresa_usd) : "—"}
+            {resumen ? <AnimatedNumber value={resumen.valor_total_empresa_usd} format="usd" duration={580} /> : "—"}
           </p>
           <p className="mt-0.5 text-small tabular-nums text-muted">
-            {resumen
-              ? `${resumen.total_unidades_empresa.toLocaleString("es-VE")} u. · ${fmtBs(resumen.valor_total_empresa_bs)}`
-              : "Cargando…"}
+            {resumen ? (
+              <>
+                <AnimatedNumber value={resumen.total_unidades_empresa} format="int" duration={520} /> u. ·{" "}
+                <AnimatedNumber value={resumen.valor_total_empresa_bs} format="bs" duration={580} />
+              </>
+            ) : (
+              "Cargando…"
+            )}
           </p>
         </div>
 
-        <div className="rounded-md border border-subtle bg-surface px-4 py-3.5">
+        <div
+          style={{ "--stagger-delay": "135ms" } as CSSProperties}
+          className="panel-stagger rounded-md border border-subtle bg-surface px-4 py-3.5"
+        >
           <p className="text-small text-muted">Almacenes y Tasa BCV</p>
           <p className="mt-1 text-h2 font-bold tabular-nums text-heading">
-            {almacenesFisicosVisibles.length} físicos
+            <AnimatedNumber value={almacenesFisicosVisibles.length} format="int" duration={480} /> físicos
           </p>
           <p className="mt-0.5 text-small tabular-nums text-muted">
             {resumen && Number(resumen.tasa_bcv) > 0
