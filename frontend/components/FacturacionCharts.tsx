@@ -86,7 +86,7 @@ export function WeekdaySalesStrip({
         )}
       </div>
 
-      <div className="my-6 grid grid-cols-7 gap-2" role="list" aria-label={titulo}>
+      <div className="my-5 grid grid-cols-7 gap-1.5 sm:my-6 sm:gap-2" role="list" aria-label={titulo}>
         {dias.map((dia, index) => {
           const pct = Number(dia.porcentaje);
           const ratio = pct / maxPct;
@@ -136,10 +136,10 @@ export function WeekdaySalesStrip({
         })}
       </div>
 
-      <div className="grid grid-cols-3 gap-3 border-t border-white/10 pt-4">
+      <div className="grid grid-cols-2 gap-3 border-t border-white/10 pt-4 sm:grid-cols-3">
         <div>
           <p className="text-[11px] font-medium text-[#A1A1AA]">Con IVA (USD)</p>
-          <p className="mt-0.5 text-[15px] font-semibold tabular-nums text-white">
+          <p className="mt-0.5 text-[14px] font-semibold tabular-nums text-white sm:text-[15px]">
             <AnimatedNumber
               value={activeDay ? activeDay.total_con_iva_usd : 0}
               format="usd"
@@ -147,9 +147,9 @@ export function WeekdaySalesStrip({
             />
           </p>
         </div>
-        <div>
+        <div className="text-right sm:text-left">
           <p className="text-[11px] font-medium text-[#A1A1AA]">Base sin IVA</p>
-          <p className="mt-0.5 text-[15px] font-semibold tabular-nums text-[#D4D4D8]">
+          <p className="mt-0.5 text-[14px] font-semibold tabular-nums text-[#D4D4D8] sm:text-[15px]">
             <AnimatedNumber
               value={activeDay ? activeDay.base_sin_iva_usd : 0}
               format="usd"
@@ -157,9 +157,9 @@ export function WeekdaySalesStrip({
             />
           </p>
         </div>
-        <div className="text-right">
+        <div className="col-span-2 flex items-baseline justify-between border-t border-white/10 pt-2 sm:col-span-1 sm:block sm:border-t-0 sm:pt-0 sm:text-right">
           <p className="text-[11px] font-medium text-[#A1A1AA] capitalize">{unidadLabel}</p>
-          <p className="mt-0.5 text-[15px] font-semibold tabular-nums text-white">
+          <p className="mt-0.5 text-[14px] font-semibold tabular-nums text-white sm:text-[15px]">
             <AnimatedNumber
               value={activeDay ? activeDay.volumen : 0}
               format="int"
@@ -336,14 +336,15 @@ export function HourlyBillingChart({
         )}
       </div>
 
-      {/* Gráfico SVG: barras + curva de tendencia + % visible */}
-      <div className="mt-3 w-full">
-        <svg
-          viewBox={`0 0 ${vbW} ${vbH}`}
-          className="h-[210px] w-full select-none overflow-visible"
-          role="img"
-          aria-label={titulo}
-        >
+      {/* Gráfico SVG: barras + curva de tendencia + % visible (scroll táctil en móvil < 640px) */}
+      <div className="mt-3 w-full overflow-x-auto">
+        <div className="min-w-[460px] sm:min-w-0">
+          <svg
+            viewBox={`0 0 ${vbW} ${vbH}`}
+            className="h-[210px] w-full select-none overflow-visible"
+            role="img"
+            aria-label={titulo}
+          >
           {/* Rejilla horizontal + eje Y */}
           {yTicks.map((t) => {
             const y = padT + plotH * (1 - t);
@@ -535,7 +536,8 @@ export function HourlyBillingChart({
               />
             );
           })}
-        </svg>
+          </svg>
+        </div>
       </div>
 
       {/* Banda ejecutiva de 4 Franjas Cinematográficas (Matinée · Tarde · Estelar · Nocturna) */}

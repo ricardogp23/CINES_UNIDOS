@@ -260,7 +260,7 @@ function TablaTiendasFacturacion({
           onChange={(e) => setBusqueda(e.target.value)}
           placeholder="Filtrar sede o ciudad"
           aria-label="Filtrar sede o ciudad"
-          className="h-9 w-56 rounded-[8px] border border-subtle bg-page px-3 text-[13px] text-heading placeholder:text-muted focus:border-primary-ink focus:outline-none"
+          className="h-9 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] text-heading placeholder:text-muted focus:border-primary-ink focus:outline-none sm:w-56"
         />
       </div>
 
@@ -629,9 +629,9 @@ export default function FacturacionPage() {
           })}
         </nav>
 
-        {/* Controles de fecha alineados a una sola altura (36px) */}
+        {/* Controles de fecha alineados a una sola altura (36px), adaptables a móvil y tablet */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex h-9 items-center rounded-[8px] border border-subtle bg-page p-0.5">
+          <div className="inline-flex h-9 max-w-full items-center overflow-x-auto rounded-[8px] border border-subtle bg-page p-0.5">
             {presets.map((preset) => {
               const isSelected = fechaDesde === preset.desde && fechaHasta === preset.hasta;
               return (

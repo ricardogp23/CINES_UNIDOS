@@ -1,3 +1,8 @@
+from app.models.checklist import (
+    ChecklistAuditoria,
+    ChecklistPlantillaItem,
+    ChecklistRespuesta,
+)
 from app.models.enums import (
     CategoriaProducto,
     EstadoDocumentoInventario,
@@ -33,6 +38,9 @@ __all__ = [
     "Activo",
     "Almacen",
     "CategoriaProducto",
+    "ChecklistAuditoria",
+    "ChecklistPlantillaItem",
+    "ChecklistRespuesta",
     "Cine",
     "CronEjecucionLog",
     "DocumentoInventario",

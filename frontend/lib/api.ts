@@ -6,6 +6,9 @@ import type {
   AprovisionarAlmacenesResultado,
   AuditoriaTransitoERP,
   CatalogoPermisos,
+  ChecklistAuditoriaDetalle,
+  ChecklistAuditoriaResumen,
+  ChecklistDashboardResumen,
   ConsultaDisponiblesParams,
   ConteoFisicoResultado,
   CopiarSemanaPayload,
@@ -15,6 +18,7 @@ import type {
   Empleado,
   EstadoDocumentoInventario,
   EstadoIncidencia,
+  EstadoRespuestaChecklist,
   EstadoTurno,
   FacturacionCarameleriaResponse,
   FacturacionPeliculasResponse,
@@ -68,6 +72,7 @@ import type {
   TasaBcv,
   TipoAlmacen,
   TipoOperacionInventario,
+  TipoTurnoChecklist,
   Turno,
   TurnoCreatePayload,
   TurnoLoteResultado,
@@ -1011,5 +1016,122 @@ export const api = {
     return request<DemoSemanaFacturacionResponse>("/facturacion/demo-semana", {
       method: "POST",
     });
+  },
+
+  // --- Checklist Operativo (Apertura y Cierre de Sede) ---
+  obtenerResumenChecklists(params: {
+    fechaDesde?: string | null;
+    fechaHasta?: string | null;
+    cineId?: number | null;
+    tipoTurno?: TipoTurnoChecklist | null;
+  } = {}): Promise<ChecklistDashboardResumen> {
+    const qs = new URLSearchParams();
+    if (params.fechaDesde) qs.set("fecha_desde", params.fechaDesde);
+    if (params.fechaHasta) qs.set("fecha_hasta", params.fechaHasta);
+    if (params.cineId) qs.set("cine_id", String(params.cineId));
+    if (params.tipoTurno) qs.set("tipo_turno", params.tipoTurno);
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return request<ChecklistDashboardResumen>(`/checklists/resumen${suffix}`);
+  },
+
+  listarAuditoriasChecklist(params: {
+    fechaDesde?: string | null;
+    fechaHasta?: string | null;
+    cineId?: number | null;
+    tipoTurno?: TipoTurnoChecklist | null;
+    estado?: string | null;
+  } = {}): Promise<ChecklistAuditoriaResumen[]> {
+    const qs = new URLSearchParams();
+    if (params.fechaDesde) qs.set("fecha_desde", params.fechaDesde);
+    if (params.fechaHasta) qs.set("fecha_hasta", params.fechaHasta);
+    if (params.cineId) qs.set("cine_id", String(params.cineId));
+    if (params.tipoTurno) qs.set("tipo_turno", params.tipoTurno);
+    if (params.estado) qs.set("estado", params.estado);
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return request<ChecklistAuditoriaResumen[]>(`/checklists/auditorias${suffix}`);
+  },
+
+  iniciarAuditoriaChecklist(payload: {
+    cine_id: number;
+    tipo_turno: TipoTurnoChecklist;
+    fecha_operativa?: string | null;
+  }): Promise<ChecklistAuditoriaDetalle> {
+    return request<ChecklistAuditoriaDetalle>("/checklists/auditorias", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  obtenerAuditoriaChecklist(auditoriaId: number): Promise<ChecklistAuditoriaDetalle> {
+    return request<ChecklistAuditoriaDetalle>(`/checklists/auditorias/${auditoriaId}`);
+  },
+
+  actualizarRespuestasChecklist(
+    auditoriaId: number,
+    payload: {
+      respuestas: {
+        respuesta_id: number;
+        estado: EstadoRespuestaChecklist;
+        valor_medido?: number | null;
+        observacion?: string | null;
+        crear_incidencia?: boolean;
+      }[];
+      observaciones_generales?: string | null;
+    },
+  ): Promise<ChecklistAuditoriaDetalle> {
+    return request<ChecklistAuditoriaDetalle>(`/checklists/auditorias/${auditoriaId}/respuestas`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  completarAuditoriaChecklist(
+    auditoriaId: number,
+    payload: {
+      observaciones_generales?: string | null;
+      auto_crear_incidencias_criticas?: boolean;
+    } = {},
+  ): Promise<ChecklistAuditoriaDetalle> {
+    return request<ChecklistAuditoriaDetalle>(`/checklists/auditorias/${auditoriaId}/completar`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async descargarReporteChecklist(params: {
+    formato: "pdf" | "excel";
+    fechaDesde?: string | null;
+    fechaHasta?: string | null;
+    cineId?: number | null;
+    tipoTurno?: TipoTurnoChecklist | null;
+  }): Promise<void> {
+    const qs = new URLSearchParams();
+    if (params.fechaDesde) qs.set("fecha_desde", params.fechaDesde);
+    if (params.fechaHasta) qs.set("fecha_hasta", params.fechaHasta);
+    if (params.cineId) qs.set("cine_id", String(params.cineId));
+    if (params.tipoTurno) qs.set("tipo_turno", params.tipoTurno);
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+
+    const token = getToken();
+    const res = await fetch(`${BASE_URL}/checklists/reportes/${params.formato}${suffix}`, {
+      method: "GET",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) {
+      throw new ApiError(res.status, `No se pudo descargar el reporte de Checklists (${res.status}).`);
+    }
+    const cd = res.headers.get("Content-Disposition") ?? "";
+    const match = cd.match(/filename="?([^"]+)"?/i);
+    const fallback = params.formato === "pdf" ? "Checklist_Operativo.pdf" : "Checklist_Operativo.xlsx";
+    const filename = match?.[1] ?? fallback;
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
   },
 };

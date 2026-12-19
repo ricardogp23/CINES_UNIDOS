@@ -116,6 +116,7 @@ html.dark .btn-primary-dark {
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    overflow-x: clip;
   }
 
   body {
@@ -123,7 +124,12 @@ html.dark .btn-primary-dark {
     color: var(--text-body);
     font-size: 14px;
     line-height: 1.5;
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
+  }
+
+  .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
   }
 
   ::selection {

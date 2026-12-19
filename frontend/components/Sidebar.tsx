@@ -54,6 +54,17 @@ const NAV_GROUPS: readonly NavGroup[] = [
         ),
       },
       {
+        href: "/checklists",
+        label: "Checklist Operativo",
+        hint: "Auditoría diaria de Apertura (10:30) y Cierre (23:00)",
+        icon: (
+          <svg {...iconProps}>
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <path d="m8 12 2.5 2.5L16 9" />
+          </svg>
+        ),
+      },
+      {
         href: "/sedes",
         label: "Sedes",
         hint: "Complejos y salas del circuito",

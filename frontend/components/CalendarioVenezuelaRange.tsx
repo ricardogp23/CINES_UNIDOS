@@ -224,7 +224,7 @@ export function CalendarioVenezuelaRange({
         <div
           role="dialog"
           aria-label="Selector de fechas calendario Venezuela"
-          className="absolute right-0 top-11 z-40 w-[308px] rounded-[12px] border border-subtle bg-surface p-4 shadow-xl"
+          className="reveal-panel fixed inset-x-3 top-24 z-50 mx-auto max-w-[336px] rounded-[12px] border border-subtle bg-surface p-4 shadow-2xl sm:absolute sm:inset-x-auto sm:left-0 sm:top-11 sm:w-[308px] xl:left-auto xl:right-0"
         >
           {/* Cabecera Mes / Año + flechas */}
           <div className="mb-3 flex items-center justify-between gap-2">

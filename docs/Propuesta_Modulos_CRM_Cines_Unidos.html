@@ -1,0 +1,880 @@
+<!-- Estándar Visual Ejecutivo v2.0 — 19/12/2026 — Propuesta de Expansión Funcional CRM Operaciones Cines Unidos -->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Propuesta de Módulos Operativos — CRM Cines Unidos</title>
+  <style>
+    :root {
+      --color-primary: #C00A25;
+      --color-secondary: #4A1520;
+      --color-accent: #E4002B;
+      --color-success: #15803D;
+      --color-warning: #B45309;
+      --color-danger: #991B1B;
+
+      --bg-page: #FBFCFC;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #F4F5F7;
+      --text-body: #1E293B;
+      --text-heading: #0F172A;
+      --text-muted: #475569;
+      --text-inverse: #FFFFFF;
+      --border-subtle: #D0D5DD;
+
+      --bg-success-soft: #ECFDF3;
+      --bg-warning-soft: #FEF3C7;
+      --bg-danger-soft: #FEF2F2;
+      --bg-primary-soft: #FDF2F4;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 12px;
+
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 24px;
+      --space-6: 32px;
+
+      --font-sans: 'Plus Jakarta Sans', 'Inter', 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
+      --font-heading: 'Plus Jakarta Sans', 'Inter', 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
+      --fs-h1: 24px;
+      --fs-h2: 18px;
+      --fs-h3: 14px;
+      --fs-body: 13px;
+      --fs-small: 11.5px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      background: var(--bg-page);
+      color: var(--text-body);
+      font-family: var(--font-sans);
+      font-size: var(--fs-body);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page-wrap {
+      max-width: 1020px;
+      margin: 0 auto;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+    }
+
+    /* Cabecera Ejecutiva */
+    .doc-header {
+      background: var(--color-secondary);
+      color: var(--text-inverse);
+      padding: var(--space-5) var(--space-6);
+      border-bottom: 3px solid var(--color-accent);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-5);
+    }
+
+    .doc-header-brand {
+      display: flex;
+      align-items: center;
+      gap: var(--space-4);
+    }
+
+    .brand-mark {
+      width: 48px;
+      height: 48px;
+      flex-shrink: 0;
+      background: var(--bg-surface);
+      border-radius: var(--radius-sm);
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .doc-header h1 {
+      font-family: var(--font-heading);
+      font-size: var(--fs-h1);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      color: var(--text-inverse);
+    }
+
+    .doc-subtitle {
+      margin-top: var(--space-1);
+      font-size: var(--fs-body);
+      color: var(--bg-subtle);
+      opacity: 0.92;
+    }
+
+    .doc-meta {
+      margin-top: var(--space-2);
+      font-size: var(--fs-small);
+      color: var(--bg-subtle);
+      opacity: 0.85;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .doc-body {
+      padding: var(--space-4) var(--space-5) var(--space-5);
+    }
+
+    /* Índice clickable */
+    .toc-box {
+      background: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      border-left: 3px solid var(--color-secondary);
+      border-radius: var(--radius-sm);
+      padding: var(--space-2) var(--space-4);
+      margin-bottom: var(--space-4);
+    }
+
+    .toc-title {
+      font-size: var(--fs-small);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--color-secondary);
+      margin-bottom: var(--space-2);
+    }
+
+    .toc-list {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-1) var(--space-5);
+    }
+
+    .toc-list a {
+      color: var(--text-heading);
+      text-decoration: none;
+      font-size: var(--fs-small);
+      font-weight: 600;
+    }
+
+    .toc-list a:hover {
+      color: var(--color-primary);
+      text-decoration: underline;
+    }
+
+    .toc-num {
+      color: var(--color-primary);
+      margin-right: var(--space-1);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* KPI Strip (4 tarjetas) */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-3);
+      margin-bottom: var(--space-5);
+    }
+
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-top: 3px solid var(--color-secondary);
+      border-radius: var(--radius-sm);
+      padding: var(--space-3) var(--space-4);
+      break-inside: avoid;
+    }
+
+    .kpi-card.is-primary { border-top-color: var(--color-primary); }
+    .kpi-card.is-success { border-top-color: var(--color-success); }
+    .kpi-card.is-warning { border-top-color: var(--color-warning); }
+
+    .kpi-label {
+      font-size: var(--fs-small);
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .kpi-value {
+      margin-top: var(--space-1);
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.15;
+      color: var(--text-heading);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-delta {
+      margin-top: var(--space-1);
+      font-size: var(--fs-small);
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Secciones */
+    section {
+      margin-bottom: var(--space-4);
+    }
+
+    h2 {
+      font-family: var(--font-heading);
+      font-size: var(--fs-h2);
+      font-weight: 700;
+      line-height: 1.2;
+      color: var(--color-secondary);
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: var(--space-2);
+      margin-bottom: var(--space-3);
+      break-after: avoid;
+    }
+
+    .sec-lead {
+      max-width: 68ch;
+      color: var(--text-body);
+      margin-bottom: var(--space-4);
+    }
+
+    /* Callouts (4 tipos cerrados) */
+    .callout {
+      border: 1px solid var(--border-subtle);
+      border-left: 4px solid var(--color-primary);
+      border-radius: var(--radius-sm);
+      padding: var(--space-3) var(--space-4);
+      background: var(--bg-primary-soft);
+      margin-bottom: var(--space-4);
+      break-inside: avoid;
+    }
+
+    .callout.is-info { border-left-color: var(--color-secondary); background: var(--bg-page); }
+    .callout.is-success { border-left-color: var(--color-success); background: var(--bg-success-soft); }
+    .callout.is-warning { border-left-color: var(--color-warning); background: var(--bg-warning-soft); }
+    .callout.is-critical { border-left-color: var(--color-danger); background: var(--bg-danger-soft); }
+
+    .callout-head {
+      font-size: var(--fs-small);
+      font-weight: 700;
+      color: var(--text-heading);
+      margin-bottom: var(--space-1);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .callout p {
+      max-width: 78ch;
+      font-size: var(--fs-body);
+    }
+
+    /* Tabla densa profesional */
+    table.exec-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1px solid var(--border-subtle);
+      font-size: var(--fs-small);
+      font-variant-numeric: tabular-nums;
+    }
+
+    table.exec-table thead {
+      background: var(--color-secondary);
+      color: var(--text-inverse);
+      position: sticky;
+      top: 0;
+    }
+
+    table.exec-table th {
+      text-align: left;
+      padding: var(--space-2) var(--space-3);
+      font-weight: 700;
+      border-bottom: 2px solid var(--color-accent);
+    }
+
+    table.exec-table td {
+      padding: var(--space-2) var(--space-3);
+      border-bottom: 1px solid var(--border-subtle);
+      vertical-align: top;
+    }
+
+    table.exec-table tbody tr:nth-child(even) {
+      background: var(--bg-page);
+    }
+
+    table.exec-table tfoot td {
+      background: var(--bg-subtle);
+      font-weight: 700;
+      color: var(--text-heading);
+      border-top: 2px solid var(--color-secondary);
+    }
+
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+    /* Badges semánticos */
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: var(--radius-sm);
+      font-size: 10.5px;
+      font-weight: 700;
+      line-height: 1.3;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .badge-critical { background: var(--bg-danger-soft); color: var(--color-danger); border-color: var(--color-danger); }
+    .badge-high { background: var(--bg-primary-soft); color: var(--color-primary); border-color: var(--color-primary); }
+    .badge-medium { background: var(--bg-warning-soft); color: var(--color-warning); border-color: var(--color-warning); }
+    .badge-approved { background: var(--bg-success-soft); color: var(--color-success); border-color: var(--color-success); }
+    .badge-info { background: var(--bg-subtle); color: var(--color-secondary); border-color: var(--border-subtle); }
+
+    /* Matriz 2x2 Impacto vs Esfuerzo */
+    .matrix-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-3);
+    }
+
+    .matrix-cell {
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: var(--space-3);
+      background: var(--bg-surface);
+      break-inside: avoid;
+    }
+
+    .matrix-cell.quad-1 { border-top: 3px solid var(--color-primary); background: var(--bg-primary-soft); }
+    .matrix-cell.quad-2 { border-top: 3px solid var(--color-secondary); }
+    .matrix-cell.quad-3 { border-top: 3px solid var(--color-success); }
+    .matrix-cell.quad-4 { border-top: 3px solid var(--color-warning); }
+
+    .matrix-title {
+      font-size: var(--fs-h3);
+      font-weight: 700;
+      color: var(--text-heading);
+      margin-bottom: var(--space-2);
+    }
+
+    .matrix-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+      font-size: var(--fs-small);
+    }
+
+    /* Fichas detalladas 2 columnas */
+    .mod-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-3);
+    }
+
+    .mod-card {
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: var(--space-3);
+      background: var(--bg-surface);
+      break-inside: avoid;
+    }
+
+    .mod-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-2);
+      margin-bottom: var(--space-2);
+    }
+
+    .mod-num {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--color-primary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .mod-card h3 {
+      font-size: var(--fs-h3);
+      font-weight: 700;
+      color: var(--text-heading);
+      line-height: 1.25;
+      margin-top: 2px;
+    }
+
+    .mod-desc {
+      font-size: var(--fs-small);
+      color: var(--text-body);
+      margin-bottom: var(--space-2);
+    }
+
+    .mod-meta-list {
+      list-style: none;
+      border-top: 1px solid var(--border-subtle);
+      padding-top: var(--space-2);
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .mod-meta-list strong { color: var(--text-heading); }
+
+    /* Timeline vertical de Roadmap */
+    .timeline {
+      border-left: 2px solid var(--color-secondary);
+      margin-left: var(--space-2);
+      padding-left: var(--space-5);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+
+    .tl-item {
+      position: relative;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: var(--space-3) var(--space-4);
+      background: var(--bg-surface);
+      break-inside: avoid;
+    }
+
+    .tl-dot {
+      position: absolute;
+      left: -31px;
+      top: 14px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--color-primary);
+      border: 2px solid var(--bg-surface);
+    }
+
+    .tl-phase {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--color-primary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .tl-title {
+      font-size: var(--fs-h3);
+      font-weight: 700;
+      color: var(--text-heading);
+      margin: 2px 0 var(--space-1);
+    }
+
+    .tl-text {
+      font-size: var(--fs-small);
+      color: var(--text-body);
+    }
+
+    .doc-footer {
+      border-top: 1px solid var(--border-subtle);
+      background: var(--bg-page);
+      padding: var(--space-3) var(--space-6);
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .page-break { break-before: page; }
+
+    @media print {
+      @page { size: A4; margin: 14mm 12mm; }
+      html, body { background: var(--bg-surface); }
+      .page-wrap { border: none; max-width: 100%; }
+      body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      .no-print { display: none !important; }
+      thead { display: table-header-group; }
+      tr, .kpi-card, .callout, .mod-card, .matrix-cell, .tl-item { break-inside: avoid; }
+      h1, h2, h3 { break-after: avoid; }
+      .page-break { break-before: page; }
+      .toc-list a { color: var(--text-heading); text-decoration: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-wrap">
+    <!-- Cabecera Ejecutiva -->
+    <header class="doc-header">
+      <div class="doc-header-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="86.32 88.29 567.18 567.18" width="36" height="36">
+            <path fill="#E4002B" d="M369.91,138.3c31.55,0,62.14,6.17,90.9,18.33,27.81,11.76,52.79,28.61,74.26,50.08,21.47,21.47,38.32,46.45,50.08,74.26,12.17,28.76,18.33,59.35,18.33,90.9s-6.17,62.14-18.33,90.9c-11.76,27.81-28.61,52.79-50.08,74.26-21.47,21.47-46.45,38.32-74.26,50.08-28.76,12.17-59.35,18.33-90.9,18.33s-62.14-6.17-90.9-18.33c-27.81-11.76-52.79-28.61-74.26-50.08-21.47-21.47-38.32-46.45-50.08-74.26-12.17-28.76-18.33-59.35-18.33-90.9s6.17-62.14,18.33-90.9c11.76-27.81,28.61-52.79,50.08-74.26,21.47-21.47,46.45-38.32,74.26-50.08,28.76-12.17,59.35-18.33,90.9-18.33M369.91,88.29c-156.62,0-283.59,126.97-283.59,283.59s126.97,283.59,283.59,283.59,283.59-126.97,283.59-283.59S526.53,88.29,369.91,88.29h0Z"/>
+            <path fill="#E4002B" d="M338.54,525.08v-234.76l-66.48,20.67v-63.52l148.5-49.71v327.32h-82.01Z"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Propuesta de Nuevos Módulos — CRM Operaciones</h1>
+          <p class="doc-subtitle">Hoja de ruta funcional para los 20 complejos del circuito Cines Unidos (sin solapamiento con IT)</p>
+          <p class="doc-meta">19/12/2026 · Dirección de Operaciones y Tecnología · Versión 1.0 · Alcance: 20 sedes activas</p>
+        </div>
+      </div>
+    </header>
+
+    <main class="doc-body">
+      <!-- Índice clickable -->
+      <nav class="toc-box" aria-label="Índice del documento">
+        <div class="toc-title">Contenido del Documento</div>
+        <ul class="toc-list">
+          <li><a href="#sec-resumen"><span class="toc-num">01</span> Resumen Ejecutivo y Alcance</a></li>
+          <li><a href="#sec-matriz"><span class="toc-num">02</span> Matriz Impacto Operativo vs. Esfuerzo</a></li>
+          <li><a href="#sec-priorizacion"><span class="toc-num">03</span> Tabla Comparativa de los 8 Módulos</a></li>
+          <li><a href="#sec-fichas"><span class="toc-num">04</span> Detalle Funcional de los 8 Módulos</a></li>
+          <li><a href="#sec-roadmap"><span class="toc-num">05</span> Plan de Despliegue Recomendado (3 Fases)</a></li>
+        </ul>
+      </nav>
+
+      <!-- Tarjetas KPI -->
+      <div class="kpi-grid">
+        <div class="kpi-card is-primary">
+          <div class="kpi-label">Módulos Propuestos</div>
+          <div class="kpi-value">8</div>
+          <div class="kpi-delta">▲ 4 Prioridad Alta · 4 Media</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Cobertura Operativa</div>
+          <div class="kpi-value">20 sedes</div>
+          <div class="kpi-delta">● 100 % red nacional activa</div>
+        </div>
+        <div class="kpi-card is-success">
+          <div class="kpi-label">Primer Módulo Aprobado</div>
+          <div class="kpi-value">Checklist</div>
+          <div class="kpi-delta">✓ Apertura 10:30 · Cierre 23:00</div>
+        </div>
+        <div class="kpi-card is-warning">
+          <div class="kpi-label">Fases de Implementación</div>
+          <div class="kpi-value">3 fases</div>
+          <div class="kpi-delta">◆ Web, Tablet y Móvil</div>
+        </div>
+      </div>
+
+      <!-- Sección 1 -->
+      <section id="sec-resumen">
+        <h2>01. Resumen Ejecutivo y Alcance</h2>
+        <p class="sec-lead">
+          El CRM actual cubre el núcleo de sedes, incidencias, activos, mantenimiento, turnos, caramelería, inventario ERP con doble partida y facturación fiscal. Las 8 capacidades propuestas cierran las brechas diarias de control en piso de cine (apertura/cierre, arqueo de caja, merma real y eventos B2B) sin duplicar tareas de integración que corresponden a IT.
+        </p>
+        <div class="callout is-info">
+          <div class="callout-head">ℹ Decisión de Ejecución Inmediata</div>
+          <p>
+            El <strong>Módulo 1 — Checklist de Apertura y Cierre de Sede (Auditoría Operativa Diaria)</strong> inicia implementación inmediata con reportería PDF/Excel filtrable por fecha y sede, junto con una revisión responsive integral para teléfonos celulares y tablets.
+          </p>
+        </div>
+      </section>
+
+      <!-- Sección 2: Matriz 2x2 (completa en Página 1) -->
+      <section id="sec-matriz">
+        <h2>02. Matriz Impacto Operativo vs. Esfuerzo de Implementación</h2>
+        <div class="matrix-grid">
+          <div class="matrix-cell quad-1">
+            <div class="matrix-title">▲ Alto Impacto · Esfuerzo Bajo (Quick Wins)</div>
+            <ul class="matrix-list">
+              <li><strong>01. Checklist de Apertura y Cierre:</strong> disciplina diaria inmediata, temperatura de cuarto frío y tickets automáticos por fallas críticas.</li>
+              <li><strong>08. Bitácora Eléctrica y Circulares:</strong> trazabilidad de planta eléctrica/combustible y acuse de recibo de directrices de gerencia.</li>
+            </ul>
+          </div>
+          <div class="matrix-cell quad-2">
+            <div class="matrix-title">◆ Alto Impacto · Esfuerzo Medio (Núcleo Financiero)</div>
+            <ul class="matrix-list">
+              <li><strong>02. Arqueo de Caja Multi-Moneda:</strong> cierre diario USD, Bs., Zelle, Pago Móvil y POS cuadrado contra Facturación y BCV.</li>
+              <li><strong>03. Alquiler de Salas y Eventos B2B:</strong> nueva línea de ingresos con cotizador PDF, bloqueo de sala y seguimiento comercial.</li>
+              <li><strong>04. Merma y Costo Teórico vs. Real:</strong> protege el margen de Caramelería detectando fugas por porcionamiento.</li>
+            </ul>
+          </div>
+          <div class="matrix-cell quad-3">
+            <div class="matrix-title">✓ Impacto Sostenido · Servicio y Activos</div>
+            <ul class="matrix-list">
+              <li><strong>05. Reclamos, Reembolsos y Cortesías:</strong> control antifraude de pases de cortesía vinculados a incidencias reales de sala.</li>
+              <li><strong>06. Horas de Lámpara / Láser:</strong> evita cancelación de funciones estelares por fallas previsibles de proyección o chiller.</li>
+            </ul>
+          </div>
+          <div class="matrix-cell quad-4">
+            <div class="matrix-title">● Estandarización de Abastecimiento</div>
+            <ul class="matrix-list">
+              <li><strong>07. Órdenes de Compra y Proveedores:</strong> conecta alertas críticas de Caramelería con solicitud aprobada y recepción ERP 101.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sección 3: Tabla Densa (Página 2) -->
+      <section id="sec-priorizacion" class="page-break">
+        <h2>03. Tabla Comparativa de los 8 Módulos Propuestos</h2>
+        <table class="exec-table">
+          <thead>
+            <tr>
+              <th style="width:5%;">#</th>
+              <th style="width:27%;">Módulo</th>
+              <th style="width:13%;">Prioridad</th>
+              <th style="width:18%;">Usuario Principal</th>
+              <th style="width:23%;">KPI Clave que Controla</th>
+              <th style="width:14%;" class="num">Fase</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>01</strong></td>
+              <td><strong>Checklist de Apertura y Cierre de Sede</strong></td>
+              <td><span class="badge badge-approved">✓ En curso</span></td>
+              <td>Gerente de Turno</td>
+              <td>Score de Cumplimiento por Sede (%)</td>
+              <td class="num">Fase 1</td>
+            </tr>
+            <tr>
+              <td><strong>02</strong></td>
+              <td><strong>Cuadre de Caja y Arqueo Multi-Moneda</strong></td>
+              <td><span class="badge badge-high">▲ Alta</span></td>
+              <td>Cajeros / Gerente Sede</td>
+              <td>Desvío de Caja USD / Bs. vs. Facturación</td>
+              <td class="num">Fase 1</td>
+            </tr>
+            <tr>
+              <td><strong>03</strong></td>
+              <td><strong>Alquiler de Salas y Eventos B2B</strong></td>
+              <td><span class="badge badge-high">▲ Alta</span></td>
+              <td>Comercial / Operaciones</td>
+              <td>Ingresos por Eventos y Tasa de Cierre</td>
+              <td class="num">Fase 1</td>
+            </tr>
+            <tr>
+              <td><strong>04</strong></td>
+              <td><strong>Control de Mermas y Costo Teórico vs. Real</strong></td>
+              <td><span class="badge badge-high">▲ Alta</span></td>
+              <td>Control Caramelería</td>
+              <td>% Variación de Insumos y Merma USD</td>
+              <td class="num">Fase 2</td>
+            </tr>
+            <tr>
+              <td><strong>05</strong></td>
+              <td><strong>Reclamos, Reembolsos y Cortesías</strong></td>
+              <td><span class="badge badge-medium">◆ Media</span></td>
+              <td>Atención al Invitado</td>
+              <td>Tasa de Reembolso y NPS por Sede</td>
+              <td class="num">Fase 2</td>
+            </tr>
+            <tr>
+              <td><strong>06</strong></td>
+              <td><strong>Preventivo y Horas de Lámpara / Láser</strong></td>
+              <td><span class="badge badge-medium">◆ Media</span></td>
+              <td>Proyección / CMMS</td>
+              <td>% Cumplimiento Preventivo y Uptime Sala</td>
+              <td class="num">Fase 2</td>
+            </tr>
+            <tr>
+              <td><strong>07</strong></td>
+              <td><strong>Órdenes de Compra y Reabastecimiento</strong></td>
+              <td><span class="badge badge-medium">◆ Media</span></td>
+              <td>Compras / Almacén</td>
+              <td>Quiebres de Stock y Lead Time Proveedor</td>
+              <td class="num">Fase 3</td>
+            </tr>
+            <tr>
+              <td><strong>08</strong></td>
+              <td><strong>Bitácora Eléctrica, Seguridad y Circulares</strong></td>
+              <td><span class="badge badge-info">● Media</span></td>
+              <td>Gerencia General / Sedes</td>
+              <td>Horas Planta Eléctrica y Lectura Circulares</td>
+              <td class="num">Fase 3</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="4">Total cartera de expansión operativa CRM Cines Unidos</td>
+              <td>8 módulos transversales · 20 complejos</td>
+              <td class="num">3 Fases</td>
+            </tr>
+          </tfoot>
+        </table>
+      </section>
+
+      <!-- Sección 4: Fichas Detalladas (Página 3) -->
+      <section id="sec-fichas" class="page-break">
+        <h2>04. Detalle Funcional de los 8 Módulos</h2>
+        <div class="mod-grid">
+          <article class="mod-card">
+            <div class="mod-card-top">
+              <div>
+                <div class="mod-num">Módulo 01 · Prioridad Alta</div>
+                <h3>Checklist de Apertura y Cierre de Sede</h3>
+              </div>
+              <span class="badge badge-approved">✓ Fase 1</span>
+            </div>
+            <p class="mod-desc">
+              Auditoría móvil/tablet obligatoria antes de la primera función (10:30 AM) y al cierre (11:00 PM): temperatura de cuartos fríos (0 °C–4 °C), proyección y audio, limpieza de salas, sirope/CO₂, fondo de caja y salidas de emergencia.
+            </p>
+            <ul class="mod-meta-list">
+              <li><strong>Automatización:</strong> genera Incidencia automática si falla un ítem crítico.</li>
+              <li><strong>Reportería:</strong> PDF ejecutivo + Excel filtrable por fecha, sede y turno.</li>
+            </ul>
+          </article>
+
+          <article class="mod-card">
+            <div class="mod-card-top">
+              <div>
+                <div class="mod-num">Módulo 02 · Prioridad Alta</div>
+                <h3>Cuadre de Caja y Arqueo Multi-Moneda</h3>
+              </div>
+              <span class="badge badge-high">▲ Fase 1</span>
+            </div>
+            <p class="mod-desc">
+              Declaración de cierre diario por caja (Taquilla y Caramelería) separando efectivo USD, Bs., Zelle, Pago Móvil y puntos de venta, contrastada automáticamente contra el módulo de Facturación a tasa BCV vigente.
+            </p>
+            <ul class="mod-meta-list">
+              <li><strong>Control:</strong> detección inmediata de sobrantes/faltantes con acta firmada.</li>
+              <li><strong>Reportería:</strong> acta diaria de arqueo PDF y consolidado financiero semanal.</li>
+            </ul>
+          </article>
+
+          <article class="mod-card">
+            <div class="mod-card-top">
+              <div>
+                <div class="mod-num">Módulo 03 · Prioridad Alta</div>
+                <h3>Alquiler de Salas y Eventos Corporativos</h3>
+              </div>
+              <span class="badge badge-high">▲ Fase 1</span>
+            </div>
+            <p class="mod-desc">
+              Pipeline comercial B2B para cumpleaños, colegios, premieres y eventos privados: disponibilidad de sala, cotizador automático con combos de caramelería (USD/Bs. + IVA 16%), control de anticipos y orden operativa para sede.
+            </p>
+            <ul class="mod-meta-list">
+              <li><strong>Seguimiento:</strong> bitácora cronológica de gestión comercial por cliente.</li>
+              <li><strong>Entregable:</strong> presupuesto y orden de servicio en PDF corporativo.</li>
+            </ul>
+          </article>
+
+          <article class="mod-card">
+            <div class="mod-card-top">
+              <div>
+                <div class="mod-num">Módulo 04 · Prioridad Alta</div>
+                <h3>Control de Mermas y Costo Teórico vs. Real</h3>
+              </div>
+              <span class="badge badge-high">▲ Fase 2</span>
+            </div>
+            <p class="mod-desc">
+              Cruza el consumo teórico por receta (maíz, aceite, vasos, envases, sirope) contra las ventas facturadas y los conteos físicos 701/702 de Inventario ERP, revelando desvíos por sede y turno.
+            </p>
+            <ul class="mod-meta-list">
+              <li><strong>Rentabilidad:</strong> ranking de sedes por % de merma y variación en USD.</li>
+              <li><strong>Integración interna:</strong> lectura directa del Kardex ERP existente.</li>
+            </ul>
+          </article>
+
+          <article class="mod-card">
+            <div class="mod-card-top">
+              <div>
+                <div class="mod-num">Módulo 05 · Prioridad Media</div>
+                <h3>Reclamos, Reembolsos y Cortesías</h3>
+              </div>
+              <span class="badge badge-medium">◆ Fase 2</span>
+            </div>
+            <p class="mod-desc">
+              Registro trazable de devoluciones de boletos, pases de cortesía emitidos por fallas técnicas en sala y encuestas rápidas de satisfacción del invitado (NPS) por sede y película.
+            </p>
+            <ul class="mod-meta-list">
+              <li><strong>Antifraude:</strong> cada cortesía exige motivo, aprobador y ticket de incidencia.</li>
+              <li><strong>Indicador:</strong> tasa de reembolso por cada 1.000 espectadores.</li>
+            </ul>
+          </article>
+
+          <article class="mod-card">
+            <div class="mod-card-top">
+              <div>
+                <div class="mod-num">Módulo 06 · Prioridad Media</div>
+                <h3>Preventivo y Horas de Lámpara / Láser</h3>
+              </div>
+              <span class="badge badge-medium">◆ Fase 2</span>
+            </div>
+            <p class="mod-desc">
+              Calendario anual de mantenimiento preventivo por equipo crítico (proyectores, chillers, HVAC, cotuferas y plantas eléctricas) con contador de horas de operación y alertas preventivas antes de falla.
+            </p>
+            <ul class="mod-meta-list">
+              <li><strong>Automatización:</strong> crea Órdenes de Trabajo preventivas al alcanzar umbral.</li>
+              <li><strong>Objetivo:</strong> cero cancelaciones de funciones en franja Estelar (17h–21h).</li>
+            </ul>
+          </article>
+
+          <article class="mod-card">
+            <div class="mod-card-top">
+              <div>
+                <div class="mod-num">Módulo 07 · Prioridad Media</div>
+                <h3>Órdenes de Compra y Reabastecimiento</h3>
+              </div>
+              <span class="badge badge-medium">◆ Fase 3</span>
+            </div>
+            <p class="mod-desc">
+              Consolida automáticamente los SKUs en estado Crítico o Agotado de Caramelería en solicitudes de compra por proveedor (o traslados internos 303 desde sedes con excedente) con flujo de aprobación gerencial.
+            </p>
+            <ul class="mod-meta-list">
+              <li><strong>Cierre de ciclo:</strong> al aprobarse vincula directo a Recepción ERP 101.</li>
+              <li><strong>Ahorro:</strong> reduce compras de emergencia y quiebres de fin de semana.</li>
+            </ul>
+          </article>
+
+          <article class="mod-card">
+            <div class="mod-card-top">
+              <div>
+                <div class="mod-num">Módulo 08 · Prioridad Media</div>
+                <h3>Bitácora Eléctrica, Seguridad y Circulares</h3>
+              </div>
+              <span class="badge badge-info">● Fase 3</span>
+            </div>
+            <p class="mod-desc">
+              Registro cronológico de fallas eléctricas, horas de planta de emergencia, consumo de gasoil/combustible, novedades de seguridad y comunicados de Gerencia General a los 20 gerentes de complejo con confirmación de lectura.
+            </p>
+            <ul class="mod-meta-list">
+              <li><strong>Trazabilidad:</strong> control de combustible y cumplimiento de circulares (%).</li>
+              <li><strong>Respaldo:</strong> historial auditable por sede y rango de fechas.</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <!-- Sección 5: Timeline Vertical -->
+      <section id="sec-roadmap" class="page-break">
+        <h2>05. Plan de Despliegue Recomendado (3 Fases)</h2>
+        <div class="timeline">
+          <div class="tl-item">
+            <span class="tl-dot" aria-hidden="true"></span>
+            <div class="tl-phase">Fase 1 · Control Diario de Piso y Caja (Inmediato)</div>
+            <div class="tl-title">Checklist de Apertura/Cierre + Arqueo Multi-Moneda + Eventos B2B</div>
+            <p class="tl-text">
+              Establece disciplina operativa diaria en las 20 sedes con experiencia 100 % responsive en celular y tablet, cierra la brecha de conciliación de efectivo/divisas frente a Facturación y habilita el flujo comercial de alquiler de salas.
+            </p>
+          </div>
+          <div class="tl-item">
+            <span class="tl-dot" aria-hidden="true"></span>
+            <div class="tl-phase">Fase 2 · Margen, Calidad y Disponibilidad de Salas</div>
+            <div class="tl-title">Mermas Teórico vs. Real + Reclamos/Cortesías + Preventivo Proyección</div>
+            <p class="tl-text">
+              Protege el margen bruto de Caramelería, controla la emisión de cortesías vinculadas a incidencias reales y previene paradas no planificadas en equipos críticos de proyección y climatización.
+            </p>
+          </div>
+          <div class="tl-item">
+            <span class="tl-dot" aria-hidden="true"></span>
+            <div class="tl-phase">Fase 3 · Abastecimiento y Continuidad Operativa</div>
+            <div class="tl-title">Órdenes de Compra + Bitácora Eléctrica, Combustible y Circulares</div>
+            <p class="tl-text">
+              Conecta la reposición de proveedores con el Kardex ERP 101 y centraliza la gestión de contingencias eléctricas y comunicados gerenciales a nivel nacional.
+            </p>
+          </div>
+        </div>
+
+        <div class="callout is-warning" style="margin-top: 16px;">
+          <div class="callout-head">⚠ Criterio de Frontera con IT</div>
+          <p>
+            Los 8 módulos están diseñados para operación autónoma desde el CRM de Operaciones (web, tablet y móvil), manteniendo intactas las tablas base de backend para que el departamento de IT conecte posteriormente sistemas externos sin interrumpir el trabajo diario de las sedes.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="doc-footer">
+      <span>Cines Unidos · CRM de Operaciones del Circuito (20 sedes)</span>
+      <span>Estándar Visual Ejecutivo v2.0 · 19/12/2026</span>
+    </footer>
+  </div>
+</body>
+</html>

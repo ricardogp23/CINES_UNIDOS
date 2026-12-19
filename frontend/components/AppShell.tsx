@@ -16,6 +16,7 @@ const IS_QA = process.env.NEXT_PUBLIC_APP_ENV === "qa";
 
 function getBreadcrumbModule(pathname: string): string {
   if (pathname.startsWith("/resumen")) return "Resumen hoy";
+  if (pathname.startsWith("/checklists")) return "Checklist Operativo";
   if (pathname.startsWith("/sedes")) return "Sedes";
   if (pathname.startsWith("/incidencias")) return "Incidencias";
   if (pathname.startsWith("/activos")) return "Equipos de sala";
@@ -332,6 +333,30 @@ export function AppShell({ children }: { children: ReactNode }) {
             )}
           </div>
         </header>
+
+        {/* Barra móvil de selección de sede (visible en celulares < 640px) */}
+        {sedes.length > 0 && (
+          <div className="flex flex-shrink-0 items-center gap-2 border-b border-subtle bg-surface px-3 py-2 sm:hidden">
+            <label htmlFor="sede-activa-mobile" className="shrink-0 text-[12px] font-semibold text-muted">
+              Sede:
+            </label>
+            <select
+              id="sede-activa-mobile"
+              value={sedeActivaId ?? ""}
+              onChange={(event) =>
+                setSedeActivaId(event.target.value ? Number(event.target.value) : null)
+              }
+              className="h-9 min-w-0 flex-1 rounded-sm border border-subtle bg-page px-2.5 text-[13px] font-medium text-heading"
+            >
+              <option value="">Todas las sedes ({sedes.length})</option>
+              {sedes.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.nombre}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
         <main
           ref={mainRef}

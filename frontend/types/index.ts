@@ -297,3 +297,15 @@ export type {
   FacturacionTopProductoItem,
   VistaFacturacionPdf,
 } from "./facturacion";
+export type {
+  ChecklistAreaScore,
+  ChecklistAuditoriaDetalle,
+  ChecklistAuditoriaResumen,
+  ChecklistDashboardResumen,
+  ChecklistHallazgoReciente,
+  ChecklistRespuestaItem,
+  ChecklistSedeRanking,
+  EstadoAuditoriaChecklist,
+  EstadoRespuestaChecklist,
+  TipoTurnoChecklist,
+} from "./checklist";
