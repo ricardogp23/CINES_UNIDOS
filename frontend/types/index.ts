@@ -309,3 +309,18 @@ export type {
   EstadoRespuestaChecklist,
   TipoTurnoChecklist,
 } from "./checklist";
+export type {
+  CategoriaItemEvento,
+  DisponibilidadSalasResponse,
+  EstadoEventoB2B,
+  EventoB2BDetalle,
+  EventoB2BResumen,
+  EventoItem,
+  EventoPago,
+  EventoSeguimiento,
+  EventosPipelineResumen,
+  MetodoPagoEvento,
+  SalaDisponibilidadItem,
+  TipoEventoB2B,
+  TipoSeguimientoEvento,
+} from "./eventos";

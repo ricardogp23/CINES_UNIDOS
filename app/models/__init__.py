@@ -3,6 +3,12 @@ from app.models.checklist import (
     ChecklistPlantillaItem,
     ChecklistRespuesta,
 )
+from app.models.eventos import (
+    EventoB2B,
+    EventoB2BItem,
+    EventoB2BPago,
+    EventoB2BSeguimiento,
+)
 from app.models.enums import (
     CategoriaProducto,
     EstadoDocumentoInventario,
@@ -50,6 +56,10 @@ __all__ = [
     "EstadoIncidencia",
     "EstadoOrdenTrabajo",
     "EstadoTurno",
+    "EventoB2B",
+    "EventoB2BItem",
+    "EventoB2BPago",
+    "EventoB2BSeguimiento",
     "Incidencia",
     "MovimientoInventario",
     "OrdenDeTrabajo",

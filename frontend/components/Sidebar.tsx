@@ -141,6 +141,19 @@ const NAV_GROUPS: readonly NavGroup[] = [
         ),
       },
       {
+        href: "/eventos",
+        label: "Eventos y Salas B2B",
+        hint: "Alquiler de salas, cotizador, anticipos y orden sede",
+        icon: (
+          <svg {...iconProps}>
+            <path d="M4 11V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4" />
+            <path d="M2 11h20v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-4Z" />
+            <path d="M6 17v3" />
+            <path d="M18 17v3" />
+          </svg>
+        ),
+      },
+      {
         href: "/productos",
         label: "Caramelería",
         hint: "Precios BCV y stock por almacén y sede",

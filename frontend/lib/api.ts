@@ -14,12 +14,17 @@ import type {
   CopiarSemanaPayload,
   CopiarSemanaResultado,
   DemoSemanaFacturacionResponse,
+  DisponibilidadSalasResponse,
   DocumentoInventario,
   Empleado,
   EstadoDocumentoInventario,
+  EstadoEventoB2B,
   EstadoIncidencia,
   EstadoRespuestaChecklist,
   EstadoTurno,
+  EventoB2BDetalle,
+  EventoB2BResumen,
+  EventosPipelineResumen,
   FacturacionCarameleriaResponse,
   FacturacionPeliculasResponse,
   FacturacionTaquillaResponse,
@@ -44,6 +49,7 @@ import type {
   IngestaPOSResponse,
   KardexMovimiento,
   LoginResponse,
+  MetodoPagoEvento,
   Movimiento,
   MovimientoCreatePayload,
   OrdenTrabajo,
@@ -71,6 +77,7 @@ import type {
   TaquillaKpiCircuito,
   TasaBcv,
   TipoAlmacen,
+  TipoEventoB2B,
   TipoOperacionInventario,
   TipoTurnoChecklist,
   Turno,
@@ -1124,6 +1131,165 @@ export const api = {
     const match = cd.match(/filename="?([^"]+)"?/i);
     const fallback = params.formato === "pdf" ? "Checklist_Operativo.pdf" : "Checklist_Operativo.xlsx";
     const filename = match?.[1] ?? fallback;
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  },
+
+  // --- Eventos B2B y Alquiler de Salas ---
+  obtenerResumenEventos(params: {
+    fechaDesde?: string | null;
+    fechaHasta?: string | null;
+    cineId?: number | null;
+    tipoEvento?: TipoEventoB2B | null;
+  } = {}): Promise<EventosPipelineResumen> {
+    const qs = new URLSearchParams();
+    if (params.fechaDesde) qs.set("fecha_desde", params.fechaDesde);
+    if (params.fechaHasta) qs.set("fecha_hasta", params.fechaHasta);
+    if (params.cineId) qs.set("cine_id", String(params.cineId));
+    if (params.tipoEvento) qs.set("tipo_evento", params.tipoEvento);
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return request<EventosPipelineResumen>(`/eventos/resumen${suffix}`);
+  },
+
+  consultarDisponibilidadSalas(params: {
+    cineId: number;
+    fechaEvento: string;
+    horaInicio: string;
+    horaFin: string;
+    excludeEventoId?: number | null;
+  }): Promise<DisponibilidadSalasResponse> {
+    const qs = new URLSearchParams({
+      cine_id: String(params.cineId),
+      fecha_evento: params.fechaEvento,
+      hora_inicio: params.horaInicio,
+      hora_fin: params.horaFin,
+    });
+    if (params.excludeEventoId) qs.set("exclude_evento_id", String(params.excludeEventoId));
+    return request<DisponibilidadSalasResponse>(`/eventos/disponibilidad?${qs.toString()}`);
+  },
+
+  listarEventosB2B(params: {
+    fechaDesde?: string | null;
+    fechaHasta?: string | null;
+    cineId?: number | null;
+    estado?: EstadoEventoB2B | null;
+    tipoEvento?: TipoEventoB2B | null;
+    q?: string | null;
+  } = {}): Promise<EventoB2BResumen[]> {
+    const qs = new URLSearchParams();
+    if (params.fechaDesde) qs.set("fecha_desde", params.fechaDesde);
+    if (params.fechaHasta) qs.set("fecha_hasta", params.fechaHasta);
+    if (params.cineId) qs.set("cine_id", String(params.cineId));
+    if (params.estado) qs.set("estado", params.estado);
+    if (params.tipoEvento) qs.set("tipo_evento", params.tipoEvento);
+    if (params.q && params.q.trim()) qs.set("q", params.q.trim());
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return request<EventoB2BResumen[]>(`/eventos${suffix}`);
+  },
+
+  obtenerEventoB2B(eventoId: number): Promise<EventoB2BDetalle> {
+    return request<EventoB2BDetalle>(`/eventos/${eventoId}`);
+  },
+
+  crearEventoB2B(payload: Record<string, unknown>): Promise<EventoB2BDetalle> {
+    return request<EventoB2BDetalle>("/eventos", {
+      method: "POST",
+      body: payload,
+    });
+  },
+
+  actualizarEventoB2B(eventoId: number, payload: Record<string, unknown>): Promise<EventoB2BDetalle> {
+    return request<EventoB2BDetalle>(`/eventos/${eventoId}`, {
+      method: "PATCH",
+      body: payload,
+    });
+  },
+
+  registrarPagoEventoB2B(
+    eventoId: number,
+    payload: {
+      fecha_pago?: string | null;
+      monto_usd: number;
+      metodo_pago: MetodoPagoEvento;
+      referencia?: string | null;
+      observacion?: string | null;
+    },
+  ): Promise<EventoB2BDetalle> {
+    return request<EventoB2BDetalle>(`/eventos/${eventoId}/pagos`, {
+      method: "POST",
+      body: payload,
+    });
+  },
+
+  agregarSeguimientoEventoB2B(
+    eventoId: number,
+    payload: {
+      tipo: "llamada" | "whatsapp" | "correo" | "visita" | "nota";
+      comentario: string;
+    },
+  ): Promise<EventoB2BDetalle> {
+    return request<EventoB2BDetalle>(`/eventos/${eventoId}/seguimientos`, {
+      method: "POST",
+      body: payload,
+    });
+  },
+
+  async descargarPdfEventoB2B(eventoId: number, tipo: "presupuesto" | "orden_servicio"): Promise<void> {
+    const token = getToken();
+    const res = await fetch(`${BASE_URL}/eventos/${eventoId}/pdf?tipo=${tipo}`, {
+      method: "GET",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) {
+      throw new ApiError(res.status, `No se pudo generar el PDF (${res.status}).`);
+    }
+    const cd = res.headers.get("Content-Disposition") ?? "";
+    const match = cd.match(/filename="?([^"]+)"?/i);
+    const filename = match?.[1] ?? `${tipo}_evento_${eventoId}.pdf`;
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  },
+
+  async descargarReportePipelineEventos(params: {
+    formato: "pdf" | "excel";
+    fechaDesde?: string | null;
+    fechaHasta?: string | null;
+    cineId?: number | null;
+    tipoEvento?: TipoEventoB2B | null;
+  }): Promise<void> {
+    const qs = new URLSearchParams();
+    if (params.fechaDesde) qs.set("fecha_desde", params.fechaDesde);
+    if (params.fechaHasta) qs.set("fecha_hasta", params.fechaHasta);
+    if (params.cineId) qs.set("cine_id", String(params.cineId));
+    if (params.tipoEvento) qs.set("tipo_evento", params.tipoEvento);
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+
+    const token = getToken();
+    const res = await fetch(`${BASE_URL}/eventos/reportes/${params.formato}${suffix}`, {
+      method: "GET",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) {
+      throw new ApiError(res.status, `No se pudo descargar el reporte de Eventos (${res.status}).`);
+    }
+    const cd = res.headers.get("Content-Disposition") ?? "";
+    const match = cd.match(/filename="?([^"]+)"?/i);
+    const filename =
+      match?.[1] ?? (params.formato === "pdf" ? "Pipeline_Eventos_B2B.pdf" : "Pipeline_Eventos_B2B.xlsx");
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
