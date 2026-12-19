@@ -150,13 +150,20 @@ PESO_MES = {
 # Distribución semanal Cines Unidos (Lunes Popular fuerte + Sábado/Domingo)
 PESO_DIA = {0: 1.42, 1: 0.62, 2: 0.66, 3: 0.58, 4: 0.82, 5: 1.28, 6: 1.34}
 
-# Horarios operativos VET y curva de demanda
+# Horarios operativos VET completos (11h–22h) y curva de demanda cinematográfica
 HORARIOS_VET: list[tuple[int, float]] = [
-    (13, 0.36),
-    (15, 0.54),
-    (17, 0.80),
-    (19, 0.96),
-    (21, 0.88),
+    (11, 0.24),
+    (12, 0.30),
+    (13, 0.38),
+    (14, 0.48),
+    (15, 0.60),
+    (16, 0.70),
+    (17, 0.84),
+    (18, 0.94),
+    (19, 1.00),
+    (20, 0.90),
+    (21, 0.72),
+    (22, 0.44),
 ]
 
 

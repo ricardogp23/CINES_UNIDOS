@@ -34,10 +34,6 @@ function fmtBs(val: string | number | null | undefined): string {
 
 /* ============================================================================
  * 1. Mosaico Semanal de Ventas (L M M J V S D) — Pieza Editorial Protagonista
- *    - Altura sincronizada con el gráfico horario (h-full flex-col justify-between).
- *    - Día pico iluminado en carmesí Cines Unidos (#E4002B), resto en escala tonal
- *      de grafito proporcional al % real.
- *    - Solo anima transform y opacity (GPU, sin layout thrashing).
  * ============================================================================ */
 interface WeekdaySalesStripProps {
   dias: FacturacionDiaSemanaItem[];
@@ -76,7 +72,6 @@ export function WeekdaySalesStrip({
       aria-label={titulo}
       className="flex h-full flex-col justify-between rounded-[12px] border border-[#27272A] bg-[#111113] p-5 text-[#F4F4F5]"
     >
-      {/* Cabecera limpia sin ruido */}
       <div className="flex items-baseline justify-between gap-3">
         <div>
           <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-white">{titulo}</h3>
@@ -90,7 +85,6 @@ export function WeekdaySalesStrip({
         )}
       </div>
 
-      {/* Mosaico L M M J V S D */}
       <div className="my-6 grid grid-cols-7 gap-2" role="list" aria-label={titulo}>
         {dias.map((dia, index) => {
           const pct = Number(dia.porcentaje);
@@ -98,8 +92,7 @@ export function WeekdaySalesStrip({
           const isPeak = dia.es_pico && pct > 0;
           const isSelected = activeDay?.dia_idx === dia.dia_idx;
 
-          // Rampa tonal grafito fiel a la referencia visual (más luminoso = mayor venta)
-          const channel = Math.round(36 + ratio * 84); // 36 (#242424) .. 120 (#787878)
+          const channel = Math.round(36 + ratio * 84);
           const tileBg = isPeak ? "#E4002B" : `rgb(${channel}, ${channel}, ${channel + 2})`;
 
           return (
@@ -142,7 +135,6 @@ export function WeekdaySalesStrip({
         })}
       </div>
 
-      {/* Lectura estructurada del día activo (sin cajas anidadas; solo hairline superior) */}
       <div className="grid grid-cols-3 gap-3 border-t border-white/10 pt-4">
         <div>
           <p className="text-[11px] font-medium text-[#A1A1AA]">Con IVA (USD)</p>
@@ -168,11 +160,11 @@ export function WeekdaySalesStrip({
 }
 
 /* ============================================================================
- * 2. Gráfico SVG de Horario de Facturación (Hora Venezuela · VET)
- *    - Usa colores SVG explícitos con opacity real (corrige el bug de Tailwind
- *      v3 donde bg-[var(--...)]/55 renderizaba transparente).
- *    - Eje Y legible ($k), línea de promedio horario y lectura interactiva
- *      limpia sin cajas anidadas.
+ * 2. Gráfico Ejecutivo de Horario de Facturación (Hora Venezuela · VET)
+ *    - Muestra todas las horas operativas (11h–22h/23h) con barras visibles +
+ *      curva de tendencia suave + etiqueta % en cada hora activa.
+ *    - Incluye banda ejecutiva de 4 franjas cinematográficas:
+ *      Matinée (11–14h) · Tarde (14–17h) · Estelar (17–21h) · Nocturna (21–24h).
  * ============================================================================ */
 interface HourlyBillingChartProps {
   horarios: FacturacionHorarioItem[];
@@ -194,53 +186,115 @@ export function HourlyBillingChart({
     return () => cancelAnimationFrame(id);
   }, [horarios]);
 
-  const { maxUsd, avgUsd } = useMemo(() => {
-    const vals = horarios.map((h) => Number(h.total_con_iva_usd));
+  // Quitar horas vacías en los extremos (ej. 23h en $0) para que el gráfico llene el 100% del ancho útil
+  const visibleHorarios = useMemo(() => {
+    const firstActive = horarios.findIndex((h) => Number(h.total_con_iva_usd) > 0);
+    let lastActive = -1;
+    for (let i = horarios.length - 1; i >= 0; i--) {
+      const item = horarios[i];
+      if (item && Number(item.total_con_iva_usd) > 0) {
+        lastActive = i;
+        break;
+      }
+    }
+    if (firstActive === -1 || lastActive === -1) return horarios;
+    const start = Math.max(0, Math.min(firstActive, horarios.findIndex((h) => h.hora >= 11)));
+    const end = Math.min(horarios.length - 1, Math.max(lastActive, horarios.findIndex((h) => h.hora === 22)));
+    return horarios.slice(start, end + 1);
+  }, [horarios]);
+
+  const { maxUsd, avgUsd, totalUsd, franjas } = useMemo(() => {
+    const vals = visibleHorarios.map((h) => Number(h.total_con_iva_usd));
     const maxV = Math.max(...vals, 0);
     const activos = vals.filter((v) => v > 0);
-    const avgV = activos.length > 0 ? activos.reduce((a, b) => a + b, 0) / activos.length : 0;
-    return { maxUsd: maxV > 0 ? maxV * 1.12 : 100, avgUsd: avgV };
-  }, [horarios]);
+    const totV = vals.reduce((a, b) => a + b, 0);
+    const avgV = activos.length > 0 ? totV / activos.length : 0;
+
+    const defs = [
+      { id: "matinee", nombre: "Matinée", rango: "11–14h", min: 0, max: 13 },
+      { id: "tarde", nombre: "Tarde", rango: "14–17h", min: 14, max: 16 },
+      { id: "estelar", nombre: "Estelar", rango: "17–21h", min: 17, max: 20 },
+      { id: "nocturna", nombre: "Nocturna", rango: "21–24h", min: 21, max: 23 },
+    ];
+    const calcFranjas = defs.map((f) => {
+      const sum = horarios
+        .filter((h) => h.hora >= f.min && h.hora <= f.max)
+        .reduce((acc, h) => acc + Number(h.total_con_iva_usd), 0);
+      const pct = totV > 0 ? (sum / totV) * 100 : 0;
+      return { ...f, usd: sum, pct };
+    });
+    const maxFranjaUsd = Math.max(...calcFranjas.map((f) => f.usd), 0);
+
+    return {
+      maxUsd: maxV > 0 ? maxV * 1.18 : 100,
+      avgUsd: avgV,
+      totalUsd: totV,
+      franjas: calcFranjas.map((f) => ({ ...f, esPico: maxFranjaUsd > 0 && f.usd === maxFranjaUsd })),
+    };
+  }, [horarios, visibleHorarios]);
 
   const activeSlot = useMemo(() => {
     if (hoveredHora !== null) {
-      return horarios.find((h) => h.hora === hoveredHora) ?? null;
+      return visibleHorarios.find((h) => h.hora === hoveredHora) ?? null;
     }
-    return horarios.find((h) => h.es_pico && Number(h.total_con_iva_usd) > 0) ?? horarios[0] ?? null;
-  }, [horarios, hoveredHora]);
+    return visibleHorarios.find((h) => h.es_pico && Number(h.total_con_iva_usd) > 0) ?? visibleHorarios[0] ?? null;
+  }, [visibleHorarios, hoveredHora]);
 
-  // Geometría SVG limpia (viewBox fijo con proporciones generosas)
-  const vbW = 680;
-  const vbH = 220;
-  const padL = 52;
+  // Geometría SVG
+  const vbW = 720;
+  const vbH = 210;
+  const padL = 54;
   const padR = 14;
-  const padT = 22;
-  const padB = 30;
+  const padT = 24;
+  const padB = 28;
   const plotW = vbW - padL - padR;
   const plotH = vbH - padT - padB;
-  const count = Math.max(horarios.length, 1);
+  const count = Math.max(visibleHorarios.length, 1);
   const step = plotW / count;
-  const barW = Math.min(28, Math.max(12, step * 0.56));
+  const barW = Math.min(34, Math.max(16, step * 0.58));
 
   const yTicks = [0, 0.5, 1];
   const avgY = avgUsd > 0 ? padT + plotH - (avgUsd / maxUsd) * plotH : null;
+
+  // Curva suave de tendencia sobre los centros superiores de las barras
+  const trendPath = useMemo(() => {
+    if (visibleHorarios.length < 2 || totalUsd <= 0) return "";
+    const pts = visibleHorarios.map((slot, idx) => {
+      const val = Number(slot.total_con_iva_usd);
+      const x = padL + idx * step + step / 2;
+      const h = val > 0 ? Math.max(5, (val / maxUsd) * plotH) : 2;
+      const y = padT + plotH - h;
+      return { x, y };
+    });
+    const first = pts[0];
+    if (!first) return "";
+    let d = `M ${first.x.toFixed(1)} ${first.y.toFixed(1)}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i];
+      const p1 = pts[i + 1];
+      if (!p0 || !p1) continue;
+      const cx = ((p0.x + p1.x) / 2).toFixed(1);
+      d += ` C ${cx} ${p0.y.toFixed(1)}, ${cx} ${p1.y.toFixed(1)}, ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
+    }
+    return d;
+  }, [visibleHorarios, totalUsd, step, maxUsd, plotH]);
 
   return (
     <section
       aria-label={titulo}
       className="flex h-full flex-col justify-between rounded-[12px] border border-subtle bg-surface p-5"
     >
-      {/* Cabecera con lectura en vivo integrada (sin caja anidada con borde) */}
-      <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-subtle pb-3">
+      {/* Cabecera con lectura en vivo */}
+      <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-subtle pb-3">
         <div>
           <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-heading">{titulo}</h3>
           <p className="mt-0.5 text-[12px] text-muted">
-            Ingresos Con IVA 16% por franja horaria
+            Curva de facturación Con IVA 16% por hora (Venezuela VET)
           </p>
         </div>
 
         {activeSlot && Number(activeSlot.total_con_iva_usd) > 0 ? (
-          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-right tabular-nums">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-right tabular-nums">
             <span className="text-[12px] font-medium text-muted">{activeSlot.etiqueta}</span>
             <span className="text-[16px] font-semibold text-primary-ink">
               {fmtUsd(activeSlot.total_con_iva_usd)}
@@ -254,15 +308,15 @@ export function HourlyBillingChart({
         )}
       </div>
 
-      {/* Gráfico de barras SVG */}
+      {/* Gráfico SVG: barras + curva de tendencia + % visible */}
       <div className="mt-3 w-full">
         <svg
           viewBox={`0 0 ${vbW} ${vbH}`}
-          className="h-[220px] w-full select-none overflow-visible"
+          className="h-[210px] w-full select-none overflow-visible"
           role="img"
           aria-label={titulo}
         >
-          {/* Líneas guía horizontales y etiquetas del eje Y */}
+          {/* Rejilla horizontal + eje Y */}
           {yTicks.map((t) => {
             const y = padT + plotH * (1 - t);
             return (
@@ -290,7 +344,7 @@ export function HourlyBillingChart({
             );
           })}
 
-          {/* Línea punteada de promedio horario activo */}
+          {/* Línea de promedio horario */}
           {avgY !== null && (
             <g>
               <line
@@ -310,7 +364,7 @@ export function HourlyBillingChart({
                 fill="var(--color-primary-ink)"
                 fontSize="9.5"
                 fontWeight="600"
-                opacity="0.8"
+                opacity="0.85"
               >
                 Prom. {fmtUsdCompact(avgUsd)}
               </text>
@@ -318,7 +372,7 @@ export function HourlyBillingChart({
           )}
 
           {/* Barras por hora */}
-          {horarios.map((slot, idx) => {
+          {visibleHorarios.map((slot, idx) => {
             const val = Number(slot.total_con_iva_usd);
             const pct = Number(slot.porcentaje);
             const isPeak = slot.es_pico && val > 0;
@@ -328,7 +382,6 @@ export function HourlyBillingChart({
             const rawH = val > 0 ? Math.max(5, (val / maxUsd) * plotH) : 2;
             const yBar = padT + plotH - rawH;
 
-            // Color explícito sin Tailwind /opacity sobre CSS vars
             const barFill = isPeak
               ? "var(--color-primary)"
               : val > 0
@@ -338,9 +391,9 @@ export function HourlyBillingChart({
               ? 1
               : val > 0
                 ? isActive
-                  ? 0.88
-                  : 0.34
-                : 0.45;
+                  ? 0.82
+                  : 0.28
+                : 0.35;
 
             return (
               <g
@@ -353,7 +406,6 @@ export function HourlyBillingChart({
                 onFocus={() => setHoveredHora(slot.hora)}
                 onClick={() => setHoveredHora(slot.hora)}
               >
-                {/* Hit area amplia e invisible para hover cómodo */}
                 <rect
                   x={padL + idx * step}
                   y={padT}
@@ -362,12 +414,11 @@ export function HourlyBillingChart({
                   fill="transparent"
                 />
 
-                {/* Barra con animación GPU (scaleY desde la línea base) */}
                 <g
                   style={{
                     transformOrigin: `${xCenter}px ${padT + plotH}px`,
                     transform: entered ? "scaleY(1)" : "scaleY(0.04)",
-                    transition: `transform 460ms cubic-bezier(0.23, 1, 0.32, 1) ${idx * 24}ms`,
+                    transition: `transform 460ms cubic-bezier(0.23, 1, 0.32, 1) ${idx * 22}ms`,
                   }}
                 >
                   <rect
@@ -378,29 +429,28 @@ export function HourlyBillingChart({
                     rx={val > 0 ? 4 : 1}
                     fill={barFill}
                     opacity={barOpacity}
-                    style={{ transition: "opacity 160ms ease, fill 160ms ease" }}
+                    style={{ transition: "opacity 160ms ease" }}
                   />
                 </g>
 
-                {/* Etiqueta % encima de la barra si es pico o activa */}
-                {val > 0 && (isPeak || isActive) && (
+                {/* Etiqueta % siempre visible en horas con venta para lectura ejecutiva inmediata */}
+                {val > 0 && (
                   <text
                     x={xCenter}
                     y={yBar - 6}
                     textAnchor="middle"
-                    fill={isPeak ? "var(--color-primary-ink)" : "var(--text-heading)"}
-                    fontSize="10.5"
-                    fontWeight="600"
+                    fill={isPeak ? "var(--color-primary-ink)" : isActive ? "var(--text-heading)" : "var(--text-muted)"}
+                    fontSize={isPeak || isActive ? "10.5" : "9.5"}
+                    fontWeight={isPeak || isActive ? "600" : "500"}
                     style={{ fontVariantNumeric: "tabular-nums" }}
                   >
-                    {pct.toFixed(0)}%
+                    {pct >= 1 ? `${pct.toFixed(0)}%` : "<1%"}
                   </text>
                 )}
 
-                {/* Etiqueta eje X (mismo tamaño siempre para evitar saltos visuales) */}
                 <text
                   x={xCenter}
-                  y={vbH - 8}
+                  y={vbH - 7}
                   textAnchor="middle"
                   fill={isPeak || isActive ? "var(--text-heading)" : "var(--text-muted)"}
                   fontSize="11"
@@ -412,21 +462,39 @@ export function HourlyBillingChart({
               </g>
             );
           })}
+
+          {/* Curva suave de tendencia sobre las barras */}
+          {trendPath && (
+            <path
+              d={trendPath}
+              fill="none"
+              stroke="var(--color-primary)"
+              strokeWidth="1.75"
+              strokeLinecap="round"
+              opacity={entered ? 0.65 : 0}
+              style={{ pointerEvents: "none", transition: "opacity 400ms ease 260ms" }}
+            />
+          )}
         </svg>
       </div>
 
-      {/* Pie contextual con conversión en Bs. de la franja seleccionada */}
-      <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted tabular-nums">
-        <span>
-          {activeSlot && Number(activeSlot.total_con_iva_usd) > 0
-            ? `Equivalente Bs. (${activeSlot.etiqueta}): ${fmtBs(activeSlot.total_con_iva_bs)}`
-            : "Franja operativa 11:00 – 23:00 VET"}
-        </span>
-        <span>
-          {activeSlot && activeSlot.operaciones > 0
-            ? `${activeSlot.operaciones.toLocaleString("es-VE")} operaciones en esta franja`
-            : ""}
-        </span>
+      {/* Banda ejecutiva de 4 Franjas Cinematográficas (Matinée · Tarde · Estelar · Nocturna) */}
+      <div className="mt-3 grid grid-cols-2 gap-3 border-t border-subtle pt-3 sm:grid-cols-4">
+        {franjas.map((f) => (
+          <div key={f.id} className="min-w-0">
+            <div className="flex items-baseline justify-between gap-1 text-[11px]">
+              <span className={`font-medium ${f.esPico ? "text-primary-ink font-semibold" : "text-muted"}`}>
+                {f.nombre} <span className="font-normal text-muted">({f.rango})</span>
+              </span>
+              <span className={`font-semibold tabular-nums ${f.esPico ? "text-primary-ink" : "text-heading"}`}>
+                {f.pct.toFixed(0)}%
+              </span>
+            </div>
+            <p className="mt-0.5 truncate text-[12px] font-semibold tabular-nums text-heading">
+              {fmtUsd(f.usd)}
+            </p>
+          </div>
+        ))}
       </div>
     </section>
   );
@@ -434,9 +502,6 @@ export function HourlyBillingChart({
 
 /* ============================================================================
  * 3. Ranking Animado de Taquilla por Película
- *    - Corrige el bug de barras invisibles: usa colores directos con opacity real
- *      y animación GPU scaleX desde la izquierda.
- *    - Sin cajas repetidas alrededor de cada número o formato.
  * ============================================================================ */
 interface FilmRankingBarsProps {
   peliculas: FacturacionPeliculaItem[];
@@ -524,7 +589,6 @@ export function FilmRankingBars({ peliculas }: FilmRankingBarsProps) {
                 </div>
               </div>
 
-              {/* Pista de barra con color y opacidad garantizados */}
               <div className="h-2 w-full overflow-hidden rounded-[4px] bg-page">
                 <div
                   style={{
