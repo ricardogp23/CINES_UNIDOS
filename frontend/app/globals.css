@@ -239,6 +239,21 @@ html.dark .btn-primary-dark {
   animation: cinema-fade 200ms var(--ease-out) both;
 }
 
+@keyframes cines-logo-breath {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(0.95);
+    opacity: 0.9;
+  }
+}
+
+.cines-logo-breath {
+  animation: cines-logo-breath 1.8s var(--ease-out) infinite;
+}
+
 /* Feedback táctil inmediato en botones (emil-design-eng) */
 .press-tactile {
   transition:
