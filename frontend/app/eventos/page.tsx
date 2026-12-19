@@ -202,6 +202,7 @@ export default function EventosB2BPage() {
   const [pagoObs, setPagoObs] = useState("");
   const [guardandoPago, setGuardandoPago] = useState(false);
   const [actualizandoEstado, setActualizandoEstado] = useState(false);
+  const [modalError, setModalError] = useState<string | null>(null);
   const [exitoOverlay, setExitoOverlay] = useState<{
     title: string;
     detail?: string;
@@ -443,8 +444,13 @@ export default function EventosB2BPage() {
 
   async function handleAgregarSeguimiento(e: FormEvent) {
     e.preventDefault();
-    if (!eventoModal || segComentario.trim().length < 2) return;
+    if (!eventoModal) return;
+    if (segComentario.trim().length < 2) {
+      setModalError("Escriba al menos 2 caracteres para registrar el comentario de seguimiento.");
+      return;
+    }
     setGuardandoSeg(true);
+    setModalError(null);
     setError(null);
     try {
       const upd = await api.agregarSeguimientoEventoB2B(eventoModal.id, {
@@ -453,8 +459,9 @@ export default function EventosB2BPage() {
       });
       setEventoModal(upd);
       setSegComentario("");
+      void cargarPipeline();
     } catch (err) {
-      setError(errorMessage(err));
+      setModalError(errorMessage(err));
     } finally {
       setGuardandoSeg(false);
     }
@@ -1442,7 +1449,10 @@ export default function EventosB2BPage() {
       {/* ===================== MODAL DE GESTIÓN COMERCIAL Y OPERATIVA ===================== */}
       <Modal
         open={eventoModal !== null}
-        onClose={() => setEventoModal(null)}
+        onClose={() => {
+          setEventoModal(null);
+          setModalError(null);
+        }}
         title={eventoModal ? `${eventoModal.codigo} · ${eventoModal.titulo_evento}` : "Evento B2B"}
         description={
           eventoModal
@@ -1453,6 +1463,14 @@ export default function EventosB2BPage() {
       >
         {eventoModal && (
           <div className="space-y-4">
+            {modalError && (
+              <div
+                role="alert"
+                className="rounded-r-[6px] border-l-4 border-danger bg-page px-3.5 py-2.5 text-[12.5px] font-medium text-danger"
+              >
+                ⚠ {modalError}
+              </div>
+            )}
             {/* Barra de acciones PDF + Selector de Estado */}
             <div className="flex flex-col gap-2.5 rounded-[10px] border border-subtle bg-page p-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-wrap items-center gap-2">

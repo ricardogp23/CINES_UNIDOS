@@ -37,18 +37,20 @@ export function Modal({
   const titleId = useId();
   const descId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const panel = panelRef.current;
-    const firstField = panel?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
-    firstField?.focus();
+    // Enfocamos el diálogo (sin robar foco al escribir ni enfocar el botón Cerrar "X")
+    panel?.focus({ preventScroll: true });
 
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
 
@@ -79,7 +81,7 @@ export function Modal({
       document.body.style.overflow = "";
       previous?.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
@@ -88,16 +90,17 @@ export function Modal({
       <div
         className="backdrop-enter fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-overlay px-3 pb-6 pt-5 backdrop-blur-[2px] sm:px-5 sm:pt-8"
         onMouseDown={(event) => {
-          if (closeOnBackdrop && event.target === event.currentTarget) onClose();
+          if (closeOnBackdrop && event.target === event.currentTarget) onCloseRef.current();
         }}
       >
         <div
           ref={panelRef}
+          tabIndex={-1}
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
           aria-describedby={description ? descId : undefined}
-          className={`reveal-panel flex max-h-[calc(100dvh-3.5rem)] w-full flex-col overflow-hidden rounded-lg border border-subtle bg-surface shadow-2xl ${maxWidthClass}`}
+          className={`reveal-panel flex max-h-[calc(100dvh-3.5rem)] w-full flex-col overflow-hidden rounded-lg border border-subtle bg-surface shadow-2xl focus:outline-none ${maxWidthClass}`}
         >
           <div className="flex shrink-0 items-start justify-between gap-3 border-b border-subtle px-4 py-3 sm:px-6 sm:py-4">
             <div className="min-w-0">
