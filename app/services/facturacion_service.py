@@ -9,7 +9,7 @@ from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
-from reportlab.platypus import Paragraph, Spacer, Table, TableStyle
+from reportlab.platypus import KeepTogether, PageBreak, Paragraph, Spacer, Table, TableStyle
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -768,8 +768,17 @@ class FacturacionService:
             extra_meta=f"Tasa BCV: Bs. {float(tasa_ref):,.4f}/USD",
         )
 
-        def _render_bloque_operativo(nombre_bloque: str, data: FacturacionTaquillaResponse | FacturacionCarameleriaResponse, etiqueta_vol: str) -> None:
+        def _render_bloque_operativo(
+            nombre_bloque: str,
+            data: FacturacionTaquillaResponse | FacturacionCarameleriaResponse,
+            etiqueta_vol: str,
+            *,
+            iniciar_nueva_hoja: bool = False,
+        ) -> None:
+            if iniciar_nueva_hoja:
+                pdf.elements.append(PageBreak())
             ins = data.insights
+            idx_inicio_resumen = len(pdf.elements)
             pdf.add_section_title(f"{nombre_bloque} — Resumen Fiscal (Con IVA 16% y Sin IVA)")
             pdf.add_kpis(
                 [
@@ -779,6 +788,8 @@ class FacturacionService:
                     ("Día y Horario Pico", ins.dia_pico_nombre or "Sin dato", f"{float(ins.dia_pico_pct):.1f}% · Hora pico: {ins.hora_pico_label or '—'}", "warning"),
                 ]
             )
+            bloque_resumen = pdf.elements[idx_inicio_resumen:]
+            pdf.elements[idx_inicio_resumen:] = [KeepTogether(bloque_resumen)]
 
             pdf.add_section_title(f"{nombre_bloque} — Distribución de Venta por Día de la Semana (L–D)")
             self._add_week_tiles_to_pdf(pdf, data.por_dia_semana)
@@ -837,11 +848,14 @@ class FacturacionService:
                 ],
             )
 
+        ya_hay_categoria = False
         if taq is not None:
-            _render_bloque_operativo("Taquilla", taq, "Boletos")
+            _render_bloque_operativo("Taquilla", taq, "Boletos", iniciar_nueva_hoja=False)
+            ya_hay_categoria = True
 
         if car is not None:
-            _render_bloque_operativo("Caramelería", car, "Unidades")
+            _render_bloque_operativo("Caramelería", car, "Unidades", iniciar_nueva_hoja=ya_hay_categoria)
+            ya_hay_categoria = True
             if car.top_productos:
                 pdf.add_section_title("Caramelería — Top Productos / SKUs Facturados")
                 pdf.add_table(
@@ -865,7 +879,10 @@ class FacturacionService:
                 )
 
         if pel is not None:
+            if ya_hay_categoria:
+                pdf.elements.append(PageBreak())
             ins_p = pel.insights
+            idx_pel_ini = len(pdf.elements)
             pdf.add_section_title("Taquilla por Película — Ranking de Cartelera")
             pdf.add_kpis(
                 [
@@ -875,6 +892,8 @@ class FacturacionService:
                     ("Asistencia y Ocupación", f"{ins_p.volumen_total:,} boletos", f"{ins_p.operaciones_totales:,} funciones · {float(ins_p.ocupacion_pct):.1f}% ocupación", "warning"),
                 ]
             )
+            bloque_pel = pdf.elements[idx_pel_ini:]
+            pdf.elements[idx_pel_ini:] = [KeepTogether(bloque_pel)]
             pdf.add_table(
                 ["Película", "Formatos", "Sedes", "Funciones", "Boletos", "Ocup. %", "Sin IVA ($)", "Con IVA ($)", "Con IVA (Bs.)", "%"],
                 [

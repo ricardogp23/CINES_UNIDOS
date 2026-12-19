@@ -3,6 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
+  CalendarioVenezuelaRange,
+  getHoyVenezuelaIso,
+} from "@/components/CalendarioVenezuelaRange";
+import { CinesLoaderOverlay } from "@/components/CinesLoaderOverlay";
+import {
   FilmRankingBars,
   HourlyBillingChart,
   WeekdaySalesStrip,
@@ -21,19 +26,19 @@ import type {
 type SubMenuFacturacion = "taquilla" | "carameleria" | "peliculas";
 
 function isoHoy(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return getHoyVenezuelaIso();
 }
 
 function isoHaceDias(dias: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() - dias);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const [y, m, d] = getHoyVenezuelaIso().split("-").map(Number);
+  const dt = new Date(y ?? 2026, (m ?? 1) - 1, d ?? 1);
+  dt.setDate(dt.getDate() - dias);
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
 }
 
 function isoInicioMes(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
+  const [y, m] = getHoyVenezuelaIso().split("-");
+  return `${y}-${m}-01`;
 }
 
 function fmtUsd(val: string | number | null | undefined): string {
@@ -543,29 +548,14 @@ export default function FacturacionPage() {
             })}
           </div>
 
-          <div className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-subtle bg-surface px-2.5 text-[12px]">
-            <label htmlFor="fac-desde" className="sr-only">
-              Fecha desde
-            </label>
-            <input
-              id="fac-desde"
-              type="date"
-              value={fechaDesde}
-              onChange={(e) => setFechaDesde(e.target.value)}
-              className="bg-transparent text-[12px] font-medium tabular-nums text-heading focus:outline-none"
-            />
-            <span className="text-muted">—</span>
-            <label htmlFor="fac-hasta" className="sr-only">
-              Fecha hasta
-            </label>
-            <input
-              id="fac-hasta"
-              type="date"
-              value={fechaHasta}
-              onChange={(e) => setFechaHasta(e.target.value)}
-              className="bg-transparent text-[12px] font-medium tabular-nums text-heading focus:outline-none"
-            />
-          </div>
+          <CalendarioVenezuelaRange
+            fechaDesde={fechaDesde}
+            fechaHasta={fechaHasta}
+            onChange={(d, h) => {
+              setFechaDesde(d);
+              setFechaHasta(h);
+            }}
+          />
         </div>
       </div>
 
@@ -578,20 +568,18 @@ export default function FacturacionPage() {
         </div>
       )}
 
-      {cargando ? (
-        <div className="space-y-4">
-          <div className="h-32 rounded-[12px] border border-subtle bg-surface p-5">
-            <div className="h-4 w-40 rounded bg-page" />
-            <div className="mt-4 h-7 w-56 rounded bg-page" />
-          </div>
-          <div className="grid gap-4 xl:grid-cols-12">
-            <div className="h-72 rounded-[12px] border border-subtle bg-surface xl:col-span-5" />
-            <div className="h-72 rounded-[12px] border border-subtle bg-surface xl:col-span-7" />
-          </div>
-        </div>
-      ) : (
-        <>
-          {/* VISTA 1: TAQUILLA */}
+      <CinesLoaderOverlay
+        visible={cargando || exportandoPdf}
+        label={exportandoPdf ? "Generando reporte PDF…" : "Cargando facturación…"}
+      />
+
+      {/* Mantener siempre los datos visibles detrás mientras recarga (cero pantalla en blanco) */}
+      <div
+        className={`min-h-[420px] transition-opacity duration-200 ${
+          cargando ? "opacity-55 pointer-events-none" : "opacity-100"
+        }`}
+      >
+        {/* VISTA 1: TAQUILLA */}
           {subMenu === "taquilla" && taquilla && (
             <div className="space-y-6">
               <FiscalSummaryBand
@@ -843,8 +831,7 @@ export default function FacturacionPage() {
               </section>
             </div>
           )}
-        </>
-      )}
+      </div>
     </div>
   );
 }
