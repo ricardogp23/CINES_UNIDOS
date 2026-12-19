@@ -284,3 +284,16 @@ export type {
   VistaEstadoConexion,
   VistaPushBatchResponse,
 } from "./vista";
+export type {
+  DemoSemanaFacturacionResponse,
+  FacturacionCarameleriaResponse,
+  FacturacionDiaSemanaItem,
+  FacturacionHorarioItem,
+  FacturacionInsights,
+  FacturacionPeliculaItem,
+  FacturacionPeliculasResponse,
+  FacturacionTaquillaResponse,
+  FacturacionTiendaItem,
+  FacturacionTopProductoItem,
+  VistaFacturacionPdf,
+} from "./facturacion";

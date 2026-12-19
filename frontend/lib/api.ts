@@ -10,11 +10,15 @@ import type {
   ConteoFisicoResultado,
   CopiarSemanaPayload,
   CopiarSemanaResultado,
+  DemoSemanaFacturacionResponse,
   DocumentoInventario,
   Empleado,
   EstadoDocumentoInventario,
   EstadoIncidencia,
   EstadoTurno,
+  FacturacionCarameleriaResponse,
+  FacturacionPeliculasResponse,
+  FacturacionTaquillaResponse,
   FiltrosActivosParams,
   FiltrosEmpleadosParams,
   FiltrosMovimientosParams,
@@ -75,6 +79,7 @@ import type {
   UsuarioPermisosResponse,
   UsuarioUpdatePayload,
   VistaEstadoConexion,
+  VistaFacturacionPdf,
   VistaPushBatchResponse,
 } from "@/types";
 
@@ -926,5 +931,85 @@ export const api = {
 
   ejecutarDemoVista(): Promise<VistaPushBatchResponse> {
     return request<VistaPushBatchResponse>("/vista/demo-payload", { method: "POST" });
+  },
+
+  // --- Módulo Facturación (Taquilla, Caramelería, Películas + PDF) ---
+
+  obtenerFacturacionTaquilla(params: {
+    fechaDesde?: string | null;
+    fechaHasta?: string | null;
+    cineId?: number | null;
+  } = {}): Promise<FacturacionTaquillaResponse> {
+    const qs = new URLSearchParams();
+    if (params.fechaDesde) qs.set("fecha_desde", params.fechaDesde);
+    if (params.fechaHasta) qs.set("fecha_hasta", params.fechaHasta);
+    if (params.cineId) qs.set("cine_id", String(params.cineId));
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return request<FacturacionTaquillaResponse>(`/facturacion/taquilla${suffix}`);
+  },
+
+  obtenerFacturacionCarameleria(params: {
+    fechaDesde?: string | null;
+    fechaHasta?: string | null;
+    cineId?: number | null;
+  } = {}): Promise<FacturacionCarameleriaResponse> {
+    const qs = new URLSearchParams();
+    if (params.fechaDesde) qs.set("fecha_desde", params.fechaDesde);
+    if (params.fechaHasta) qs.set("fecha_hasta", params.fechaHasta);
+    if (params.cineId) qs.set("cine_id", String(params.cineId));
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return request<FacturacionCarameleriaResponse>(`/facturacion/carameleria${suffix}`);
+  },
+
+  obtenerFacturacionPeliculas(params: {
+    fechaDesde?: string | null;
+    fechaHasta?: string | null;
+    cineId?: number | null;
+  } = {}): Promise<FacturacionPeliculasResponse> {
+    const qs = new URLSearchParams();
+    if (params.fechaDesde) qs.set("fecha_desde", params.fechaDesde);
+    if (params.fechaHasta) qs.set("fecha_hasta", params.fechaHasta);
+    if (params.cineId) qs.set("cine_id", String(params.cineId));
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return request<FacturacionPeliculasResponse>(`/facturacion/peliculas${suffix}`);
+  },
+
+  async descargarFacturacionPdf(params: {
+    vista: VistaFacturacionPdf;
+    fechaDesde?: string | null;
+    fechaHasta?: string | null;
+    cineId?: number | null;
+  }): Promise<void> {
+    const qs = new URLSearchParams({ vista: params.vista });
+    if (params.fechaDesde) qs.set("fecha_desde", params.fechaDesde);
+    if (params.fechaHasta) qs.set("fecha_hasta", params.fechaHasta);
+    if (params.cineId) qs.set("cine_id", String(params.cineId));
+
+    const token = getToken();
+    const res = await fetch(`${BASE_URL}/facturacion/pdf?${qs.toString()}`, {
+      method: "GET",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) {
+      throw new ApiError(res.status, `No se pudo generar el PDF de Facturación (${res.status}).`);
+    }
+    const cd = res.headers.get("Content-Disposition") ?? "";
+    const match = cd.match(/filename="?([^"]+)"?/i);
+    const filename = match?.[1] ?? `Facturacion_${params.vista}.pdf`;
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  },
+
+  poblarSemanaDemoFacturacion(): Promise<DemoSemanaFacturacionResponse> {
+    return request<DemoSemanaFacturacionResponse>("/facturacion/demo-semana", {
+      method: "POST",
+    });
   },
 };

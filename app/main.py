@@ -5,6 +5,7 @@ from app.api.v1.auth import router as auth_router
 from app.api.v1.bcv import router as bcv_router
 from app.api.v1.cron import router as cron_router
 from app.api.v1.empleados import router as empleados_router
+from app.api.v1.facturacion import router as facturacion_router
 from app.api.v1.incidencias import router as incidencias_router
 from app.api.v1.integracion_pos import router as integracion_pos_router
 from app.api.v1.inventario_erp import router as inventario_erp_router
@@ -48,6 +49,7 @@ app.include_router(inventario_erp_router, prefix=settings.api_v1_prefix)
 app.include_router(reportes_router, prefix=settings.api_v1_prefix)
 app.include_router(cron_router, prefix=settings.api_v1_prefix)
 app.include_router(vista_router, prefix=settings.api_v1_prefix)
+app.include_router(facturacion_router, prefix=settings.api_v1_prefix)
 
 
 @app.get("/health", tags=["Health"])

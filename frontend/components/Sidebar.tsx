@@ -116,8 +116,19 @@ const NAV_GROUPS: readonly NavGroup[] = [
   },
   {
     id: "carameleria",
-    label: "Inventario",
+    label: "Comercial e Inventario",
     items: [
+      {
+        href: "/facturacion",
+        label: "Facturación",
+        hint: "Taquilla, Caramelería, Películas e IVA/BCV",
+        icon: (
+          <svg {...iconProps}>
+            <line x1="12" y1="2" x2="12" y2="22" />
+            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+          </svg>
+        ),
+      },
       {
         href: "/productos",
         label: "Caramelería",
