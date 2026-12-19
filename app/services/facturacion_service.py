@@ -39,6 +39,11 @@ from app.schemas.pos import (
 from app.services.bcv_service import get_tasa_bcv_from_db
 from app.services.ingesta_pos_service import IngestaPOSService
 from app.services.pos_erp_processor import VistaOperacionesService
+from app.services.reportes.facturacion_charts_pdf import (
+    build_hourly_bar_drawing,
+    build_mix_bar_drawing,
+    build_top_films_drawing,
+)
 from app.services.reportes.pdf_builder import (
     C_ACCENT,
     C_BORDER,
@@ -679,12 +684,10 @@ class FacturacionService:
     # 4. GENERADOR DE PDF EJECUTIVO DE FACTURACIÓN (REPORTLAB)
     # ------------------------------------------------------------------
     @staticmethod
-    def _add_week_tiles_to_pdf(pdf: CinesPdfBuilder, dias: list[FacturacionDiaSemanaItem]) -> None:
-        """Dibuja la tira visual L M M J V S D con porcentajes y día pico resaltado en rojo."""
-        if not dias:
-            return
+    def _build_week_tiles_table(dias: list[FacturacionDiaSemanaItem], total_width: float) -> Table:
+        """Construye la tira visual L M M J V S D con porcentajes y día pico resaltado en rojo."""
         max_pct = max((float(d.porcentaje) for d in dias), default=0.0) or 1.0
-        col_w = pdf.content_width / 7.0
+        col_w = total_width / 7.0
 
         row_tiles: list[Any] = []
         row_pcts: list[Any] = []
@@ -695,19 +698,18 @@ class FacturacionService:
             ("BOTTOMPADDING", (0, 0), (-1, 0), 8),
             ("TOPPADDING", (0, 1), (-1, 1), 4),
             ("BOTTOMPADDING", (0, 1), (-1, 1), 4),
-            ("LEFTPADDING", (0, 0), (-1, -1), 2),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 2),
+            ("LEFTPADDING", (0, 0), (-1, -1), 1.5),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 1.5),
             ("GRID", (0, 0), (-1, 0), 2, colors.white),
         ]
 
-        s_letra = ParagraphStyle("wk_l", fontName="Helvetica-Bold", fontSize=13, alignment=TA_CENTER, textColor=colors.white)
+        s_letra = ParagraphStyle("wk_l", fontName="Helvetica-Bold", fontSize=12, alignment=TA_CENTER, textColor=colors.white)
         for idx, d in enumerate(dias):
             ratio = float(d.porcentaje) / max_pct
             if d.es_pico and float(d.porcentaje) > 0:
                 bg = C_ACCENT
                 pct_color = "#C00A25"
             else:
-                # Escala de gris corporativo proporcional a la intensidad de venta
                 shade = int(205 - ratio * 125)
                 shade = max(55, min(215, shade))
                 bg = colors.Color(shade / 255.0, shade / 255.0, shade / 255.0)
@@ -716,15 +718,21 @@ class FacturacionService:
             row_tiles.append(Paragraph(d.letra, s_letra))
             row_pcts.append(
                 Paragraph(
-                    f"<b><font color='{pct_color}' size='9'>{float(d.porcentaje):.1f}%</font></b><br/>"
-                    f"<font color='#475569' size='6.8'>{_fmt_usd(d.total_con_iva_usd)}</font>",
-                    ParagraphStyle(f"wk_p_{idx}", fontName="Helvetica", alignment=TA_CENTER, leading=10),
+                    f"<b><font color='{pct_color}' size='8.5'>{float(d.porcentaje):.1f}%</font></b><br/>"
+                    f"<font color='#475569' size='6.2'>{_fmt_usd(d.total_con_iva_usd)}</font>",
+                    ParagraphStyle(f"wk_p_{idx}", fontName="Helvetica", alignment=TA_CENTER, leading=9.5),
                 )
             )
 
         tbl = Table([row_tiles, row_pcts], colWidths=[col_w] * 7)
         tbl.setStyle(TableStyle(tile_styles))
-        pdf.elements.append(tbl)
+        return tbl
+
+    @classmethod
+    def _add_week_tiles_to_pdf(cls, pdf: CinesPdfBuilder, dias: list[FacturacionDiaSemanaItem]) -> None:
+        if not dias:
+            return
+        pdf.elements.append(cls._build_week_tiles_table(dias, pdf.content_width))
         pdf.elements.append(Spacer(1, 6))
 
     def exportar_pdf(
@@ -751,12 +759,13 @@ class FacturacionService:
             "carameleria": ("Reporte de Facturación — Caramelería", "Ingresos POS en USD y Bs. (Con IVA 16% y Base Sin IVA), horarios, sedes y top productos"),
             "peliculas": ("Reporte de Facturación — Taquilla por Película", "Ranking de recaudación, asistencia, ocupación y desglose fiscal USD/Bs. por película"),
             "consolidado": ("Reporte Ejecutivo Consolidado de Facturación", "Taquilla, Caramelería y Ranking de Películas (Con IVA 16% y Sin IVA · Tasa BCV)"),
+            "resumen_ejecutivo": ("Resumen Ejecutivo de Facturación", "Síntesis visual de alta gerencia: Ingresos Totales, Curva Horaria, L–D, Top Películas y Sedes Líderes"),
         }
         titulo, subtitulo = titulos[vista]
 
-        taq = self.obtener_taquilla(fecha_desde=f_desde, fecha_hasta=f_hasta, cine_id=cine_id) if vista in ("taquilla", "consolidado") else None
-        car = self.obtener_carameleria(fecha_desde=f_desde, fecha_hasta=f_hasta, cine_id=cine_id) if vista in ("carameleria", "consolidado") else None
-        pel = self.obtener_peliculas(fecha_desde=f_desde, fecha_hasta=f_hasta, cine_id=cine_id) if vista in ("peliculas", "consolidado") else None
+        taq = self.obtener_taquilla(fecha_desde=f_desde, fecha_hasta=f_hasta, cine_id=cine_id) if vista in ("taquilla", "consolidado", "resumen_ejecutivo") else None
+        car = self.obtener_carameleria(fecha_desde=f_desde, fecha_hasta=f_hasta, cine_id=cine_id) if vista in ("carameleria", "consolidado", "resumen_ejecutivo") else None
+        pel = self.obtener_peliculas(fecha_desde=f_desde, fecha_hasta=f_hasta, cine_id=cine_id) if vista in ("peliculas", "consolidado", "resumen_ejecutivo") else None
 
         tasa_ref = (taq or car or pel).tasa_bcv  # type: ignore[union-attr]
         pdf = CinesPdfBuilder(
@@ -767,6 +776,172 @@ class FacturacionService:
             is_landscape=True,
             extra_meta=f"Tasa BCV: Bs. {float(tasa_ref):,.4f}/USD",
         )
+
+        # --- MODO RESUMEN EJECUTIVO VISUAL (2 PÁGINAS DE LECTURA RÁPIDA) ---
+        if vista == "resumen_ejecutivo" and taq is not None and car is not None and pel is not None:
+            t_ins = taq.insights
+            c_ins = car.insights
+            tot_con_iva_usd = _d2(t_ins.total_con_iva_usd + c_ins.total_con_iva_usd)
+            tot_sin_iva_usd = _d2(t_ins.base_sin_iva_usd + c_ins.base_sin_iva_usd)
+            tot_iva_usd = _d2(t_ins.iva_usd + c_ins.iva_usd)
+            tot_con_iva_bs = _d2(t_ins.total_con_iva_bs + c_ins.total_con_iva_bs)
+            tot_sin_iva_bs = _d2(t_ins.base_sin_iva_bs + c_ins.base_sin_iva_bs)
+            sph = _d2(c_ins.total_con_iva_usd / Decimal(t_ins.volumen_total)) if t_ins.volumen_total > 0 else Decimal("0.00")
+
+            # Página 1: KPIs Globales + Insights Clave + Panel Visual (L-D + Mix | Gráfico Horario)
+            pdf.add_kpis(
+                [
+                    ("Ingreso Total (Con IVA USD)", _fmt_usd(tot_con_iva_usd), f"Sin IVA: {_fmt_usd(tot_sin_iva_usd)} · IVA: {_fmt_usd(tot_iva_usd)}", "primary"),
+                    ("Ingreso Total (Bs. BCV)", _fmt_bs(tot_con_iva_bs), f"Base Sin IVA: {_fmt_bs(tot_sin_iva_bs)}", "secondary"),
+                    ("Gasto Caramelería (SPH)", f"{_fmt_usd(sph)} / bol.", f"Taq. {_fmt_usd(t_ins.total_con_iva_usd)} · {t_ins.volumen_total:,} bol.", "success"),
+                    ("Película Líder y Día Pico", pel.pelicula_lider or "Sin dato", f"{float(pel.pelicula_lider_pct):.1f}% cartelera · Pico: {t_ins.dia_pico_nombre or '—'} ({float(t_ins.dia_pico_pct):.0f}%)", "warning"),
+                ]
+            )
+
+            # Insights ejecutivos rápidos
+            top_sede = taq.por_tienda[0] if taq.por_tienda else None
+            estelar_usd = sum(float(h.total_con_iva_usd) for h in taq.por_horario if 17 <= h.hora <= 20)
+            estelar_pct = (estelar_usd / float(t_ins.total_con_iva_usd) * 100.0) if float(t_ins.total_con_iva_usd) > 0 else 0.0
+            insight_txt = (
+                f"El circuito facturó {_fmt_usd(tot_con_iva_usd)} Con IVA ({_fmt_usd(tot_sin_iva_usd)} Sin IVA) en {t_ins.tiendas_con_venta}/{t_ins.tiendas_totales} sedes. "
+                f"La franja Estelar (17h–21h) concentra el {estelar_pct:.1f}% de taquilla con pico en {t_ins.hora_pico_label or '—'} y día más fuerte {t_ins.dia_pico_nombre or '—'} ({float(t_ins.dia_pico_pct):.1f}%)."
+                + (f" Sede líder: {top_sede.sede_nombre} ({_fmt_usd(top_sede.total_con_iva_usd)}, {float(top_sede.porcentaje_participacion):.1f}%)." if top_sede else "")
+            )
+            pdf.add_callout("Lectura Ejecutiva Rápida", insight_txt, tone="primary")
+
+            # 2 columnas visuales: Izquierda (L-D + Mix), Derecha (Gráfico Horario 11h-22h)
+            gap = 5 * mm
+            left_w = pdf.content_width * 0.43 - gap / 2
+            right_w = pdf.content_width * 0.57 - gap / 2
+
+            left_col = [
+                Paragraph("<b>Taquilla — Distribución Semanal (L–D)</b>", pdf.s_h2),
+                self._build_week_tiles_table(taq.por_dia_semana, left_w),
+                Spacer(1, 10),
+                build_mix_bar_drawing(
+                    t_ins.total_con_iva_usd,
+                    c_ins.total_con_iva_usd,
+                    width=left_w,
+                    height=74.0,
+                    base_sin_iva_usd=tot_sin_iva_usd,
+                    iva_usd=tot_iva_usd,
+                ),
+            ]
+            right_col = [
+                Paragraph("<b>Horario de Facturación — Taquilla (Hora Venezuela VET)</b>", pdf.s_h2),
+                build_hourly_bar_drawing(taq.por_horario, width=right_w, height=166.0),
+            ]
+            visual_grid = Table([[left_col, "", right_col]], colWidths=[left_w, gap, right_w])
+            visual_grid.setStyle(
+                TableStyle(
+                    [
+                        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                        ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                        ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                        ("TOPPADDING", (0, 0), (-1, -1), 0),
+                        ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+                    ]
+                )
+            )
+            pdf.elements.append(visual_grid)
+
+            # Página 2: Ranking Visual Top 6 Películas + Top 8 Tiendas Consolidado + Top 6 Combos Caramelería
+            pdf.elements.append(PageBreak())
+            pdf.add_section_title("Top 6 Películas en Cartelera — Participación de Taquilla")
+            pdf.elements.append(build_top_films_drawing(pel.peliculas, width=pdf.content_width, height=144.0))
+            pdf.elements.append(Spacer(1, 8))
+
+            # Consolidado de ingreso total (Taquilla + Caramelería) por tienda -> Top 8
+            car_by_cine = {t.cine_id: t for t in car.por_tienda}
+            tiendas_comb = []
+            for t in taq.por_tienda:
+                c_item = car_by_cine.get(t.cine_id)
+                c_usd = c_item.total_con_iva_usd if c_item else Decimal("0.00")
+                tot_s = _d2(t.total_con_iva_usd + c_usd)
+                pct_s = _d2((tot_s / tot_con_iva_usd) * Decimal("100")) if tot_con_iva_usd > 0 else Decimal("0.00")
+                tiendas_comb.append((t.sede_nombre, t.ciudad, t.total_con_iva_usd, c_usd, tot_s, pct_s))
+            tiendas_comb.sort(key=lambda x: -x[4])
+
+            col_l_w = pdf.content_width * 0.56 - gap / 2
+            col_r_w = pdf.content_width * 0.44 - gap / 2
+
+            # Mini-tabla izquierda: Top 8 Tiendas
+            def _mini_table(headers: list[str], rows_m: list[list[str]], ratios: list[float], aligns_m: list[str], total_w: float) -> Table:
+                tot_r = sum(ratios)
+                cws = [total_w * (r / tot_r) for r in ratios]
+                tdata = [[Paragraph(h, pdf.s_th_right if aligns_m[i] == "right" else pdf.s_th) for i, h in enumerate(headers)]]
+                for row in rows_m:
+                    tdata.append([Paragraph(str(val), pdf.s_cell_right if aligns_m[i] == "right" else pdf.s_cell) for i, val in enumerate(row)])
+                mt = Table(tdata, colWidths=cws, repeatRows=1)
+                mt.setStyle(
+                    TableStyle(
+                        [
+                            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#4A1520")),
+                            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F8FAFC")]),
+                            ("GRID", (0, 0), (-1, -1), 0.35, C_BORDER),
+                            ("LEFTPADDING", (0, 0), (-1, -1), 5),
+                            ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+                            ("TOPPADDING", (0, 0), (-1, -1), 4),
+                            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+                            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                        ]
+                    )
+                )
+                return mt
+
+            tbl_top_sedes = _mini_table(
+                ["Top 8 Tiendas", "Taquilla ($)", "Caramelería ($)", "Total ($)", "%"],
+                [
+                    [f"{nom} ({ciu})", _fmt_usd(tu), _fmt_usd(cu), _fmt_usd(totu), f"{float(ps):.1f}%"]
+                    for nom, ciu, tu, cu, totu, ps in tiendas_comb[:8]
+                ],
+                [2.1, 1.0, 1.0, 1.1, 0.55],
+                ["left", "right", "right", "right", "right"],
+                col_l_w,
+            )
+
+            tbl_top_prods = _mini_table(
+                ["Top 8 Productos Caramelería", "Unid.", "Total ($)", "%"],
+                [
+                    [
+                        (p.nombre[:30].rstrip() + "…") if len(p.nombre) > 31 else p.nombre,
+                        f"{p.unidades:,}",
+                        _fmt_usd(p.total_con_iva_usd),
+                        f"{float(p.porcentaje_participacion):.1f}%",
+                    ]
+                    for p in car.top_productos[:8]
+                ] or [["Sin ventas POS registradas", "0", "$0.00", "0.0%"]],
+                [2.2, 0.7, 1.0, 0.6],
+                ["left", "right", "right", "right"],
+                col_r_w,
+            )
+
+            bottom_grid = Table(
+                [
+                    [
+                        [Paragraph("<b>Top 8 Tiendas (Ingreso Total Con IVA)</b>", pdf.s_h2), tbl_top_sedes],
+                        "",
+                        [Paragraph("<b>Top Productos / Combos Caramelería</b>", pdf.s_h2), tbl_top_prods],
+                    ]
+                ],
+                colWidths=[col_l_w, gap, col_r_w],
+            )
+            bottom_grid.setStyle(
+                TableStyle(
+                    [
+                        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                        ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                        ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                        ("TOPPADDING", (0, 0), (-1, -1), 0),
+                        ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+                    ]
+                )
+            )
+            pdf.elements.append(bottom_grid)
+
+            content = pdf.to_bytes()
+            filename = f"Resumen_Ejecutivo_Facturacion_{f_desde.strftime('%Y%m%d')}_{f_hasta.strftime('%Y%m%d')}.pdf"
+            return content, "application/pdf", filename
 
         def _render_bloque_operativo(
             nombre_bloque: str,
@@ -794,27 +969,17 @@ class FacturacionService:
             pdf.add_section_title(f"{nombre_bloque} — Distribución de Venta por Día de la Semana (L–D)")
             self._add_week_tiles_to_pdf(pdf, data.por_dia_semana)
 
-            # Horarios con actividad
+            # Gráfico vectorial de Horario de Facturación (mismo diseño que el sistema web)
             horarios_act = [h for h in data.por_horario if h.total_con_iva_usd > 0 or h.operaciones > 0]
             if horarios_act:
+                idx_hor = len(pdf.elements)
                 pdf.add_section_title(f"{nombre_bloque} — Facturación por Horario (Hora Venezuela VET)")
-                pdf.add_table(
-                    ["Franja Horaria", "Operaciones", etiqueta_vol, "Base Sin IVA (USD)", "Total Con IVA (USD)", "Total Con IVA (Bs.)", "% Venta"],
-                    [
-                        [
-                            f"{h.etiqueta}{' ★' if h.es_pico else ''}",
-                            f"{h.operaciones:,}",
-                            f"{h.volumen:,}",
-                            _fmt_usd(h.base_sin_iva_usd),
-                            _fmt_usd(h.total_con_iva_usd),
-                            _fmt_bs(h.total_con_iva_bs),
-                            f"{float(h.porcentaje):.1f}%",
-                        ]
-                        for h in horarios_act
-                    ],
-                    width_ratios=[1.6, 0.9, 1.0, 1.2, 1.2, 1.6, 0.8],
-                    aligns=["left", "right", "right", "right", "right", "right", "right"],
+                pdf.elements.append(
+                    build_hourly_bar_drawing(data.por_horario, width=pdf.content_width, height=162.0)
                 )
+                pdf.elements.append(Spacer(1, 6))
+                bloque_hor = pdf.elements[idx_hor:]
+                pdf.elements[idx_hor:] = [KeepTogether(bloque_hor)]
 
             pdf.add_section_title(f"{nombre_bloque} — Facturación por Tienda ({ins.tiendas_con_venta}/{ins.tiendas_totales} sedes activas)")
             pdf.add_table(

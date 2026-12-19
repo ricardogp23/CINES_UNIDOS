@@ -1,4 +1,9 @@
-export type VistaFacturacionPdf = "taquilla" | "carameleria" | "peliculas" | "consolidado";
+export type VistaFacturacionPdf =
+  | "taquilla"
+  | "carameleria"
+  | "peliculas"
+  | "consolidado"
+  | "resumen_ejecutivo";
 
 export interface FacturacionDiaSemanaItem {
   dia_idx: number;

@@ -84,8 +84,8 @@ def test_facturacion_taquilla_carameleria_peliculas_y_pdf(
     assert p_data["total_peliculas"] >= 1
     assert p_data["pelicula_lider"] is not None
 
-    # 5. Descarga de PDFs (taquilla, carameleria, peliculas y consolidado)
-    for vista in ("taquilla", "carameleria", "peliculas", "consolidado"):
+    # 5. Descarga de PDFs (taquilla, carameleria, peliculas, consolidado y resumen_ejecutivo)
+    for vista in ("taquilla", "carameleria", "peliculas", "consolidado", "resumen_ejecutivo"):
         pdf_resp = client.get(
             f"/v1/facturacion/pdf?vista={vista}&fecha_desde={f_desde}&fecha_hasta={f_hasta}"
         )
@@ -93,6 +93,8 @@ def test_facturacion_taquilla_carameleria_peliculas_y_pdf(
         assert pdf_resp.headers["content-type"].startswith("application/pdf")
         assert pdf_resp.content.startswith(b"%PDF-")
         assert len(pdf_resp.content) > 2000
+        if vista == "resumen_ejecutivo":
+            assert "Resumen_Ejecutivo_Facturacion_" in pdf_resp.headers.get("content-disposition", "")
 
     # 6. Verificar correo ejecutivo 6:00 AM: resumen HTML de Facturación (Taquilla + Caramelería) + 2do PDF adjunto
     from app.models.enums import TipoAlmacen

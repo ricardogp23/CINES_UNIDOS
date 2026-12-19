@@ -433,58 +433,84 @@ export default function FacturacionPage() {
           </p>
         </div>
 
-        {/* Única acción primaria con menú desplegable limpio para PDF */}
-        <div ref={pdfMenuRef} className="relative flex shrink-0 items-center">
+        {/* Acciones de exportación: Secundaria (Resumen Ejecutivo) + Primaria (PDF Completo con menú) */}
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           <button
             type="button"
             disabled={exportandoPdf}
-            onClick={() => handleDescargarPdf(subMenu)}
-            className="press-tactile inline-flex h-10 items-center gap-2 rounded-l-[8px] bg-primary px-4 text-[13px] font-semibold text-inverse transition-colors duration-150 hover:bg-secondary disabled:opacity-60"
+            onClick={() => handleDescargarPdf("resumen_ejecutivo")}
+            className="press-tactile inline-flex h-10 items-center gap-2 rounded-[8px] border border-subtle bg-surface px-3.5 text-[13px] font-semibold text-heading transition-colors duration-150 hover:border-primary-ink hover:bg-page disabled:opacity-60"
           >
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <polyline points="7 10 12 15 17 10" />
-              <line x1="12" y1="15" x2="12" y2="3" />
+              <path d="M3 3v18h18" />
+              <path d="M7 16v-4" />
+              <path d="M12 16V8" />
+              <path d="M17 16v-6" />
             </svg>
-            {exportandoPdf ? "Generando PDF…" : `Descargar PDF (${subMenuLabel})`}
-          </button>
-          <button
-            type="button"
-            disabled={exportandoPdf}
-            aria-label="Más opciones de exportación PDF"
-            aria-expanded={pdfMenuOpen}
-            onClick={() => setPdfMenuOpen((prev) => !prev)}
-            className="press-tactile inline-flex h-10 items-center rounded-r-[8px] border-l border-white/20 bg-primary px-2.5 text-inverse transition-colors duration-150 hover:bg-secondary disabled:opacity-60"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <polyline points="6 9 12 15 18 9" />
-            </svg>
+            Resumen Ejecutivo
           </button>
 
-          {pdfMenuOpen && (
-            <div
-              role="menu"
-              className="absolute right-0 top-11 z-30 w-60 rounded-[10px] border border-subtle bg-surface p-1.5 shadow-lg"
+          <div ref={pdfMenuRef} className="relative flex shrink-0 items-center">
+            <button
+              type="button"
+              disabled={exportandoPdf}
+              onClick={() => handleDescargarPdf(subMenu)}
+              className="press-tactile inline-flex h-10 items-center gap-2 rounded-l-[8px] bg-primary px-4 text-[13px] font-semibold text-inverse transition-colors duration-150 hover:bg-secondary disabled:opacity-60"
             >
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => handleDescargarPdf(subMenu)}
-                className="flex w-full items-center justify-between rounded-[6px] px-3 py-2 text-left text-[13px] font-medium text-heading transition-colors hover:bg-page"
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              {exportandoPdf ? "Generando PDF…" : `Descargar PDF (${subMenuLabel})`}
+            </button>
+            <button
+              type="button"
+              disabled={exportandoPdf}
+              aria-label="Más opciones de exportación PDF"
+              aria-expanded={pdfMenuOpen}
+              onClick={() => setPdfMenuOpen((prev) => !prev)}
+              className="press-tactile inline-flex h-10 items-center rounded-r-[8px] border-l border-white/20 bg-primary px-2.5 text-inverse transition-colors duration-150 hover:bg-secondary disabled:opacity-60"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </button>
+
+            {pdfMenuOpen && (
+              <div
+                role="menu"
+                className="absolute right-0 top-11 z-30 w-64 rounded-[10px] border border-subtle bg-surface p-1.5 shadow-lg"
               >
-                <span>PDF vista actual ({subMenuLabel})</span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => handleDescargarPdf("consolidado")}
-                className="flex w-full items-center justify-between rounded-[6px] px-3 py-2 text-left text-[13px] font-medium text-heading transition-colors hover:bg-page"
-              >
-                <span>PDF consolidado completo</span>
-                <span className="text-[11px] text-muted">3 vistas</span>
-              </button>
-            </div>
-          )}
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => handleDescargarPdf("resumen_ejecutivo")}
+                  className="flex w-full items-center justify-between rounded-[6px] px-3 py-2 text-left text-[13px] font-medium text-heading transition-colors hover:bg-page"
+                >
+                  <span>Resumen Ejecutivo (gráficos)</span>
+                  <span className="text-[11px] text-primary-ink font-semibold">2 págs</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => handleDescargarPdf(subMenu)}
+                  className="flex w-full items-center justify-between rounded-[6px] px-3 py-2 text-left text-[13px] font-medium text-heading transition-colors hover:bg-page"
+                >
+                  <span>Reporte detallado ({subMenuLabel})</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => handleDescargarPdf("consolidado")}
+                  className="flex w-full items-center justify-between rounded-[6px] px-3 py-2 text-left text-[13px] font-medium text-heading transition-colors hover:bg-page"
+                >
+                  <span>Reporte completo (3 vistas)</span>
+                  <span className="text-[11px] text-muted">20 sedes</span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </header>
 

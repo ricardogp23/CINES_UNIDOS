@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-VistaFacturacionPdf = Literal["taquilla", "carameleria", "peliculas", "consolidado"]
+VistaFacturacionPdf = Literal["taquilla", "carameleria", "peliculas", "consolidado", "resumen_ejecutivo"]
 
 
 class FacturacionDiaSemanaItem(BaseModel):
