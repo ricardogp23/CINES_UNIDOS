@@ -17,6 +17,7 @@ from app.api.v1.router import api_v1_router
 from app.api.v1.sedes import router as sedes_router
 from app.api.v1.turnos import router as turnos_router
 from app.api.v1.usuarios import router as usuarios_router
+from app.api.v1.vista import router as vista_router
 from app.core.config import settings
 
 app = FastAPI(
@@ -46,6 +47,7 @@ app.include_router(integracion_pos_router, prefix=settings.api_v1_prefix)
 app.include_router(inventario_erp_router, prefix=settings.api_v1_prefix)
 app.include_router(reportes_router, prefix=settings.api_v1_prefix)
 app.include_router(cron_router, prefix=settings.api_v1_prefix)
+app.include_router(vista_router, prefix=settings.api_v1_prefix)
 
 
 @app.get("/health", tags=["Health"])

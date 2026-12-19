@@ -36,6 +36,11 @@ class RegistroVentaPOSRepository(BaseRepository[RegistroVentaPOS]):
         monto: Decimal,
         producto_sku: str,
         cine_id: int,
+        cantidad: int = 1,
+        moneda: str = "USD",
+        tasa_bcv_aplicada: Decimal | None = None,
+        tipo_transaccion: str = "venta",
+        vista_order_id: str | None = None,
         commit: bool = False,
     ) -> RegistroVentaPOS:
         registro = RegistroVentaPOS(
@@ -44,6 +49,11 @@ class RegistroVentaPOSRepository(BaseRepository[RegistroVentaPOS]):
             monto=monto,
             producto_sku=producto_sku,
             cine_id=cine_id,
+            cantidad=cantidad,
+            moneda=moneda,
+            tasa_bcv_aplicada=tasa_bcv_aplicada,
+            tipo_transaccion=tipo_transaccion,
+            vista_order_id=vista_order_id,
         )
         self._db.add(registro)
         if commit:

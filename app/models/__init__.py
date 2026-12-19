@@ -22,7 +22,12 @@ from app.models.inventario import (
 from app.models.mantenimiento import Activo, OrdenDeTrabajo
 from app.models.operaciones import Cine, Incidencia, Sala
 from app.models.personal import Empleado, Turno, UsuarioPermiso
-from app.models.pos import RegistroVentaPOS
+from app.models.pos import (
+    FuncionVista,
+    ProductoRecetaBOM,
+    RegistroVentaPOS,
+    TaquillaResumenDiario,
+)
 
 __all__ = [
     "Activo",

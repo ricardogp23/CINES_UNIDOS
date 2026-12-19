@@ -102,6 +102,8 @@ class Producto(Base):
     precio_bs: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)
     stock_actual: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     stock_minimo: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    vista_item_code: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    es_combo: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
 
     cine: Mapped[Cine | None] = relationship("Cine", back_populates="productos")
     movimientos: Mapped[list[MovimientoInventario]] = relationship(

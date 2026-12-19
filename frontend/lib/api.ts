@@ -23,6 +23,7 @@ import type {
   FiltrosProductosParams,
   FiltrosTurnosParams,
   FiltrosUsuariosParams,
+  FuncionVista,
   GenerarPreventivasResponse,
   Incidencia,
   IncidenciaBitacoraEvento,
@@ -40,12 +41,15 @@ import type {
   OrdenTrabajo,
   OrdenTrabajoUpdatePayload,
   Paginated,
+  PendientesPOSResponse,
   PermisoOverride,
   PrioridadIncidencia,
+  ProcesarPOSErpResultado,
   Producto,
   ProductoConsolidadoResponse,
   ProductoCreatePayload,
   ProductoUpdatePayload,
+  RecetaBOM,
   RegistroVentaPOSItem,
   ResetPasswordResponse,
   ResumenInventarioERP,
@@ -56,6 +60,7 @@ import type {
   SedeCreatePayload,
   SedeUpdatePayload,
   StockAlmacenItem,
+  TaquillaKpiCircuito,
   TasaBcv,
   TipoAlmacen,
   TipoOperacionInventario,
@@ -69,6 +74,8 @@ import type {
   UsuarioDetalle,
   UsuarioPermisosResponse,
   UsuarioUpdatePayload,
+  VistaEstadoConexion,
+  VistaPushBatchResponse,
 } from "@/types";
 
 /**
@@ -824,5 +831,100 @@ export const api = {
     if (params.fechaHasta) qs.set("fecha_hasta", params.fechaHasta);
     if (params.q && params.q.trim()) qs.set("q", params.q.trim());
     return request<Paginated<KardexMovimiento>>(`/inventario/kardex?${qs.toString()}`);
+  },
+
+  // --- Integración VISTA Cinema (POS -> ERP, BOM, Cartelera, Taquilla SPH) ---
+
+  estadoConexionVista(): Promise<VistaEstadoConexion> {
+    return request<VistaEstadoConexion>("/integracion/pos/estado-conexion");
+  },
+
+  listarPendientesPos(params: {
+    cineId?: number | null;
+    estadoErp?: string | null;
+    limit?: number;
+  } = {}): Promise<PendientesPOSResponse> {
+    const qs = new URLSearchParams({ limit: String(params.limit ?? 100) });
+    if (params.cineId) qs.set("cine_id", String(params.cineId));
+    if (params.estadoErp) qs.set("estado_erp", params.estadoErp);
+    return request<PendientesPOSResponse>(`/integracion/pos/pendientes?${qs.toString()}`);
+  },
+
+  procesarPosAErp(payload: {
+    cine_id?: number | null;
+    reprocesar_discrepancias?: boolean;
+    limite?: number;
+  } = {}): Promise<ProcesarPOSErpResultado> {
+    return request<ProcesarPOSErpResultado>("/integracion/pos/procesar-erp", {
+      method: "POST",
+      body: payload,
+    });
+  },
+
+  listarFuncionesVista(params: {
+    cineId?: number | null;
+    fecha?: string | null;
+    soloConIncidencia?: boolean;
+    limit?: number;
+  } = {}): Promise<FuncionVista[]> {
+    const qs = new URLSearchParams({ limit: String(params.limit ?? 200) });
+    if (params.cineId) qs.set("cine_id", String(params.cineId));
+    if (params.fecha) qs.set("fecha", params.fecha);
+    if (params.soloConIncidencia) qs.set("solo_con_incidencia", "true");
+    return request<FuncionVista[]>(`/vista/funciones?${qs.toString()}`);
+  },
+
+  obtenerTaquillaKpi(params: {
+    cineId?: number | null;
+    fechaDesde?: string | null;
+    fechaHasta?: string | null;
+  } = {}): Promise<TaquillaKpiCircuito> {
+    const qs = new URLSearchParams();
+    if (params.cineId) qs.set("cine_id", String(params.cineId));
+    if (params.fechaDesde) qs.set("fecha_desde", params.fechaDesde);
+    if (params.fechaHasta) qs.set("fecha_hasta", params.fechaHasta);
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return request<TaquillaKpiCircuito>(`/vista/taquilla-kpi${suffix}`);
+  },
+
+  listarRecetasBom(params: {
+    productoPadreId?: number | null;
+    cineId?: number | null;
+  } = {}): Promise<RecetaBOM[]> {
+    const qs = new URLSearchParams();
+    if (params.productoPadreId) qs.set("producto_padre_id", String(params.productoPadreId));
+    if (params.cineId) qs.set("cine_id", String(params.cineId));
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return request<RecetaBOM[]>(`/vista/recetas${suffix}`);
+  },
+
+  crearRecetaBom(payload: {
+    producto_padre_id: number;
+    producto_insumo_id: number;
+    cantidad_insumo: number;
+    almacen_origen_tipo: "carameleria" | "cuarto_frio" | "deposito";
+  }): Promise<RecetaBOM> {
+    return request<RecetaBOM>("/vista/recetas", {
+      method: "POST",
+      body: payload,
+    });
+  },
+
+  eliminarRecetaBom(recetaId: number): Promise<void> {
+    return request<void>(`/vista/recetas/${recetaId}`, {
+      method: "DELETE",
+    });
+  },
+
+  autoHomologarVista(): Promise<{
+    sedes_homologadas: number;
+    salas_homologadas: number;
+    productos_homologados: number;
+  }> {
+    return request("/vista/homologacion/auto", { method: "POST" });
+  },
+
+  ejecutarDemoVista(): Promise<VistaPushBatchResponse> {
+    return request<VistaPushBatchResponse>("/vista/demo-payload", { method: "POST" });
   },
 };

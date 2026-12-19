@@ -66,6 +66,8 @@ class ProductoService:
             precio_bs=payload.precio_bs,
             stock_actual=payload.stock_actual,
             stock_minimo=payload.stock_minimo,
+            vista_item_code=payload.vista_item_code.strip() if payload.vista_item_code else None,
+            es_combo=payload.es_combo,
         )
         return ProductoRead.model_validate(producto)
 
@@ -327,5 +329,7 @@ class ProductoService:
             precio_bs=payload.precio_bs,
             stock_actual=payload.stock_actual,
             stock_minimo=payload.stock_minimo,
+            vista_item_code=payload.vista_item_code,
+            es_combo=payload.es_combo,
         )
         return ProductoRead.model_validate(actualizado)

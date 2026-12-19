@@ -21,6 +21,8 @@ export interface Producto {
   precio_bs?: string | number | null;
   stock_actual: number;
   stock_minimo: number;
+  vista_item_code?: string | null;
+  es_combo?: boolean;
 }
 
 /** ProductoSedeStockRead */
@@ -87,6 +89,8 @@ export interface ProductoCreatePayload {
   precio_bs?: number | null;
   stock_actual: number;
   stock_minimo: number;
+  vista_item_code?: string | null;
+  es_combo?: boolean;
 }
 
 /** ProductoUpdate del backend. */
@@ -100,6 +104,8 @@ export interface ProductoUpdatePayload {
   precio_bs?: number | null;
   stock_actual?: number;
   stock_minimo?: number;
+  vista_item_code?: string | null;
+  es_combo?: boolean;
 }
 
 export interface FiltrosProductosParams {

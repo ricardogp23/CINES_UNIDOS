@@ -54,6 +54,11 @@ class IngestaPOSService:
                         monto=item.monto,
                         producto_sku=item.producto_sku.strip(),
                         cine_id=item.cine_id,
+                        cantidad=item.cantidad,
+                        moneda=item.moneda.strip().upper(),
+                        tasa_bcv_aplicada=item.tasa_bcv_aplicada,
+                        tipo_transaccion=item.tipo_transaccion,
+                        vista_order_id=item.vista_order_id.strip() if item.vista_order_id else None,
                         commit=False,
                     )
                     insertados += 1

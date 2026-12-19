@@ -65,6 +65,7 @@ class Sala(Base):
     nombre: Mapped[str] = mapped_column(String(80), nullable=False)
     capacidad: Mapped[int] = mapped_column(Integer, nullable=False)
     activa: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="true")
+    vista_screen_number: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
 
     cine: Mapped[Cine] = relationship("Cine", back_populates="salas")
     turnos: Mapped[list[Turno]] = relationship("Turno", back_populates="sala")

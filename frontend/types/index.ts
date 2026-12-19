@@ -28,6 +28,7 @@ export interface Sala {
   nombre: string;
   capacidad: number;
   activa: boolean;
+  vista_screen_number?: string | null;
   sede_nombre?: string | null;
   sede_ciudad?: string | null;
 }
@@ -38,6 +39,7 @@ export interface SalaCreatePayload {
   nombre?: string;
   capacidad: number;
   activa?: boolean;
+  vista_screen_number?: string | null;
 }
 
 /** EquipoAfectadoItem */
@@ -271,3 +273,14 @@ export type {
   RegistroVentaPOSItem,
   TipoMovimiento,
 } from "./movimiento";
+export type {
+  FuncionVista,
+  PendientesPOSResponse,
+  ProcesarPOSErpResultado,
+  RecetaBOM,
+  RegistroVentaPOSVista,
+  TaquillaKpiCircuito,
+  TaquillaResumen,
+  VistaEstadoConexion,
+  VistaPushBatchResponse,
+} from "./vista";

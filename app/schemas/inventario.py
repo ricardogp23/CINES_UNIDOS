@@ -20,6 +20,8 @@ class ProductoBase(BaseModel):
     precio_bs: Decimal | None = Field(default=None, ge=Decimal("0.00"), max_digits=14, decimal_places=2)
     stock_actual: int = Field(default=0, ge=0)
     stock_minimo: int = Field(default=0, ge=0)
+    vista_item_code: str | None = Field(default=None, max_length=64)
+    es_combo: bool = False
 
 
 class ProductoCreate(ProductoBase):
@@ -36,6 +38,8 @@ class ProductoUpdate(BaseModel):
     precio_bs: Decimal | None = Field(default=None, ge=Decimal("0.00"), max_digits=14, decimal_places=2)
     stock_actual: int | None = Field(default=None, ge=0)
     stock_minimo: int | None = Field(default=None, ge=0)
+    vista_item_code: str | None = Field(default=None, max_length=64)
+    es_combo: bool | None = None
 
 
 class ProductoRead(ProductoBase, ORMBaseSchema):

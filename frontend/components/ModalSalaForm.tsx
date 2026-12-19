@@ -49,6 +49,7 @@ export function ModalSalaForm({
   const [cineId, setCineId] = useState<string>("");
   const [numero, setNumero] = useState<string>("");
   const [capacidad, setCapacidad] = useState<string>("140");
+  const [vistaScreenNumber, setVistaScreenNumber] = useState<string>("");
   const [activa, setActiva] = useState<boolean>(true);
   const [guardando, setGuardando] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,12 +62,14 @@ export function ModalSalaForm({
       setCineId(String(salaEditar.cine_id));
       setNumero(extraerNumeroDeSala(salaEditar.nombre, sedeActual?.nombre ?? salaEditar.sede_nombre ?? ""));
       setCapacidad(String(salaEditar.capacidad));
+      setVistaScreenNumber(salaEditar.vista_screen_number ?? "");
       setActiva(salaEditar.activa);
     } else {
       const inicial = defaultCineId ?? sedes[0]?.id ?? "";
       setCineId(inicial ? String(inicial) : "");
       setNumero("");
       setCapacidad("140");
+      setVistaScreenNumber("");
       setActiva(true);
     }
   }, [open, salaEditar, sedes, defaultCineId]);
@@ -107,12 +110,14 @@ export function ModalSalaForm({
               numero: numero.trim(),
               capacidad: parsedCap,
               activa,
+              vista_screen_number: vistaScreenNumber.trim() || null,
             })
           : await api.crearSala({
               cine_id: parsedCineId,
               numero: numero.trim(),
               capacidad: parsedCap,
               activa,
+              vista_screen_number: vistaScreenNumber.trim() || null,
             });
       onSaved(saved, isEdit);
       onClose();
@@ -192,6 +197,22 @@ export function ModalSalaForm({
             onChange={(e) => setCapacidad(e.target.value)}
             placeholder="Ej. 160"
             className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body tabular-nums text-heading focus:border-primary focus:outline-none"
+          />
+        </div>
+
+        {/* Paso 4: Código Screen VISTA */}
+        <div>
+          <label htmlFor="sala-vista-screen" className="block text-small font-semibold text-heading">
+            4. Número de pantalla VISTA (opcional)
+          </label>
+          <input
+            id="sala-vista-screen"
+            type="text"
+            maxLength={32}
+            value={vistaScreenNumber}
+            onChange={(e) => setVistaScreenNumber(e.target.value)}
+            placeholder="Ej. 1, 2, 04 (Screen_bytNum en VISTA)"
+            className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body text-heading focus:border-primary focus:outline-none"
           />
         </div>
 

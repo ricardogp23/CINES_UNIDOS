@@ -81,6 +81,14 @@ class VistaCsvAdapter(VistaSource):
                     raise VistaFetchError(f"Fila {line_num}: producto_sku vacío.")
 
                 if since_utc <= fecha <= until_utc:
+                    qty = max(1, int((row.get("cantidad") or "1").strip() or "1"))
+                    moneda = ((row.get("moneda") or "USD").strip() or "USD").upper()[:8]
+                    tipo_tx = (
+                        "anulacion"
+                        if (row.get("tipo_transaccion") or "").strip().lower() == "anulacion"
+                        else "venta"
+                    )
+                    order_id = (row.get("vista_order_id") or "").strip() or None
                     ventas.append(
                         VentaCruda(
                             external_id=ext_id,
@@ -88,6 +96,10 @@ class VistaCsvAdapter(VistaSource):
                             monto=monto,
                             producto_sku=sku,
                             cine_id=cine_id,
+                            cantidad=qty,
+                            moneda=moneda,
+                            tipo_transaccion=tipo_tx,
+                            vista_order_id=order_id,
                         )
                     )
 

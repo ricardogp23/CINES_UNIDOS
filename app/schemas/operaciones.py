@@ -48,6 +48,7 @@ class SalaBase(BaseModel):
     nombre: str = Field(..., min_length=1, max_length=120)
     capacidad: int = Field(..., gt=0)
     activa: bool = True
+    vista_screen_number: str | None = Field(default=None, max_length=32)
 
 
 class SalaCreate(BaseModel):
@@ -56,6 +57,7 @@ class SalaCreate(BaseModel):
     nombre: str | None = Field(default=None, min_length=1, max_length=120)
     capacidad: int = Field(..., gt=0, le=2000)
     activa: bool = True
+    vista_screen_number: str | None = Field(default=None, max_length=32)
 
 
 class SalaUpdate(BaseModel):
@@ -64,6 +66,7 @@ class SalaUpdate(BaseModel):
     nombre: str | None = Field(default=None, min_length=1, max_length=120)
     capacidad: int | None = Field(default=None, gt=0, le=2000)
     activa: bool | None = None
+    vista_screen_number: str | None = Field(default=None, max_length=32)
 
 
 class SalaRead(SalaBase, ORMBaseSchema):

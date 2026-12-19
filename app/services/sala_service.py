@@ -52,6 +52,7 @@ class SalaService:
             nombre=sala.nombre,
             capacidad=sala.capacidad,
             activa=sala.activa,
+            vista_screen_number=sala.vista_screen_number,
             sede_nombre=cine.nombre if cine is not None else None,
             sede_ciudad=cine.ciudad if cine is not None else None,
         )
@@ -102,6 +103,7 @@ class SalaService:
             nombre=nombre_final,
             capacidad=payload.capacidad,
             activa=payload.activa,
+            vista_screen_number=payload.vista_screen_number.strip() if payload.vista_screen_number else None,
         )
         return self._to_read(sala)
 
@@ -152,5 +154,6 @@ class SalaService:
             nombre=nombre_final,
             capacidad=payload.capacidad,
             activa=payload.activa,
+            vista_screen_number=payload.vista_screen_number,
         )
         return self._to_read(actualizada)

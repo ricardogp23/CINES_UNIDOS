@@ -1,0 +1,1454 @@
+<!-- Estándar Visual Ejecutivo v2.0 — 19/12/2026 — Documento técnico-ejecutivo de arquitectura y stack tecnológico de Cines Unidos -->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stack Tecnológico y Arquitectura — Cines Unidos Operaciones</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --color-primary: #C00A25;
+      --color-secondary: #4A1520;
+      --color-accent: #E4002B;
+      --color-success: #15803D;
+      --color-warning: #B45309;
+      --color-danger: #991B1B;
+
+      --bg-page: #FBFCFC;
+      --bg-surface: #FFFFFF;
+      --bg-alt: #F8FAFC;
+      --bg-total: #F1F5F9;
+      --bg-success-soft: #ECFDF3;
+      --bg-warning-soft: #FEF3C7;
+      --bg-danger-soft: #FEE2E2;
+      --bg-info-soft: #FDF2F4;
+
+      --text-body: #1E293B;
+      --text-heading: #0F172A;
+      --text-muted: #475569;
+      --text-inverse: #FFFFFF;
+      --text-inverse-muted: #E2E8F0;
+
+      --border-subtle: #D0D5DD;
+      --border-strong: #94A3B8;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 12px;
+
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 24px;
+      --space-6: 32px;
+
+      --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+      --font-heading: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+      --font-mono: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace;
+
+      --fs-h1: 26px;
+      --fs-h2: 18px;
+      --fs-h3: 14px;
+      --fs-body: 13px;
+      --fs-small: 11.5px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-page);
+      color: var(--text-body);
+      font-family: var(--font-sans);
+      font-size: var(--fs-body);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .doc-shell {
+      max-width: 980px;
+      margin: 0 auto;
+      background-color: var(--bg-surface);
+      border-left: 1px solid var(--border-subtle);
+      border-right: 1px solid var(--border-subtle);
+    }
+
+    /* Cabecera ejecutiva */
+    .exec-header {
+      background-color: var(--color-secondary);
+      color: var(--text-inverse);
+      padding: var(--space-5) var(--space-6);
+      border-bottom: 3px solid var(--color-accent);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-5);
+    }
+
+    .header-brand {
+      display: flex;
+      align-items: center;
+      gap: var(--space-4);
+    }
+
+    .brand-mark {
+      width: 48px;
+      height: 48px;
+      flex-shrink: 0;
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-inverse-muted);
+      margin: 0 0 var(--space-1) 0;
+    }
+
+    .exec-header h1 {
+      font-family: var(--font-heading);
+      font-size: var(--fs-h1);
+      font-weight: 700;
+      line-height: 1.15;
+      margin: 0;
+      color: var(--text-inverse);
+    }
+
+    .header-sub {
+      font-size: var(--fs-body);
+      color: var(--text-inverse-muted);
+      margin: var(--space-1) 0 var(--space-2) 0;
+    }
+
+    .meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      font-size: var(--fs-small);
+      color: var(--text-inverse-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .meta-bar strong {
+      color: var(--text-inverse);
+      font-weight: 600;
+    }
+
+    .header-badge {
+      flex-shrink: 0;
+      background-color: var(--color-primary);
+      color: var(--text-inverse);
+      padding: var(--space-2) var(--space-3);
+      border-radius: var(--radius-sm);
+      font-size: var(--fs-small);
+      font-weight: 700;
+      text-align: right;
+      line-height: 1.3;
+    }
+
+    /* Contenido principal */
+    .doc-body {
+      padding: var(--space-5) var(--space-6) var(--space-6) var(--space-6);
+    }
+
+    .print-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-3);
+      padding: var(--space-3) var(--space-6);
+      background-color: var(--bg-alt);
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: var(--fs-small);
+      color: var(--text-muted);
+    }
+
+    .btn-print {
+      background-color: var(--color-primary);
+      color: var(--text-inverse);
+      border: 1px solid var(--color-primary);
+      border-radius: var(--radius-sm);
+      padding: var(--space-2) var(--space-4);
+      font-family: var(--font-sans);
+      font-size: var(--fs-small);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-print:hover {
+      background-color: var(--color-secondary);
+      border-color: var(--color-secondary);
+    }
+
+    /* Índice clickable */
+    .toc-box {
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      border-left: 3px solid var(--color-secondary);
+      border-radius: var(--radius-sm);
+      padding: var(--space-4) var(--space-5);
+      margin-bottom: var(--space-5);
+      break-inside: avoid;
+    }
+
+    .toc-title {
+      font-size: var(--fs-small);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--color-secondary);
+      margin: 0 0 var(--space-2) 0;
+    }
+
+    .toc-grid {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-1) var(--space-5);
+    }
+
+    .toc-grid li {
+      font-size: var(--fs-small);
+    }
+
+    .toc-grid a {
+      color: var(--text-heading);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .toc-grid a:hover {
+      color: var(--color-primary);
+      text-decoration: underline;
+    }
+
+    .toc-num {
+      display: inline-block;
+      min-width: 22px;
+      font-weight: 700;
+      color: var(--color-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* KPIs */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: var(--space-3);
+      margin-bottom: var(--space-5);
+    }
+
+    .kpi-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-top: 3px solid var(--color-primary);
+      border-radius: var(--radius-sm);
+      padding: var(--space-3);
+      break-inside: avoid;
+    }
+
+    .kpi-card--secondary {
+      border-top-color: var(--color-secondary);
+    }
+
+    .kpi-card--success {
+      border-top-color: var(--color-success);
+    }
+
+    .kpi-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin: 0 0 var(--space-1) 0;
+    }
+
+    .kpi-value {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-heading);
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+      margin: 0 0 var(--space-1) 0;
+    }
+
+    .kpi-delta {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin: 0;
+      line-height: 1.35;
+    }
+
+    .delta-ok {
+      color: var(--color-success);
+      font-weight: 600;
+    }
+
+    /* Secciones */
+    section.doc-section {
+      margin-bottom: var(--space-5);
+    }
+
+    h2 {
+      font-family: var(--font-heading);
+      font-size: var(--fs-h2);
+      font-weight: 700;
+      line-height: 1.15;
+      color: var(--color-secondary);
+      margin: 0 0 var(--space-2) 0;
+      padding-bottom: var(--space-2);
+      border-bottom: 1px solid var(--border-subtle);
+      break-after: avoid;
+    }
+
+    h2 .sec-index {
+      color: var(--color-primary);
+      margin-right: var(--space-2);
+      font-variant-numeric: tabular-nums;
+    }
+
+    h3 {
+      font-family: var(--font-heading);
+      font-size: var(--fs-h3);
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--text-heading);
+      margin: 0 0 var(--space-2) 0;
+      break-after: avoid;
+    }
+
+    p.lead {
+      max-width: 68ch;
+      margin: 0 0 var(--space-3) 0;
+      color: var(--text-body);
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      background-color: var(--bg-total);
+      color: var(--text-heading);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    /* Diagrama SVG */
+    .diagram-frame {
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: var(--space-4);
+      margin-bottom: var(--space-3);
+      break-inside: avoid;
+    }
+
+    .diagram-caption {
+      font-size: var(--fs-small);
+      color: var(--text-muted);
+      margin: var(--space-2) 0 0 0;
+    }
+
+    /* Ficha lateral a dos columnas */
+    .two-col-sheet {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: var(--space-4);
+      align-items: start;
+    }
+
+    .sheet-panel {
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: var(--space-4);
+      break-inside: avoid;
+    }
+
+    .kv-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .kv-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-3);
+      padding: var(--space-2) 0;
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: var(--fs-small);
+    }
+
+    .kv-list li:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .kv-key {
+      font-weight: 600;
+      color: var(--text-heading);
+      flex-shrink: 0;
+    }
+
+    .kv-val {
+      color: var(--text-body);
+      text-align: right;
+    }
+
+    .route-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-1);
+      margin-top: var(--space-2);
+    }
+
+    .route-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-heading);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Tablas profesionales */
+    .table-wrap {
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      margin-bottom: var(--space-3);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: var(--fs-small);
+      text-align: left;
+    }
+
+    thead {
+      background-color: var(--color-secondary);
+      color: var(--text-inverse);
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      padding: var(--space-2) var(--space-3);
+      font-weight: 600;
+      font-size: 11px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    tbody td {
+      padding: var(--space-2) var(--space-3);
+      border-top: 1px solid var(--border-subtle);
+      vertical-align: top;
+      color: var(--text-body);
+    }
+
+    tbody tr:nth-child(even) {
+      background-color: var(--bg-alt);
+    }
+
+    tbody tr.total-row {
+      background-color: var(--bg-total);
+      font-weight: 700;
+      color: var(--text-heading);
+    }
+
+    tbody tr.total-row td {
+      border-top: 2px solid var(--color-secondary);
+    }
+
+    .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .center {
+      text-align: center;
+    }
+
+    /* Badges semánticos (texto + símbolo + color) */
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .badge-approved {
+      background-color: var(--bg-success-soft);
+      color: var(--color-success);
+      border-color: var(--color-success);
+    }
+
+    .badge-info {
+      background-color: var(--bg-info-soft);
+      color: var(--color-secondary);
+      border-color: var(--color-primary);
+    }
+
+    .badge-medium {
+      background-color: var(--bg-warning-soft);
+      color: var(--color-warning);
+      border-color: var(--color-warning);
+    }
+
+    .badge-critical {
+      background-color: var(--bg-danger-soft);
+      color: var(--color-danger);
+      border-color: var(--color-danger);
+    }
+
+    .badge-neutral {
+      background-color: var(--bg-total);
+      color: var(--text-muted);
+      border-color: var(--border-subtle);
+    }
+
+    /* Lista numerada jerárquica (APIs) */
+    .api-hierarchy {
+      list-style: none;
+      margin: 0 0 var(--space-4) 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-3);
+    }
+
+    .api-group {
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: var(--space-3) var(--space-4);
+      background-color: var(--bg-surface);
+      break-inside: avoid;
+    }
+
+    .api-group-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: var(--space-2);
+      padding-bottom: var(--space-1);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .api-group-title {
+      font-weight: 700;
+      font-size: 12.5px;
+      color: var(--text-heading);
+    }
+
+    .api-group ul {
+      margin: 0;
+      padding-left: var(--space-4);
+      font-size: var(--fs-small);
+    }
+
+    .api-group li {
+      margin-bottom: var(--space-1);
+    }
+
+    /* Timeline vertical (Crons) */
+    .timeline {
+      position: relative;
+      margin: 0 0 var(--space-4) 0;
+      padding-left: var(--space-5);
+      border-left: 2px solid var(--color-primary);
+    }
+
+    .timeline-item {
+      position: relative;
+      padding: var(--space-2) 0 var(--space-3) var(--space-3);
+      border-bottom: 1px solid var(--border-subtle);
+      break-inside: avoid;
+    }
+
+    .timeline-item:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .timeline-dot {
+      position: absolute;
+      left: -27px;
+      top: 11px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background-color: var(--color-primary);
+      border: 2px solid var(--bg-surface);
+    }
+
+    .timeline-dot--wake {
+      background-color: var(--text-muted);
+    }
+
+    .timeline-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: var(--space-2);
+      margin-bottom: 2px;
+    }
+
+    .timeline-time {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 12px;
+      color: var(--color-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timeline-desc {
+      margin: 0;
+      font-size: var(--fs-small);
+      color: var(--text-body);
+      max-width: 68ch;
+    }
+
+    /* Matriz 2x2 de Seguridad */
+    .matrix-2x2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-3);
+      margin-bottom: var(--space-3);
+    }
+
+    .matrix-cell {
+      border: 1px solid var(--border-subtle);
+      border-left: 3px solid var(--color-secondary);
+      border-radius: var(--radius-sm);
+      padding: var(--space-3) var(--space-4);
+      background-color: var(--bg-page);
+      break-inside: avoid;
+    }
+
+    .matrix-cell--accent {
+      border-left-color: var(--color-primary);
+    }
+
+    .matrix-cell p {
+      margin: 0;
+      font-size: var(--fs-small);
+      color: var(--text-body);
+    }
+
+    /* Callouts (4 tipos cerrados) */
+    .callout {
+      border: 1px solid var(--border-subtle);
+      border-left-width: 4px;
+      border-radius: var(--radius-sm);
+      padding: var(--space-3) var(--space-4);
+      margin: var(--space-3) 0;
+      font-size: var(--fs-small);
+      break-inside: avoid;
+    }
+
+    .callout-info {
+      background-color: var(--bg-info-soft);
+      border-left-color: var(--color-primary);
+    }
+
+    .callout-warning {
+      background-color: var(--bg-warning-soft);
+      border-left-color: var(--color-warning);
+    }
+
+    .callout-success {
+      background-color: var(--bg-success-soft);
+      border-left-color: var(--color-success);
+    }
+
+    .callout-critical {
+      background-color: var(--bg-danger-soft);
+      border-left-color: var(--color-danger);
+    }
+
+    .callout-title {
+      font-weight: 700;
+      color: var(--text-heading);
+      margin-bottom: 2px;
+    }
+
+    /* Pull-quote de cifra dominante */
+    .pull-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+      background-color: var(--bg-alt);
+      border: 1px solid var(--border-subtle);
+      border-left: 4px solid var(--color-secondary);
+      border-radius: var(--radius-sm);
+      padding: var(--space-3) var(--space-4);
+      margin-bottom: var(--space-3);
+      break-inside: avoid;
+    }
+
+    .pull-figure {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--color-secondary);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .pull-copy {
+      font-size: var(--fs-small);
+      color: var(--text-body);
+      margin: 0;
+    }
+
+    /* Pie del documento */
+    .doc-footer {
+      border-top: 1px solid var(--border-subtle);
+      padding: var(--space-3) var(--space-6);
+      background-color: var(--bg-alt);
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    @media screen and (max-width: 760px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .two-col-sheet, .api-hierarchy, .matrix-2x2, .toc-grid { grid-template-columns: 1fr; }
+      .exec-header { flex-direction: column; align-items: flex-start; }
+    }
+
+    @media print {
+      @page { size: A4; margin: 11mm 10mm 13mm 10mm; }
+      html, body {
+        background-color: var(--bg-surface);
+        font-size: 11.5px;
+        line-height: 1.45;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+      }
+      .doc-shell {
+        max-width: none;
+        border: none;
+      }
+      .doc-body {
+        padding: 14px 4px 8px 4px;
+      }
+      .exec-header {
+        padding: 14px 18px;
+        flex-direction: row;
+        align-items: center;
+      }
+      .exec-header h1 { font-size: 21px; }
+      .header-sub { font-size: 11.5px; margin: 2px 0 4px 0; }
+      .brand-mark { width: 40px; height: 40px; }
+      .toc-box { padding: 10px 14px; margin-bottom: 12px; }
+      .toc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .kpi-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+      .kpi-card { padding: 8px 9px; }
+      .kpi-value { font-size: 16.5px; }
+      .kpi-delta { font-size: 9.8px; }
+      .two-col-sheet { grid-template-columns: 1.15fr 0.85fr; gap: 12px; }
+      .api-hierarchy { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .matrix-2x2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      section.doc-section { margin-bottom: 14px; }
+      h2 { font-size: 15.5px; margin-bottom: 6px; padding-bottom: 4px; }
+      p.lead { margin-bottom: 8px; }
+      table { font-size: 10.5px; }
+      thead th { padding: 5px 7px; font-size: 9.8px; position: static; }
+      tbody td { padding: 5px 7px; }
+      .no-print { display: none !important; }
+      thead { display: table-header-group; }
+      tr, .kpi-card, .callout, .sheet-panel, .api-group, .matrix-cell, .diagram-frame, .timeline-item, .pull-strip {
+        break-inside: avoid;
+      }
+      h1, h2, h3 { break-after: avoid; }
+      .page-break { break-before: page; }
+      .toc-grid a { color: var(--text-heading); text-decoration: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="doc-shell">
+    <!-- Barra solo pantalla para imprimir PDF -->
+    <div class="print-toolbar no-print">
+      <span>Documento técnico-ejecutivo · Estándar Visual Ejecutivo v2.0 · Cines Unidos</span>
+      <button type="button" class="btn-print" onclick="window.print()">Imprimir / Guardar como PDF</button>
+    </div>
+
+    <!-- Cabecera ejecutiva -->
+    <header class="exec-header">
+      <div class="header-brand">
+        <svg class="brand-mark" xmlns="http://www.w3.org/2000/svg" viewBox="86.32 88.29 567.18 567.18" aria-label="Isotipo Cines Unidos">
+          <path fill="var(--color-accent)" d="M369.91,138.3c31.55,0,62.14,6.17,90.9,18.33,27.81,11.76,52.79,28.61,74.26,50.08,21.47,21.47,38.32,46.45,50.08,74.26,12.17,28.76,18.33,59.35,18.33,90.9s-6.17,62.14-18.33,90.9c-11.76,27.81-28.61,52.79-50.08,74.26-21.47,21.47-46.45,38.32-74.26,50.08-28.76,12.17-59.35,18.33-90.9,18.33s-62.14-6.17-90.9-18.33c-27.81-11.76-52.79-28.61-74.26-50.08-21.47-21.47-38.32-46.45-50.08-74.26-12.17-28.76-18.33-59.35-18.33-90.9s6.17-62.14,18.33-90.9c11.76-27.81,28.61-52.79,50.08-74.26,21.47-21.47,46.45-38.32,74.26-50.08,28.76-12.17,59.35-18.33,90.9-18.33M369.91,88.29c-156.62,0-283.59,126.97-283.59,283.59s126.97,283.59,283.59,283.59,283.59-126.97,283.59-283.59S526.53,88.29,369.91,88.29h0Z"/>
+          <path fill="var(--text-inverse)" d="M338.54,525.08v-234.76l-66.48,20.67v-63.52l148.5-49.71v327.32h-82.01Z"/>
+        </svg>
+        <div>
+          <p class="eyebrow">Cines Unidos · Dirección de Tecnología y Operaciones</p>
+          <h1>Stack Tecnológico y Arquitectura del Sistema</h1>
+          <p class="header-sub">Plataforma Interna de Operaciones del Circuito, Mantenimiento (CMMS) e Inventario ERP</p>
+          <div class="meta-bar">
+            <span><strong>Fecha:</strong> 19/12/2026</span>
+            <span>·</span>
+            <span><strong>Versión sistema:</strong> v0.6.0 (Producción Cloud)</span>
+            <span>·</span>
+            <span><strong>Estándar:</strong> Visual Ejecutivo v2.0</span>
+            <span>·</span>
+            <span><strong>Alcance:</strong> 20 sedes · 39 salas · 60 almacenes</span>
+          </div>
+        </div>
+      </div>
+      <div class="header-badge">
+        PRODUCCIÓN ACTIVA<br/>
+        USD 0,00 / mes
+      </div>
+    </header>
+
+    <main class="doc-body">
+      <!-- Índice clickable -->
+      <nav class="toc-box" aria-label="Índice del documento">
+        <p class="toc-title">Contenido del Documento</p>
+        <ol class="toc-grid">
+          <li><a href="#sec-1"><span class="toc-num">01</span> Arquitectura Cloud y Flujo de Datos</a></li>
+          <li><a href="#sec-2"><span class="toc-num">02</span> Frontend (Capa Web y UX/UI)</a></li>
+          <li><a href="#sec-3"><span class="toc-num">03</span> Backend y Motor ERP Python</a></li>
+          <li><a href="#sec-4"><span class="toc-num">04</span> Catálogo de APIs e Integraciones</a></li>
+          <li><a href="#sec-5"><span class="toc-num">05</span> Base de Datos y Esquema Relacional</a></li>
+          <li><a href="#sec-6"><span class="toc-num">06</span> Automatización, Crons y Reportería</a></li>
+          <li><a href="#sec-7"><span class="toc-num">07</span> Seguridad, Accesos y Gobierno</a></li>
+          <li><a href="#sec-8"><span class="toc-num">08</span> Docker, Despliegue y Calidad (QA)</a></li>
+        </ol>
+      </nav>
+
+      <!-- Tarjetas KPI (5 tarjetas) -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <p class="kpi-label">API REST v1</p>
+          <p class="kpi-value">100</p>
+          <p class="kpi-delta">Endpoints en 17 routers · <span class="delta-ok">✓ FastAPI</span></p>
+        </div>
+        <div class="kpi-card kpi-card--secondary">
+          <p class="kpi-label">Capa Web</p>
+          <p class="kpi-value">15 / 49</p>
+          <p class="kpi-delta">Páginas y componentes · Next.js 15</p>
+        </div>
+        <div class="kpi-card kpi-card--secondary">
+          <p class="kpi-label">Base de Datos</p>
+          <p class="kpi-value">21 / 15</p>
+          <p class="kpi-delta">Tablas y migraciones · PG 17.12</p>
+        </div>
+        <div class="kpi-card">
+          <p class="kpi-label">Crons Activos</p>
+          <p class="kpi-value">7 jobs</p>
+          <p class="kpi-delta">Supabase pg_cron · UTC-4 (VET)</p>
+        </div>
+        <div class="kpi-card kpi-card--success">
+          <p class="kpi-label">Costo Cloud</p>
+          <p class="kpi-value">USD 0,00</p>
+          <p class="kpi-delta"><span class="delta-ok">▲ 100% Free Tier</span> · Virginia US</p>
+        </div>
+      </div>
+
+      <!-- SECCIÓN 1: ARQUITECTURA CLOUD Y FLUJO DE DATOS -->
+      <section id="sec-1" class="doc-section">
+        <h2><span class="sec-index">01</span>Arquitectura Cloud y Flujo de Datos</h2>
+        <p class="lead">
+          El sistema opera sobre una arquitectura desacoplada de cuatro capas desplegada en la región <strong>Virginia (us-east-1 / iad1)</strong> para minimizar la latencia entre Frontend, Backend Docker y PostgreSQL, manteniendo costo mensual de <strong>USD 0,00</strong> sin dependencias bloqueadas en Venezuela.
+        </p>
+
+        <div class="diagram-frame">
+          <svg viewBox="0 0 920 265" width="100%" role="img" aria-label="Diagrama de arquitectura Vercel, Render Docker, Supabase y servicios externos">
+            <!-- Navegador -->
+            <rect x="10" y="88" width="128" height="78" rx="6" fill="var(--bg-surface)" stroke="var(--color-secondary)" stroke-width="1.5"/>
+            <rect x="10" y="88" width="128" height="22" rx="6" fill="var(--color-secondary)"/>
+            <text x="74" y="103" text-anchor="middle" fill="var(--text-inverse)" font-size="10" font-weight="700">USUARIOS WEB</text>
+            <text x="74" y="128" text-anchor="middle" fill="var(--text-heading)" font-size="11" font-weight="700">Navegador</text>
+            <text x="74" y="144" text-anchor="middle" fill="var(--text-muted)" font-size="9">Gerentes · Supervisores</text>
+            <text x="74" y="157" text-anchor="middle" fill="var(--text-muted)" font-size="9">Técnicos · Sistema</text>
+
+            <!-- Flecha 1 -->
+            <line x1="138" y1="127" x2="180" y2="127" stroke="var(--color-primary)" stroke-width="1.8"/>
+            <polygon points="180,122 189,127 180,132" fill="var(--color-primary)"/>
+            <text x="163" y="119" text-anchor="middle" fill="var(--text-muted)" font-size="9">HTTPS</text>
+
+            <!-- Vercel Frontend -->
+            <rect x="190" y="76" width="166" height="102" rx="6" fill="var(--bg-surface)" stroke="var(--color-primary)" stroke-width="1.6"/>
+            <rect x="190" y="76" width="166" height="24" rx="6" fill="var(--color-primary)"/>
+            <text x="273" y="92" text-anchor="middle" fill="var(--text-inverse)" font-size="10" font-weight="700">VERCEL FREE (iad1)</text>
+            <text x="273" y="118" text-anchor="middle" fill="var(--text-heading)" font-size="11" font-weight="700">Next.js 15 · React 19</text>
+            <text x="273" y="135" text-anchor="middle" fill="var(--text-muted)" font-size="9.2">cines-unidos.vercel.app</text>
+            <text x="273" y="150" text-anchor="middle" fill="var(--text-muted)" font-size="9.2">Proxy BFF: /backend/*</text>
+            <text x="273" y="165" text-anchor="middle" fill="var(--color-success)" font-size="9.2" font-weight="700">● Siempre activo (CDN)</text>
+
+            <!-- Flecha 2 -->
+            <line x1="356" y1="127" x2="404" y2="127" stroke="var(--color-primary)" stroke-width="1.8"/>
+            <polygon points="404,122 413,127 404,132" fill="var(--color-primary)"/>
+            <text x="384" y="118" text-anchor="middle" fill="var(--text-muted)" font-size="8.8">REST /v1</text>
+
+            <!-- Render Backend Docker -->
+            <rect x="414" y="64" width="198" height="126" rx="6" fill="var(--bg-surface)" stroke="var(--color-secondary)" stroke-width="1.8"/>
+            <rect x="414" y="64" width="198" height="24" rx="6" fill="var(--color-secondary)"/>
+            <text x="513" y="80" text-anchor="middle" fill="var(--text-inverse)" font-size="10" font-weight="700">RENDER FREE · DOCKER</text>
+            <text x="513" y="106" text-anchor="middle" fill="var(--text-heading)" font-size="11" font-weight="700">FastAPI + Python 3.12</text>
+            <text x="513" y="122" text-anchor="middle" fill="var(--text-muted)" font-size="9.2">cines-unidos-api.onrender.com</text>
+            <text x="513" y="138" text-anchor="middle" fill="var(--text-muted)" font-size="9.2">Motor ERP · JWT/RBAC · Crons</text>
+            <text x="513" y="153" text-anchor="middle" fill="var(--text-muted)" font-size="9.2">ReportLab PDF · openpyxl Excel</text>
+            <text x="513" y="171" text-anchor="middle" fill="var(--color-secondary)" font-size="9.2" font-weight="700">Región Virginia · Auto-Deploy</text>
+
+            <!-- Flecha Render <-> Supabase (espacio amplio de 106px) -->
+            <line x1="612" y1="104" x2="708" y2="104" stroke="var(--color-secondary)" stroke-width="1.8"/>
+            <polygon points="708,99 717,104 708,109" fill="var(--color-secondary)"/>
+            <text x="665" y="96" text-anchor="middle" fill="var(--text-muted)" font-size="8.5" font-weight="600">SQL SSL :5432</text>
+
+            <!-- Flecha Supabase pg_cron -> Render -->
+            <line x1="717" y1="146" x2="621" y2="146" stroke="var(--color-warning)" stroke-width="1.6" stroke-dasharray="4 3"/>
+            <polygon points="621,141 612,146 621,151" fill="var(--color-warning)"/>
+            <text x="665" y="160" text-anchor="middle" fill="var(--color-warning)" font-size="8.5" font-weight="700">pg_cron / pg_net</text>
+
+            <!-- Supabase -->
+            <rect x="718" y="54" width="190" height="128" rx="6" fill="var(--bg-surface)" stroke="var(--color-success)" stroke-width="1.8"/>
+            <rect x="718" y="54" width="190" height="24" rx="6" fill="var(--color-success)"/>
+            <text x="813" y="70" text-anchor="middle" fill="var(--text-inverse)" font-size="10" font-weight="700">SUPABASE FREE (us-east-1)</text>
+            <text x="813" y="96" text-anchor="middle" fill="var(--text-heading)" font-size="11" font-weight="700">PostgreSQL 17.12</text>
+            <text x="813" y="112" text-anchor="middle" fill="var(--text-muted)" font-size="9.2">21 tablas · 15 migraciones</text>
+            <text x="813" y="128" text-anchor="middle" fill="var(--text-muted)" font-size="9.2">Supavisor Pooler IPv4</text>
+            <text x="813" y="144" text-anchor="middle" fill="var(--text-muted)" font-size="9.2">7 jobs pg_cron + Vault</text>
+            <text x="813" y="163" text-anchor="middle" fill="var(--color-success)" font-size="9.2" font-weight="700">● Permanente (sin caducidad)</text>
+
+            <!-- Servicios Externos Inferiores -->
+            <line x1="472" y1="190" x2="472" y2="215" stroke="var(--border-strong)" stroke-width="1.4"/>
+            <polygon points="468,215 472,222 476,215" fill="var(--border-strong)"/>
+            <rect x="368" y="223" width="210" height="34" rx="5" fill="var(--bg-surface)" stroke="var(--border-subtle)" stroke-width="1.2"/>
+            <text x="473" y="238" text-anchor="middle" fill="var(--text-heading)" font-size="9.5" font-weight="700">BCV Oficial + DolarAPI</text>
+            <text x="473" y="250" text-anchor="middle" fill="var(--text-muted)" font-size="8.5">Sincronización diaria USD / EUR</text>
+
+            <line x1="570" y1="190" x2="676" y2="222" stroke="var(--border-strong)" stroke-width="1.4"/>
+            <polygon points="673,217 681,223 671,224" fill="var(--border-strong)"/>
+            <rect x="612" y="223" width="296" height="34" rx="5" fill="var(--bg-surface)" stroke="var(--border-subtle)" stroke-width="1.2"/>
+            <text x="760" y="238" text-anchor="middle" fill="var(--text-heading)" font-size="9.5" font-weight="700">Google Apps Script Bridge (HTTPS 443)</text>
+            <text x="760" y="250" text-anchor="middle" fill="var(--text-muted)" font-size="8.5">Despacho Gmail + PDF 6:00 AM (Resend / SMTP fallback)</text>
+
+            <!-- GitHub CI/CD superior -->
+            <rect x="275" y="8" width="290" height="32" rx="5" fill="var(--bg-total)" stroke="var(--border-subtle)" stroke-width="1.2"/>
+            <text x="420" y="23" text-anchor="middle" fill="var(--text-heading)" font-size="9.5" font-weight="700">GitHub Privado · ricardogp23/CINES_UNIDOS (main)</text>
+            <text x="420" y="34" text-anchor="middle" fill="var(--text-muted)" font-size="8.5">Auto-deploy continuo hacia Vercel y Render Docker</text>
+            <line x1="340" y1="40" x2="285" y2="75" stroke="var(--border-strong)" stroke-width="1.2" stroke-dasharray="3 2"/>
+            <line x1="470" y1="40" x2="505" y2="63" stroke="var(--border-strong)" stroke-width="1.2" stroke-dasharray="3 2"/>
+          </svg>
+          <p class="diagram-caption">Figura 1. Topología productiva verificada al 19/12/2026. Fuente: despliegues activos en Vercel, Render y Supabase.</p>
+        </div>
+      </section>
+
+      <!-- SECCIÓN 2: FRONTEND -->
+      <section id="sec-2" class="doc-section page-break">
+        <h2><span class="sec-index">02</span>Frontend — Capa Web, UI y Experiencia Operativa</h2>
+        <p class="lead">
+          Aplicación web construida con <strong>Next.js 15 (App Router)</strong>, <strong>React 19</strong> y <strong>TypeScript 5.6</strong>. Emplea un patrón <em>Backend-for-Frontend (BFF)</em> mediante rewrites en <code>/backend/*</code> para eliminar complejidad CORS en el navegador y mantener consistencia de sesión.
+        </p>
+
+        <div class="two-col-sheet">
+          <div class="sheet-panel">
+            <h3>Núcleo Tecnológico Frontend</h3>
+            <ul class="kv-list">
+              <li><span class="kv-key">Framework Web</span><span class="kv-val"><code>next ^15.1.0</code> (App Router + Standalone Docker)</span></li>
+              <li><span class="kv-key">Librería de UI</span><span class="kv-val"><code>react ^19.0.0</code> · <code>react-dom ^19.0.0</code></span></li>
+              <li><span class="kv-key">Lenguaje y Tipado</span><span class="kv-val"><code>typescript ^5.6.0</code> (strict, <code>tsc --noEmit</code>)</span></li>
+              <li><span class="kv-key">Estilos y Tokens</span><span class="kv-val"><code>tailwindcss ^3.4.15</code> + tokens CSS <code>brands/cines-unidos.md</code></span></li>
+              <li><span class="kv-key">Calendario Turnos</span><span class="kv-val"><code>@fullcalendar/react ^7.1.5</code> (daygrid, timegrid, interaction)</span></li>
+              <li><span class="kv-key">Temas Visuales</span><span class="kv-val">Modo Claro corporativo + Modo Oscuro Graphite</span></li>
+              <li><span class="kv-key">Interacción UI</span><span class="kv-val">Microinteracciones táctiles (<code>press-tactile</code>, <code>prefers-reduced-motion</code>)</span></li>
+              <li><span class="kv-key">Estado Global</span><span class="kv-val">React Context (<code>AuthContext</code>, <code>SedeContext</code>, <code>ThemeContext</code>)</span></li>
+            </ul>
+          </div>
+
+          <div class="sheet-panel">
+            <h3>Mapa de Rutas (15 páginas · 49 componentes)</h3>
+            <p style="margin:0 0 var(--space-2) 0; font-size: var(--fs-small); color: var(--text-muted);">
+              Cliente HTTP centralizado en <code>frontend/lib/api.ts</code> con manejo de JWT Bearer, descargas binarias Excel/PDF y proxy <code>/backend/v1/*</code>.
+            </p>
+            <div class="route-tags">
+              <span class="route-tag">/login</span>
+              <span class="route-tag">/resumen</span>
+              <span class="route-tag">/sedes</span>
+              <span class="route-tag">/incidencias</span>
+              <span class="route-tag">/incidencias/[id]</span>
+              <span class="route-tag">/activos</span>
+              <span class="route-tag">/ordenes</span>
+              <span class="route-tag">/productos</span>
+              <span class="route-tag">/movimientos</span>
+              <span class="route-tag">/turnos</span>
+              <span class="route-tag">/disponibilidad</span>
+              <span class="route-tag">/usuarios</span>
+              <span class="route-tag">/configuracion</span>
+              <span class="route-tag">/cambiar-password</span>
+            </div>
+            <div class="callout callout-info" style="margin-top: var(--space-3); margin-bottom: 0;">
+              <div class="callout-title">ℹ Identidad Dual y Caramelería</div>
+              La cinta superior BCV muestra USD y EUR en vivo; los módulos de Caramelería y Movimientos ERP exponen existencias por ubicación (Depósito, Barra, Cuarto Frío y Tránsito) con popup de detalle al hacer clic en cada fila.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECCIÓN 3: BACKEND -->
+      <section id="sec-3" class="doc-section page-break">
+        <h2><span class="sec-index">03</span>Backend — API Python, Motor ERP y Generadores</h2>
+        <p class="lead">
+          El backend corre en <strong>Python 3.12</strong> sobre <strong>FastAPI</strong> con arquitectura por capas (<em>Routers → Services → Repositories → SQLAlchemy ORM</em>). Toda la lógica crítica de inventario de doble partida y generación de documentos Excel/PDF se ejecuta en servidor.
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 22%;">Tecnología / Paquete</th>
+                <th style="width: 14%;">Versión</th>
+                <th style="width: 20%;">Categoría</th>
+                <th style="width: 34%;">Responsabilidad en el Sistema</th>
+                <th style="width: 10%;" class="center">Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>FastAPI</strong></td>
+                <td class="num"><code>>=0.115.0</code></td>
+                <td>Framework API</td>
+                <td>Enrutamiento REST tipado, OpenAPI/Swagger, inyección de dependencias RBAC.</td>
+                <td class="center"><span class="badge badge-approved">✓ Activo</span></td>
+              </tr>
+              <tr>
+                <td><strong>Uvicorn [standard]</strong></td>
+                <td class="num"><code>>=0.32.0</code></td>
+                <td>Servidor ASGI</td>
+                <td>Ejecución asíncrona en Render Docker con soporte <code>--proxy-headers</code> y puerto dinámico <code>$PORT</code>.</td>
+                <td class="center"><span class="badge badge-approved">✓ Activo</span></td>
+              </tr>
+              <tr>
+                <td><strong>SQLAlchemy 2.0</strong></td>
+                <td class="num"><code>>=2.0.36</code></td>
+                <td>ORM / Transacciones</td>
+                <td>Modelado declarativo, pool <code>pool_pre_ping=True</code>, bloqueos <code>SELECT ... FOR UPDATE</code> en Kardex ERP.</td>
+                <td class="center"><span class="badge badge-approved">✓ Activo</span></td>
+              </tr>
+              <tr>
+                <td><strong>Alembic</strong></td>
+                <td class="num"><code>>=1.14.0</code></td>
+                <td>Migraciones DDL</td>
+                <td>Control versionado del esquema relacional (15 revisiones encadenadas hasta <code>h5i9d3f2a1b0</code>).</td>
+                <td class="center"><span class="badge badge-approved">✓ Activo</span></td>
+              </tr>
+              <tr>
+                <td><strong>psycopg2-binary</strong></td>
+                <td class="num"><code>>=2.9.10</code></td>
+                <td>Driver PostgreSQL</td>
+                <td>Conexión SSL obligatoria contra PostgreSQL local y Supabase Supavisor Pooler (<code>:5432</code>).</td>
+                <td class="center"><span class="badge badge-approved">✓ Activo</span></td>
+              </tr>
+              <tr>
+                <td><strong>Pydantic / Settings</strong></td>
+                <td class="num"><code>>=2.10 / 2.6</code></td>
+                <td>Validación y Config</td>
+                <td>Esquemas estrictos de entrada/salida, validación de correos y carga jerárquica de variables <code>.env</code>.</td>
+                <td class="center"><span class="badge badge-approved">✓ Activo</span></td>
+              </tr>
+              <tr>
+                <td><strong>ReportLab + Pillow</strong></td>
+                <td class="num"><code>>=4.2.5 / 10.4</code></td>
+                <td>Motor PDF Vectorial</td>
+                <td>Generación en milisegundos de actas ERP, reportes filtrados y Reporte Ejecutivo Diario 6:00 AM con logo.</td>
+                <td class="center"><span class="badge badge-approved">✓ Activo</span></td>
+              </tr>
+              <tr>
+                <td><strong>openpyxl</strong></td>
+                <td class="num"><code>>=3.1.5</code></td>
+                <td>Motor Excel (.xlsx)</td>
+                <td>Libros ejecutivos con estilos corporativos, autoajuste de columnas, totales y formato monetario USD/Bs.</td>
+                <td class="center"><span class="badge badge-approved">✓ Activo</span></td>
+              </tr>
+              <tr>
+                <td><strong>python-jose + passlib/bcrypt</strong></td>
+                <td class="num"><code>3.3 / 4.0.1</code></td>
+                <td>Seguridad Auth</td>
+                <td>Emisión y validación de tokens JWT (HS256, 480 min) y hashing criptográfico de contraseñas.</td>
+                <td class="center"><span class="badge badge-approved">✓ Activo</span></td>
+              </tr>
+              <tr>
+                <td><strong>httpx</strong></td>
+                <td class="num"><code>>=0.27.0</code></td>
+                <td>Cliente HTTP</td>
+                <td>Consumo de APIs externas en adaptadores de integración POS (VISTA).</td>
+                <td class="center"><span class="badge badge-approved">✓ Activo</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECCIÓN 4: APIs E INTEGRACIONES -->
+      <section id="sec-4" class="doc-section page-break">
+        <h2><span class="sec-index">04</span>Catálogo de APIs REST e Integraciones Externas</h2>
+        <p class="lead">
+          La API expone <strong>100 endpoints versionados</strong> bajo el prefijo <code>/v1</code> (más <code>/health</code> para monitoreo) organizados en 17 routers temáticos, complementados por 4 integraciones externas de datos, correo y despliegue continuo.
+        </p>
+
+        <ol class="api-hierarchy">
+          <li class="api-group">
+            <div class="api-group-head">
+              <span class="api-group-title">1. Operación de Salas y Mantenimiento (CMMS)</span>
+              <span class="badge badge-info">5 routers</span>
+            </div>
+            <ul>
+              <li><code>/v1/sedes</code> y <code>/v1/salas</code> — Catálogo maestro de 20 sedes, 39 salas y aprovisionamiento automático de almacenes.</li>
+              <li><code>/v1/incidencias</code> — Tickets, estados configurables, equipos afectados (JSONB) y bitácora cronológica de 5 gestiones.</li>
+              <li><code>/v1/activos</code> y <code>/v1/ordenes</code> — Equipos de sala (proyectores, sonido, refrigeración) y órdenes preventivas/correctivas.</li>
+            </ul>
+          </li>
+          <li class="api-group">
+            <div class="api-group-head">
+              <span class="api-group-title">2. Inventario ERP, Caramelería y POS</span>
+              <span class="badge badge-info">4 routers</span>
+            </div>
+            <ul>
+              <li><code>/v1/inventario/*</code> — Almacenes (CRUD exclusivo <code>sistema</code>), documentos SAP (<code>101/311/303/305/261/551/701/702/102</code>), tránsito, conteo físico y Kardex inmutable.</li>
+              <li><code>/v1/productos</code> — Caramelería consolidada por sede/almacén y precios duales USD/Bs.</li>
+              <li><code>/v1/movimientos</code> y <code>/v1/integracion-pos</code> — Registro histórico e ingesta idempotente POS (VISTA).</li>
+            </ul>
+          </li>
+          <li class="api-group">
+            <div class="api-group-head">
+              <span class="api-group-title">3. Finanzas BCV, Reportes y Crons Cloud</span>
+              <span class="badge badge-info">3 routers</span>
+            </div>
+            <ul>
+              <li><code>/v1/tasa-bcv</code> — Consulta en vivo e histórico diario USD/EUR oficial.</li>
+              <li><code>/v1/reportes/*</code> — Exportación Excel/PDF de todos los módulos + actas PDF por documento ERP.</li>
+              <li><code>/v1/cron/*</code> — <code>bcv-sync</code>, <code>simular-operacion-11pm</code>, <code>reporte-ejecutivo-6am</code>, <code>preview-pdf</code> y <code>status</code>.</li>
+            </ul>
+          </li>
+          <li class="api-group">
+            <div class="api-group-head">
+              <span class="api-group-title">4. Personal, Turnos y Seguridad RBAC</span>
+              <span class="badge badge-info">5 routers</span>
+            </div>
+            <ul>
+              <li><code>/v1/auth</code> — Login JWT, perfil autenticado y cambio obligatorio de contraseña.</li>
+              <li><code>/v1/usuarios</code> y <code>/v1/permisos</code> — Administración de cuentas, roles base y overrides granulares.</li>
+              <li><code>/v1/empleados</code> y <code>/v1/turnos</code> — Disponibilidad de personal y cuadrantes multi-sala por área.</li>
+            </ul>
+          </li>
+        </ol>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 24%;">Integración Externa</th>
+                <th style="width: 18%;">Protocolo</th>
+                <th style="width: 44%;">Propósito y Estrategia de Resiliencia</th>
+                <th style="width: 14%;" class="center">Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>BCV Oficial + DolarAPI</strong></td>
+                <td>HTTPS Scraping / JSON</td>
+                <td>Obtiene tasas oficiales USD y EUR; fallback automático a DolarAPI y persistencia en <code>tasa_cambio_bcv</code>.</td>
+                <td class="center"><span class="badge badge-approved">✓ Producción</span></td>
+              </tr>
+              <tr>
+                <td><strong>Google Apps Script → Gmail</strong></td>
+                <td>HTTPS POST (443)</td>
+                <td>Puente gratuito sin bloqueo regional (VE) ni bloqueo SMTP de Render Free; despacha HTML + PDF a cualquier destinatario. Incluye fallback Resend API y SMTP TLS.</td>
+                <td class="center"><span class="badge badge-approved">✓ Producción</span></td>
+              </tr>
+              <tr>
+                <td><strong>Conector POS VISTA</strong></td>
+                <td>Adapter (CSV / DB / API)</td>
+                <td>Patrón Adapter desacoplado configurable por entorno para ingesta idempotente de ventas POS.</td>
+                <td class="center"><span class="badge badge-neutral">● Configurable</span></td>
+              </tr>
+              <tr>
+                <td><strong>GitHub → Vercel &amp; Render</strong></td>
+                <td>Webhooks CI/CD</td>
+                <td>Repositorio privado <code>ricardogp23/CINES_UNIDOS</code> dispara despliegue automático en cada commit a <code>main</code>.</td>
+                <td class="center"><span class="badge badge-approved">✓ Activo</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECCIÓN 5: BASE DE DATOS -->
+      <section id="sec-5" class="doc-section page-break">
+        <h2><span class="sec-index">05</span>Base de Datos y Modelo Relacional ERP</h2>
+        <p class="lead">
+          Persistencia centralizada en <strong>PostgreSQL 17.12</strong> gestionado por <strong>Supabase</strong> (<code>us-east-1</code>) con <strong>21 tablas</strong>, <strong>15 migraciones Alembic</strong>, restricciones <code>CHECK</code> anti-negativos y conexión vía <strong>Supavisor Session Pooler IPv4 (:5432, SSL)</strong>.
+        </p>
+
+        <div class="pull-strip">
+          <div class="pull-figure">66 almacenes · 20 sedes</div>
+          <p class="pull-copy">
+            Cada sede cuenta con 3 almacenes físicos (<code>DEP-*</code>, <code>CAR-*</code>, <code>FRI-*</code> = 60 físicos), más la ubicación puente <code>TRN-CIRCUITO</code> y 5 contrapartidas virtuales (<code>VIR-PROVEEDOR</code>, <code>VIR-POS</code>, <code>VIR-MERMA</code>, <code>VIR-CONSUMO</code>, <code>VIR-AJUSTE</code>) que garantizan contabilidad de inventario en doble partida.
+          </p>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 24%;">Dominio de Datos</th>
+                <th style="width: 44%;">Tablas PostgreSQL</th>
+                <th style="width: 12%;" class="num">Tablas</th>
+                <th style="width: 20%;">Reglas de Integridad</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Operación y Sedes</strong></td>
+                <td><code>cines</code>, <code>salas</code>, <code>incidencias</code>, <code>incidencia_estados</code>, <code>incidencia_bitacora</code></td>
+                <td class="num">5</td>
+                <td>FK estrictas + equipos JSONB</td>
+              </tr>
+              <tr>
+                <td><strong>Mantenimiento (CMMS)</strong></td>
+                <td><code>activos</code>, <code>ordenes_de_trabajo</code></td>
+                <td class="num">2</td>
+                <td>Enums nativos PostgreSQL</td>
+              </tr>
+              <tr>
+                <td><strong>Inventario ERP y POS</strong></td>
+                <td><code>productos</code>, <code>almacenes</code>, <code>stock_almacen</code>, <code>documentos_inventario</code>, <code>documento_inventario_lineas</code>, <code>movimientos_inventario</code>, <code>registros_venta_pos</code></td>
+                <td class="num">7</td>
+                <td><code>CHECK &gt;= 0</code> + <code>FOR UPDATE</code> + Kardex inmutable</td>
+              </tr>
+              <tr>
+                <td><strong>Personal y Accesos</strong></td>
+                <td><code>empleados</code>, <code>usuario_permisos</code>, <code>turnos</code>, <code>turno_salas</code></td>
+                <td class="num">4</td>
+                <td>RBAC base + overrides por acción</td>
+              </tr>
+              <tr>
+                <td><strong>Finanzas y Gobierno Cloud</strong></td>
+                <td><code>tasa_cambio_bcv</code>, <code>cron_ejecuciones_log</code>, <code>sistema_configuracion</code> (+ <code>alembic_version</code>)</td>
+                <td class="num">3</td>
+                <td>Histórico único diario + bitácora crons</td>
+              </tr>
+              <tr class="total-row">
+                <td>TOTAL ESQUEMA PRODUCTIVO</td>
+                <td>Base de datos <code>postgres</code> en Supabase (<code>sdcwzkbtuauqfuahrafm</code>) · Rol dedicado <code>cines_app</code></td>
+                <td class="num">21</td>
+                <td>15 revisiones Alembic al día</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECCIÓN 6: AUTOMATIZACIÓN Y CRONS -->
+      <section id="sec-6" class="doc-section page-break">
+        <h2><span class="sec-index">06</span>Automatización, Crons (<code>pg_cron</code>) y Reportería</h2>
+        <p class="lead">
+          La programación reside nativamente dentro de PostgreSQL en Supabase mediante las extensiones <code>pg_cron</code>, <code>pg_net</code> y <code>supabase_vault</code>. Se ejecutan <strong>7 trabajos diarios</strong> sincronizados en hora de Venezuela (UTC-4), incluyendo pings despertadores para instancias gratuitas en reposo.
+        </p>
+
+        <div class="timeline">
+          <div class="timeline-item">
+            <span class="timeline-dot timeline-dot--wake"></span>
+            <div class="timeline-head">
+              <span class="timeline-time">10:58 PM VET (02:58 UTC)</span>
+              <span class="badge badge-neutral">Wake-up</span>
+              <code>cines_wakeup_1058pm_ve</code>
+            </div>
+            <p class="timeline-desc">Invoca <code>GET /health</code> con timeout de 60 s para despertar el contenedor Docker de Render antes del cierre nocturno.</p>
+          </div>
+
+          <div class="timeline-item">
+            <span class="timeline-dot"></span>
+            <div class="timeline-head">
+              <span class="timeline-time">11:00 PM VET (03:00 UTC)</span>
+              <span class="badge badge-info">Operación ERP</span>
+              <code>cines_simulacion_erp_1100pm_ve</code>
+            </div>
+            <p class="timeline-desc">Dispara <code>POST /v1/cron/simular-operacion-11pm</code>. Registra recepciones <code>101</code>, surtidos <code>311</code>, salidas POS <code>261</code>, mermas <code>551</code>, recepciones <code>305</code> y transferencias <code>303</code> en 5–8 sedes aleatorias. Pausable desde <code>sistema_configuracion</code> sin redeploy.</p>
+          </div>
+
+          <div class="timeline-item">
+            <span class="timeline-dot timeline-dot--wake"></span>
+            <div class="timeline-head">
+              <span class="timeline-time">12:58 AM VET (04:58 UTC)</span>
+              <span class="badge badge-neutral">Wake-up</span>
+              <code>cines_wakeup_1258am_ve</code>
+            </div>
+            <p class="timeline-desc">Despierta Render antes de la captura oficial de tasas cambiarias.</p>
+          </div>
+
+          <div class="timeline-item">
+            <span class="timeline-dot"></span>
+            <div class="timeline-head">
+              <span class="timeline-time">01:00 AM VET (05:00 UTC)</span>
+              <span class="badge badge-approved">✓ Financiero BCV</span>
+              <code>cines_bcv_sync_0100am_ve</code>
+            </div>
+            <p class="timeline-desc">Ejecuta <code>POST /v1/cron/bcv-sync</code> (hasta 3 reintentos), actualiza USD/EUR en <code>tasa_cambio_bcv</code> y valida la escritura real marcando <code>verificado = true</code> en <code>cron_ejecuciones_log</code>.</p>
+          </div>
+
+          <div class="timeline-item">
+            <span class="timeline-dot"></span>
+            <div class="timeline-head">
+              <span class="timeline-time">01:15 AM VET (05:15 UTC)</span>
+              <span class="badge badge-medium">◆ Auditor SQL</span>
+              <code>cines_bcv_verify_0115am_ve</code>
+            </div>
+            <p class="timeline-desc">Función PL/pgSQL <code>public.verificar_bcv_1am()</code> ejecutada dentro de Supabase: confirma si existe tasa del día verificada y, en caso contrario, registra alerta y relanza automáticamente la sincronización.</p>
+          </div>
+
+          <div class="timeline-item">
+            <span class="timeline-dot timeline-dot--wake"></span>
+            <div class="timeline-head">
+              <span class="timeline-time">05:58 AM VET (09:58 UTC)</span>
+              <span class="badge badge-neutral">Wake-up</span>
+              <code>cines_wakeup_0558am_ve</code>
+            </div>
+            <p class="timeline-desc">Despierta el contenedor Docker antes de la generación del informe ejecutivo matutino.</p>
+          </div>
+
+          <div class="timeline-item">
+            <span class="timeline-dot"></span>
+            <div class="timeline-head">
+              <span class="timeline-time">06:00 AM VET (10:00 UTC)</span>
+              <span class="badge badge-approved">✓ Reporte PDF</span>
+              <code>cines_reporte_pdf_0600am_ve</code>
+            </div>
+            <p class="timeline-desc">Invoca <code>POST /v1/cron/reporte-ejecutivo-6am</code>: valida tasa BCV, construye el PDF vectorial con ReportLab (valorización de 20 sedes, actividad ERP 24h, tránsitos, alertas Caramelería e incidencias) y envía correo HTML inline + adjunto PDF vía Google Apps Script Bridge.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECCIÓN 7: SEGURIDAD Y GOBIERNO -->
+      <section id="sec-7" class="doc-section">
+        <h2><span class="sec-index">07</span>Seguridad, Autenticación y Gobierno de Accesos</h2>
+        <p class="lead">
+          El control de acceso combina autenticación JWT con una matriz híbrida de roles y permisos granulares, reforzada con políticas estrictas de segregación de funciones sobre los datos maestros del inventario.
+        </p>
+
+        <div class="matrix-2x2">
+          <div class="matrix-cell">
+            <h3>1. Identidad y Sesiones</h3>
+            <p>
+              Tokens <strong>JWT HS256</strong> firmados con <code>SECRET_KEY</code> (expiración 480 min) y contraseñas cifradas con <strong>bcrypt 4.0.1</strong>. Soporte de cambio forzado de contraseña en primer ingreso (<code>debe_cambiar_password</code>).
+            </p>
+          </div>
+          <div class="matrix-cell matrix-cell--accent">
+            <h3>2. RBAC Híbrido y Gobierno ERP</h3>
+            <p>
+              Cinco roles (<code>sistema</code>, <code>gerente</code>, <code>supervisor</code>, <code>tecnico</code>, <code>acomodador</code>) más tabla <code>usuario_permisos</code> para overrides por módulo/acción. La creación, edición y desactivación de almacenes y tránsitos está bloqueada (HTTP 403) a todo rol distinto de <code>sistema</code>.
+            </p>
+          </div>
+          <div class="matrix-cell matrix-cell--accent">
+            <h3>3. Protección de Crons y Secretos</h3>
+            <p>
+              Los endpoints <code>/v1/cron/*</code> validan <code>X-Cron-Secret</code> con comparación en tiempo constante (<code>hmac.compare_digest</code>) almacenado cifrado en <strong>Supabase Vault</strong>, más locks de concurrencia e idempotencia diaria anti-duplicados.
+            </p>
+          </div>
+          <div class="matrix-cell">
+            <h3>4. Endurecimiento de Red y Contenedores</h3>
+            <p>
+              Contenedores Docker ejecutados como usuario no-root (<code>appuser</code> / <code>nextjs</code>) con <code>no-new-privileges</code>, conexiones SQL cifradas con <code>sslmode=require</code> y proxy BFF en Next.js que evita exponer cabeceras CORS abiertas en la API.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECCIÓN 8: DOCKER, ENTORNOS Y CALIDAD -->
+      <section id="sec-8" class="doc-section">
+        <h2><span class="sec-index">08</span>Contenedores Docker, Entornos y Aseguramiento de Calidad</h2>
+        <p class="lead">
+          El proyecto mantiene paridad exacta de código entre QA local, Producción local y Producción Cloud mediante imágenes Docker reproducibles y dos capas de pruebas automatizadas.
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 22%;">Entorno</th>
+                <th style="width: 26%;">Frontend / Backend</th>
+                <th style="width: 26%;">Base de Datos</th>
+                <th style="width: 26%;">Propósito y Uso</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Producción Cloud</strong></td>
+                <td>Vercel (<code>cines-unidos.vercel.app</code>) + Render Docker (<code>cines-unidos-api.onrender.com</code>)</td>
+                <td>Supabase PG 17.12 (<code>sdcwzkbtuauqfuahrafm</code>)</td>
+                <td>Operación en vivo 24/7 con 7 crons y correos automáticos (USD 0,00/mes).</td>
+              </tr>
+              <tr>
+                <td><strong>Docker Compose Cloud</strong></td>
+                <td><code>docker/Dockerfile.frontend</code> + <code>docker/Dockerfile.backend</code></td>
+                <td>Supabase externo (<code>docker-compose.supabase.yml</code>)</td>
+                <td>Ejecución local en contenedores apuntando a la BD en Supabase.</td>
+              </tr>
+              <tr>
+                <td><strong>Docker Compose Local</strong></td>
+                <td>Backend + Frontend + <code>postgres:17-alpine</code></td>
+                <td>Volumen persistente <code>cines_pg_data</code></td>
+                <td>Entorno autocontenido offline o respaldo rápido en cualquier servidor.</td>
+              </tr>
+              <tr>
+                <td><strong>QA Local Aislado</strong></td>
+                <td>Web <code>:3001</code> · API <code>:8011</code> (banner QA visible)</td>
+                <td>PostgreSQL local <code>cines_db_qa</code></td>
+                <td>Validación previa de cambios con datos de prueba sin afectar producción.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="two-col-sheet">
+          <div class="sheet-panel">
+            <h3>Verificación y Calidad de Código</h3>
+            <ul class="kv-list">
+              <li><span class="kv-key">Pruebas Backend</span><span class="kv-val"><code>pytest</code> · 7 suites (Auth/RBAC, CMMS, Inventario, POS, Turnos, VISTA)</span></li>
+              <li><span class="kv-key">Pruebas E2E Navegador</span><span class="kv-val"><code>Playwright</code> · 5 specs (Auth, Caramelería, CMMS, Incidencias, Turnos)</span></li>
+              <li><span class="kv-key">Análisis Estático</span><span class="kv-val"><code>mypy</code> (Python) + <code>tsc --noEmit</code> (TypeScript)</span></li>
+              <li><span class="kv-key">Observabilidad</span><span class="kv-val"><code>/health</code>, <code>/v1/cron/status</code>, <code>cron_ejecuciones_log</code></span></li>
+            </ul>
+          </div>
+
+          <div class="callout callout-warning" style="margin: 0;">
+            <div class="callout-title">⚠ Consideraciones Operativas de Capa Gratuita (USD 0,00/mes)</div>
+            <strong>1. Reposo en Render Free:</strong> tras 15 min sin tráfico, la primera petición toma ~45 s en despertar (mitigado en crons con los wake-ups 2 min antes).<br/>
+            <strong>2. Límite Supabase Free:</strong> 500 MB de almacenamiento (actualmente &lt;30 MB usados); los crons diarios evitan la pausa automática por 7 días de inactividad.<br/>
+            <strong>3. Cuota Gmail Apps Script:</strong> hasta 100 correos diarios gratuitos desde la cuenta corporativa/personal autorizada.
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="doc-footer">
+      <span>Cines Unidos · Plataforma Interna de Operaciones del Circuito</span>
+      <span>Generado el 19/12/2026 · Estándar Visual Ejecutivo v2.0</span>
+    </footer>
+  </div>
+</body>
+</html>

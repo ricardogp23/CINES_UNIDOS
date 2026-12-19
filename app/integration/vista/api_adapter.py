@@ -158,6 +158,18 @@ class VistaApiAdapter(VistaSource):
                         monto=Decimal(str(item["monto"])),
                         producto_sku=str(item["producto_sku"]).strip(),
                         cine_id=int(item["cine_id"]),
+                        cantidad=max(1, int(item.get("cantidad") or 1)),
+                        moneda=str(item.get("moneda") or "USD").strip().upper()[:8],
+                        tipo_transaccion=(
+                            "anulacion"
+                            if str(item.get("tipo_transaccion") or "").strip().lower() == "anulacion"
+                            else "venta"
+                        ),
+                        vista_order_id=(
+                            str(item["vista_order_id"]).strip()
+                            if item.get("vista_order_id")
+                            else None
+                        ),
                     )
                 )
             except (KeyError, ValueError) as exc:

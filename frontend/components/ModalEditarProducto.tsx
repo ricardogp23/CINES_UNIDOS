@@ -35,6 +35,8 @@ export function ModalEditarProducto({
   const [precioBs, setPrecioBs] = useState("");
   const [precio, setPrecio] = useState("");
   const [stockMinimo, setStockMinimo] = useState("");
+  const [vistaItemCode, setVistaItemCode] = useState("");
+  const [esCombo, setEsCombo] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
@@ -56,6 +58,8 @@ export function ModalEditarProducto({
         : String(producto.precio),
     );
     setStockMinimo(String(producto.stock_minimo));
+    setVistaItemCode(producto.vista_item_code ?? "");
+    setEsCombo(Boolean(producto.es_combo));
     setError(null);
   }, [producto, tasaBcvUsd]);
 
@@ -102,6 +106,8 @@ export function ModalEditarProducto({
               ? Number((precioNum * tasaBcvUsd).toFixed(2))
               : null,
         stock_minimo: minNum,
+        vista_item_code: vistaItemCode.trim() || null,
+        es_combo: esCombo,
       });
       onUpdated(actualizado);
     } catch (err) {
@@ -184,6 +190,32 @@ export function ModalEditarProducto({
           </div>
         </div>
 
+        <div className="grid gap-4 sm:grid-cols-2 items-end rounded-sm border border-subtle bg-page p-3">
+          <div>
+            <label htmlFor="edit-prod-vista-sku" className="mb-1 block text-small font-semibold text-heading">
+              Código SKU VISTA (Item_strItemId)
+            </label>
+            <input
+              id="edit-prod-vista-sku"
+              type="text"
+              maxLength={64}
+              value={vistaItemCode}
+              onChange={(event) => setVistaItemCode(event.target.value)}
+              placeholder="Ej. VST-0101"
+              className="w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body"
+            />
+          </div>
+          <label className="flex cursor-pointer items-center gap-2 pb-2 text-small font-semibold text-heading">
+            <input
+              type="checkbox"
+              checked={esCombo}
+              onChange={(event) => setEsCombo(event.target.checked)}
+              className="h-4 w-4 accent-[var(--color-primary)]"
+            />
+            Es combo / usa receta BOM
+          </label>
+        </div>
+
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="edit-prod-precio-bs" className="mb-1 block text-small font-semibold text-heading">
@@ -214,6 +246,32 @@ export function ModalEditarProducto({
               className="w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body tabular-nums"
             />
           </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2 items-end rounded-sm border border-subtle bg-page p-3">
+          <div>
+            <label htmlFor="edit-prod-vista-sku" className="mb-1 block text-small font-semibold text-heading">
+              Código SKU VISTA (Item_strItemId)
+            </label>
+            <input
+              id="edit-prod-vista-sku"
+              type="text"
+              maxLength={64}
+              value={vistaItemCode}
+              onChange={(event) => setVistaItemCode(event.target.value)}
+              placeholder="Ej. VST-0101"
+              className="w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body"
+            />
+          </div>
+          <label className="flex cursor-pointer items-center gap-2 pb-2 text-small font-semibold text-heading">
+            <input
+              type="checkbox"
+              checked={esCombo}
+              onChange={(event) => setEsCombo(event.target.checked)}
+              className="h-4 w-4 accent-[var(--color-primary)]"
+            />
+            Es combo / usa receta BOM
+          </label>
         </div>
 
         {error && (

@@ -39,6 +39,7 @@ export interface SalaUpdatePayload {
   nombre?: string;
   capacidad?: number;
   activa?: boolean;
+  vista_screen_number?: string | null;
 }
 
 export interface TasaBcv {

@@ -28,6 +28,8 @@ class ProductoRepository(BaseRepository[Producto]):
         cine_id: int | None = None,
         descripcion: str | None = None,
         foto_url: str | None = None,
+        vista_item_code: str | None = None,
+        es_combo: bool = False,
     ) -> Producto:
         producto = Producto(
             cine_id=cine_id,
@@ -39,6 +41,8 @@ class ProductoRepository(BaseRepository[Producto]):
             precio_bs=precio_bs,
             stock_actual=stock_actual,
             stock_minimo=stock_minimo,
+            vista_item_code=vista_item_code,
+            es_combo=es_combo,
         )
         self._db.add(producto)
         self._db.commit()
@@ -128,6 +132,8 @@ class ProductoRepository(BaseRepository[Producto]):
         precio_bs: Decimal | None = None,
         stock_actual: int | None = None,
         stock_minimo: int | None = None,
+        vista_item_code: str | None = None,
+        es_combo: bool | None = None,
     ) -> Producto:
         if nombre is not None:
             producto.nombre = nombre
@@ -143,6 +149,10 @@ class ProductoRepository(BaseRepository[Producto]):
             producto.stock_actual = stock_actual
         if stock_minimo is not None:
             producto.stock_minimo = stock_minimo
+        if vista_item_code is not None:
+            producto.vista_item_code = vista_item_code.strip() or None
+        if es_combo is not None:
+            producto.es_combo = es_combo
 
         self._db.add(producto)
         self._db.commit()

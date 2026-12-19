@@ -90,12 +90,14 @@ class SalaRepository(BaseRepository[Sala]):
         nombre: str,
         capacidad: int,
         activa: bool = True,
+        vista_screen_number: str | None = None,
     ) -> Sala:
         sala = Sala(
             cine_id=cine_id,
             nombre=nombre,
             capacidad=capacidad,
             activa=activa,
+            vista_screen_number=vista_screen_number,
         )
         self._db.add(sala)
         self._db.commit()
@@ -112,6 +114,7 @@ class SalaRepository(BaseRepository[Sala]):
         nombre: str | None = None,
         capacidad: int | None = None,
         activa: bool | None = None,
+        vista_screen_number: str | None = None,
     ) -> Sala:
         if cine_id is not None:
             sala.cine_id = cine_id
@@ -121,6 +124,8 @@ class SalaRepository(BaseRepository[Sala]):
             sala.capacidad = capacidad
         if activa is not None:
             sala.activa = activa
+        if vista_screen_number is not None:
+            sala.vista_screen_number = vista_screen_number.strip() or None
         self._db.add(sala)
         self._db.commit()
         updated = self.get_by_id_with_cine(sala.id)

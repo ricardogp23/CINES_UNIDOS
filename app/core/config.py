@@ -25,10 +25,12 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 480
 
     # --- Conector VISTA (Adapter Pattern) ---
-    vista_source: str = ""  # csv | db | api
+    vista_source: str = ""  # csv | db | api | connect
     vista_csv_path: str = ""
     vista_csv_processed_dir: str = ""
 
+    vista_db_dialect: str = "postgresql"  # postgresql | mssql_pyodbc | mssql_pymssql
+    vista_db_odbc_driver: str = "ODBC Driver 18 for SQL Server"
     vista_db_host: str = ""
     vista_db_port: int = 5432
     vista_db_name: str = ""
@@ -37,10 +39,16 @@ class Settings(BaseSettings):
     vista_db_query: str = ""
 
     vista_api_url: str = ""
-    vista_api_auth_type: str = "bearer"  # bearer | api_key
+    vista_api_auth_type: str = "bearer"  # bearer | api_key | connect_token
     vista_api_token: str = ""
     vista_api_key_header: str = "X-API-Key"
     vista_api_timeout_seconds: float = 15.0
+
+    # Vista Connect API / OCAPI (licencia oficial Vista Entertainment Solutions)
+    vista_connect_base_url: str = ""
+    vista_connect_token: str = ""
+    vista_connect_tenant_id: str = ""
+    vista_connect_timeout_seconds: float = 20.0
 
     # --- Tareas Programadas Cloud (Supabase pg_cron -> FastAPI) y Correo Ejecutivo ---
     cron_secret: str = ""
