@@ -81,16 +81,187 @@ def _render_facturacion_section_html(fac: dict[str, Any] | None) -> str:
     tot = fac["total"]
     top_tiendas = fac.get("top_tiendas") or []
     top_txt = (
-        " · ".join(f"<strong>{_esc(t['sede'])}</strong> ({_esc(t['usd'])}, {_esc(t['pct'])})" for t in top_tiendas)
+        " · ".join(f"<strong>{_esc(t['sede'])}</strong> ({_esc(t['usd'])}, {_esc(t['pct'])})" for t in top_tiendas[:3])
         if top_tiendas
         else "Sin movimientos en el corte"
     )
+    taq_mix = float(fac.get("taquilla_mix_pct", 67.0))
+    car_mix = float(fac.get("carameleria_mix_pct", 33.0))
+    sph_usd = fac.get("sph_usd", "$0.00")
+    periodo_lbl = fac.get("periodo_pdf_label") or fac["fecha_corte_label"]
+
+    # 1. Gráfico Semanal Taquilla (L-D) — Tiles estilo Cines Unidos Dark Strip (100% Gmail-safe)
+    dias_chart = fac.get("dias_semana_chart") or []
+    dias_cells = ""
+    if dias_chart:
+        max_dia_pct = max((float(d.get("pct", 0)) for d in dias_chart), default=1.0) or 1.0
+        for d in dias_chart:
+            pct = float(d.get("pct", 0))
+            is_peak = bool(d.get("es_pico"))
+            ratio = pct / max_dia_pct
+            ch = int(round(42 + ratio * 74))
+            bg = "#E4002B" if is_peak else f"rgb({ch},{ch},{ch + 3})"
+            pct_color = "#FF4D6A" if is_peak else "#E2E8F0"
+            pct_str = f"{pct:.0f}%" if pct >= 10 or pct == 0 else f"{pct:.1f}%"
+            dias_cells += (
+                f'<td width="14.28%" align="center" valign="top" style="padding:3px;">'
+                f'<div style="background:{bg};color:#FFFFFF;font-size:15px;font-weight:700;'
+                f'line-height:36px;height:36px;border-radius:4px;border:1px solid rgba(255,255,255,0.12);">{_esc(d["letra"])}</div>'
+                f'<div style="margin-top:5px;font-size:11px;font-weight:700;color:{pct_color};font-family:Consolas,monospace;">{pct_str}</div>'
+                f'<div style="margin-top:1px;font-size:9px;color:#94A3B8;font-family:Consolas,monospace;">{_esc(d["usd"])}</div>'
+                f'</td>'
+            )
+
+    dias_block = (
+        f"""
+              <!-- Gráfico de Taquilla por Día (L-D · Últimos 7 días) -->
+              <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:12px;background:#111113;border:1px solid #27272A;border-radius:6px;">
+                <tr>
+                  <td style="padding:12px 14px 6px 14px;">
+                    <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                      <tr>
+                        <td align="left" style="font-size:12px;font-weight:700;color:#FFFFFF;">
+                          Gráfico de Taquilla por Día (L–D)
+                        </td>
+                        <td align="right" style="font-size:10px;color:#A1A1AA;font-family:Consolas,monospace;">
+                          {_esc(periodo_lbl)} · {_esc(fac.get("semana_taquilla_usd", ""))} ({_esc(fac.get("semana_boletos", ""))} bol.)
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:4px 10px 12px 10px;">
+                    <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                      <tr>{dias_cells}</tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>"""
+        if dias_cells
+        else ""
+    )
+
+    # 2. Gráfico de Barras Verticales por Horario (11h–22h VET) + 4 Franjas Cinematográficas
+    horarios_chart = fac.get("horarios_chart") or []
+    franjas_chart = fac.get("franjas_chart") or []
+    horarios_cells = ""
+    for h in horarios_chart:
+        is_peak = bool(h.get("es_pico"))
+        bar_bg = "#C00A25" if is_peak else ("#475569" if h.get("sobre_promedio") else "#94A3B8")
+        bar_px = int(h.get("bar_px", 4))
+        pct = float(h.get("pct", 0))
+        pct_lbl = f"{pct:.0f}%" if pct >= 1 else ("&lt;1%" if pct > 0 else "")
+        pct_col = "#C00A25" if is_peak else "#64748B"
+        h_col = "#0F172A" if is_peak else "#64748B"
+        h_w = "700" if is_peak else "400"
+        horarios_cells += (
+            f'<td align="center" valign="bottom" style="padding:0 2px;width:8.33%;">'
+            f'<div style="font-size:9px;font-weight:700;color:{pct_col};font-family:Consolas,monospace;margin-bottom:3px;">{pct_lbl}</div>'
+            f'<div style="height:{bar_px}px;background:{bar_bg};border-radius:3px 3px 0 0;font-size:1px;line-height:1px;">&nbsp;</div>'
+            f'<div style="margin-top:4px;font-size:9px;font-weight:{h_w};color:{h_col};font-family:Consolas,monospace;">{_esc(h["hora"])}</div>'
+            f'</td>'
+        )
+
+    franjas_cells = ""
+    for f in franjas_chart:
+        is_top = bool(f.get("es_pico"))
+        lbl_col = "#C00A25" if is_top else "#475569"
+        franjas_cells += (
+            f'<td width="25%" valign="top" style="padding:6px 6px 2px 6px;">'
+            f'<div style="font-size:10px;font-weight:{"700" if is_top else "600"};color:{lbl_col};">{_esc(f["nombre"])} <span style="color:#94A3B8;font-weight:400;">({_esc(f["rango"])})</span></div>'
+            f'<div style="font-size:11px;font-weight:700;color:#0F172A;font-family:Consolas,monospace;margin-top:2px;">{_esc(f["usd"])} <span style="color:{lbl_col};">({_esc(f["pct"])})</span></div>'
+            f'</td>'
+        )
+
+    horarios_block = (
+        f"""
+              <!-- Gráfico de Facturación por Horario (Hora Venezuela VET) -->
+              <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:12px;background:#FFFFFF;border:1px solid #D0D5DD;border-radius:6px;">
+                <tr>
+                  <td style="padding:10px 14px 6px 14px;border-bottom:1px solid #E2E8F0;">
+                    <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                      <tr>
+                        <td align="left" style="font-size:12px;font-weight:700;color:#0F172A;">
+                          Curva Horaria de Facturación — Taquilla (11h–22h VET)
+                        </td>
+                        <td align="right" style="font-size:10px;color:#64748B;">
+                          Pico: <strong style="color:#C00A25;">{_esc(taq['hora_pico'])}</strong>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:12px 10px 6px 10px;">
+                    <table width="100%" cellpadding="0" cellspacing="0" border="0" style="height:105px;">
+                      <tr>{horarios_cells}</tr>
+                    </table>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:4px 8px 10px 8px;border-top:1px solid #E2E8F0;background:#FBFCFC;">
+                    <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                      <tr>{franjas_cells}</tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>"""
+        if horarios_cells
+        else ""
+    )
+
+    # 3. Gráfico Horizontal Top 5 Películas en Cartelera
+    top_pels = fac.get("top_peliculas_chart") or []
+    pel_rows = ""
+    for idx, p in enumerate(top_pels):
+        bar_col = "#C00A25" if p.get("es_lider") else "#4A1520"
+        bar_w = int(p.get("bar_pct", 10))
+        pel_rows += (
+            f'<tr>'
+            f'<td style="padding:6px 12px 2px 12px;">'
+            f'<table width="100%" cellpadding="0" cellspacing="0" border="0">'
+            f'<tr>'
+            f'<td align="left" style="font-size:11px;font-weight:700;color:#0F172A;">{idx + 1}. {_esc(p["titulo"])} '
+            f'<span style="font-weight:400;color:#64748B;">({_esc(p["formato"])})</span></td>'
+            f'<td align="right" style="font-size:11px;font-family:Consolas,monospace;color:#0F172A;white-space:nowrap;">'
+            f'<span style="color:#64748B;">{_esc(p["boletos"])} bol. · {_esc(p["ocupacion"])} · </span>'
+            f'<strong style="color:{"#C00A25" if p.get("es_lider") else "#0F172A"};">{_esc(p["usd"])} ({_esc(p["pct"])})</strong>'
+            f'</td>'
+            f'</tr>'
+            f'</table>'
+            f'<table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:4px;background:#F1F5F9;border-radius:3px;">'
+            f'<tr>'
+            f'<td width="{bar_w}%" style="height:6px;background:{bar_col};border-radius:3px;font-size:1px;line-height:1px;">&nbsp;</td>'
+            f'<td width="{max(0, 100 - bar_w)}%" style="height:6px;font-size:1px;line-height:1px;">&nbsp;</td>'
+            f'</tr>'
+            f'</table>'
+            f'</td>'
+            f'</tr>'
+        )
+
+    peliculas_block = (
+        f"""
+              <!-- Top 5 Películas en Cartelera (Barras proporcionales) -->
+              <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:12px;background:#FFFFFF;border:1px solid #D0D5DD;border-radius:6px;">
+                <tr>
+                  <td style="padding:9px 12px;border-bottom:1px solid #E2E8F0;font-size:12px;font-weight:700;color:#0F172A;">
+                    Top 5 Películas en Cartelera · Participación de Taquilla ({_esc(periodo_lbl)})
+                  </td>
+                </tr>
+                {pel_rows}
+                <tr><td style="height:8px;"></td></tr>
+              </table>"""
+        if pel_rows
+        else ""
+    )
+
     return f"""
           <!-- Resumen Ejecutivo de Facturación (Taquilla y Caramelería) -->
           <tr>
             <td style="padding:4px 24px 16px 24px;">
               <div style="font-size:12px;font-weight:700;color:#4A1520;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">
-                Resumen Ejecutivo de Facturación · Corte {_esc(fac['fecha_corte_label'])} (IVA 16% Venezuela)
+                Resumen Ejecutivo de Facturación y Ventas · Corte {_esc(fac['fecha_corte_label'])} (IVA 16% Venezuela)
               </div>
               <table width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #D0D5DD;border-collapse:collapse;font-size:12px;">
                 <tr style="background:#4A1520;color:#FFFFFF;">
@@ -122,10 +293,28 @@ def _render_facturacion_section_html(fac: dict[str, Any] | None) -> str:
                   <td align="right" style="padding:9px 10px;font-family:Consolas,monospace;color:#0F172A;font-weight:700;">{_esc(tot['total_con_iva_bs'])}</td>
                 </tr>
               </table>
-              <div style="margin-top:8px;font-size:11px;color:#475569;line-height:1.5;">
-                <strong style="color:#0F172A;">Película líder:</strong> {_esc(fac['pelicula_lider'])} ({_esc(fac['pelicula_lider_pct'])}) &nbsp;·&nbsp;
-                <strong style="color:#0F172A;">Top sedes taquilla:</strong> {top_txt}
+
+              <!-- Barra de Mix Taquilla vs Caramelería + SPH -->
+              <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:8px;">
+                <tr>
+                  <td width="{max(5, int(round(taq_mix)))}%" style="height:8px;background:#C00A25;border-radius:3px 0 0 3px;font-size:1px;line-height:1px;">&nbsp;</td>
+                  <td width="{max(5, 100 - int(round(taq_mix)))}%" style="height:8px;background:#4A1520;border-radius:0 3px 3px 0;font-size:1px;line-height:1px;">&nbsp;</td>
+                </tr>
+              </table>
+              <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:4px;font-size:11px;color:#475569;">
+                <tr>
+                  <td align="left"><strong style="color:#C00A25;">&#9632; Taquilla {taq_mix:.1f}%</strong> &nbsp;·&nbsp; <strong style="color:#4A1520;">&#9632; Caramelería {car_mix:.1f}%</strong></td>
+                  <td align="right"><strong style="color:#0F172A;">SPH Caramelería:</strong> {_esc(sph_usd)} / bol.</td>
+                </tr>
+              </table>
+
+              <div style="margin-top:6px;font-size:11px;color:#475569;line-height:1.5;">
+                <strong style="color:#0F172A;">Película líder ({_esc(fac['fecha_corte_label'])}):</strong> {_esc(fac['pelicula_lider'])} ({_esc(fac['pelicula_lider_pct'])}) &nbsp;·&nbsp;
+                <strong style="color:#0F172A;">Top sedes:</strong> {top_txt}
               </div>
+              {dias_block}
+              {horarios_block}
+              {peliculas_block}
             </td>
           </tr>"""
 
@@ -459,16 +648,17 @@ def send_daily_executive_email(
     bundle: ReporteEjecutivoDiarioBundle,
     *,
     recipients_override: list[str] | None = None,
+    subject_override: str | None = None,
     db: Session | None = None,
 ) -> dict[str, Any]:
-    """Envía el reporte ejecutivo diario (Operaciones + Facturación) con ambos PDFs adjuntos."""
+    """Envía el reporte ejecutivo diario (Operaciones + Facturación) con todos los PDFs del bundle."""
     recipients = recipients_override if recipients_override is not None else parse_recipients(db=db)
     if not recipients:
         raise ValueError(
             "No hay destinatarios configurados. Configure REPORT_RECIPIENTS en .env o sistema_configuracion."
         )
 
-    subject = f"[Cines Unidos] Reporte Ejecutivo y Facturación — {bundle.fecha_iso}"
+    subject = subject_override or f"[Cines Unidos] Reporte Ejecutivo y Facturación — {bundle.fecha_iso}"
     html_body = render_executive_email_html(bundle)
     attachments = _collect_attachments(bundle)
 

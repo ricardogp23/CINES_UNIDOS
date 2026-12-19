@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 
+import { ViewportPortal } from "@/components/ViewportPortal";
 import { api, errorMessage } from "@/lib/api";
 import type {
   Almacen,
@@ -318,13 +319,14 @@ export function OperacionInventarioModal({
   const tipoMeta = TIPOS_OP.find((t) => t.value === tipo) ?? TIPOS_OP[0]!;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="modal-op-inv-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-overlay p-4"
-    >
-      <div className="reveal-panel flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-md border border-subtle bg-surface">
+    <ViewportPortal>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-op-inv-title"
+        className="backdrop-enter fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-overlay px-3 pb-6 pt-5 backdrop-blur-[2px] sm:px-5 sm:pt-7"
+      >
+        <div className="reveal-panel flex max-h-[calc(100dvh-3.5rem)] w-full max-w-4xl flex-col overflow-hidden rounded-md border border-subtle bg-surface shadow-2xl">
         <div className="flex items-center justify-between border-b border-subtle px-5 py-4">
           <div>
             <h2 id="modal-op-inv-title" className="text-h2 text-heading">
@@ -619,7 +621,8 @@ export function OperacionInventarioModal({
             </div>
           </div>
         </form>
+        </div>
       </div>
-    </div>
+    </ViewportPortal>
   );
 }

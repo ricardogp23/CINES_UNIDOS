@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState } from "react";
 
+import { ViewportPortal } from "@/components/ViewportPortal";
 import { api, errorMessage } from "@/lib/api";
 import { formatFecha } from "@/lib/format";
 import type {
@@ -136,16 +137,17 @@ export function DetalleDocumentoErpModal({
   const estBadge = doc ? ESTADO_BADGE[doc.estado] : null;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={titleId}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-overlay p-3 backdrop-blur-[2px] sm:p-5"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div className="reveal-panel flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-md border border-subtle bg-surface">
+    <ViewportPortal>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="backdrop-enter fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-overlay px-3 pb-6 pt-5 backdrop-blur-[2px] sm:px-5 sm:pt-8"
+        onMouseDown={(e) => {
+          if (e.target === e.currentTarget) onClose();
+        }}
+      >
+        <div className="reveal-panel flex max-h-[calc(100dvh-3.5rem)] w-full max-w-4xl flex-col overflow-hidden rounded-md border border-subtle bg-surface shadow-2xl">
         {/* Cabecera */}
         <header className="flex shrink-0 items-start justify-between gap-4 border-b border-subtle px-5 py-4">
           <div className="min-w-0">
@@ -512,7 +514,8 @@ export function DetalleDocumentoErpModal({
             Cerrar
           </button>
         </footer>
+        </div>
       </div>
-    </div>
+    </ViewportPortal>
   );
 }

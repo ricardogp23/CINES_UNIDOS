@@ -1,5 +1,7 @@
 "use client";
 
+import { ViewportPortal } from "@/components/ViewportPortal";
+
 interface CinesLoaderOverlayProps {
   visible: boolean;
   label?: string;
@@ -16,17 +18,18 @@ export function CinesLoaderOverlay({
   if (!visible) return null;
 
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      aria-busy="true"
-      style={{
-        backgroundColor: "color-mix(in srgb, var(--bg-page) 68%, transparent)",
-        backdropFilter: "blur(5px)",
-        WebkitBackdropFilter: "blur(5px)",
-      }}
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center transition-opacity duration-200 ease-out"
-    >
+    <ViewportPortal>
+      <div
+        role="status"
+        aria-live="polite"
+        aria-busy="true"
+        style={{
+          backgroundColor: "color-mix(in srgb, var(--bg-page) 68%, transparent)",
+          backdropFilter: "blur(5px)",
+          WebkitBackdropFilter: "blur(5px)",
+        }}
+        className="fixed inset-0 z-50 flex flex-col items-center justify-center transition-opacity duration-200 ease-out"
+      >
       <div className="flex flex-col items-center gap-3.5 rounded-[14px] border border-subtle bg-surface px-8 py-6 shadow-xl">
         {/* Anillo rotatorio + Isotipo oficial Cines Unidos */}
         <div className="relative flex h-20 w-20 items-center justify-center">
@@ -80,5 +83,6 @@ export function CinesLoaderOverlay({
         </div>
       </div>
     </div>
+    </ViewportPortal>
   );
 }

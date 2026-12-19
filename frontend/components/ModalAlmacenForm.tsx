@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState, type FormEvent } from "react";
 
+import { ViewportPortal } from "@/components/ViewportPortal";
 import { api, errorMessage } from "@/lib/api";
 import type { Almacen, Sede, TipoAlmacen } from "@/types";
 
@@ -159,19 +160,20 @@ export function ModalAlmacenForm({
   }
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={titleId}
-      onClick={() => {
-        if (!guardando) onClose();
-      }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-overlay p-4 backdrop-blur-[2px]"
-    >
+    <ViewportPortal>
       <div
-        onClick={(e) => e.stopPropagation()}
-        className="reveal-panel w-full max-w-lg rounded-md border border-subtle bg-surface"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        onClick={() => {
+          if (!guardando) onClose();
+        }}
+        className="backdrop-enter fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-overlay px-4 pb-6 pt-6 backdrop-blur-[2px] sm:pt-10"
       >
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="reveal-panel max-h-[calc(100dvh-4rem)] w-full max-w-lg overflow-y-auto rounded-md border border-subtle bg-surface shadow-2xl"
+        >
         <div className="flex items-start justify-between gap-4 border-b border-subtle px-5 py-4">
           <div>
             <h2 id={titleId} className="text-h2 font-bold text-heading">
@@ -331,7 +333,8 @@ export function ModalAlmacenForm({
             </button>
           </div>
         </form>
+        </div>
       </div>
-    </div>
+    </ViewportPortal>
   );
 }

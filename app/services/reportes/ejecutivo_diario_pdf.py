@@ -65,6 +65,7 @@ def build_reporte_ejecutivo_diario(
     db: Session,
     *,
     autor: str = "Cines Unidos · Automatización 06:00 AM VET",
+    incluir_todos_pdfs_facturacion: bool = False,
 ) -> ReporteEjecutivoDiarioBundle:
     """Genera el PDF ejecutivo diario y el resumen estructurado para correo electrónico."""
     now_ve = datetime.now(TZ_VE)
@@ -468,12 +469,26 @@ def build_reporte_ejecutivo_diario(
 
     pel_dia = fac_svc.obtener_peliculas(fecha_desde=fecha_fac_corte, fecha_hasta=fecha_fac_corte)
     fac_desde_pdf = fecha_fac_corte - timedelta(days=6)
+    taq_semana = fac_svc.obtener_taquilla(fecha_desde=fac_desde_pdf, fecha_hasta=fecha_fac_corte)
+    car_semana = fac_svc.obtener_carameleria(fecha_desde=fac_desde_pdf, fecha_hasta=fecha_fac_corte)
+    pel_semana = fac_svc.obtener_peliculas(fecha_desde=fac_desde_pdf, fecha_hasta=fecha_fac_corte)
+
     fac_pdf_bytes, _, fac_pdf_filename = fac_svc.exportar_pdf(
         vista="consolidado",
         fecha_desde=fac_desde_pdf,
         fecha_hasta=fecha_fac_corte,
         actor=None,
     )
+    extra_pdfs: list[tuple[str, bytes]] = [(fac_pdf_filename, fac_pdf_bytes)]
+    if incluir_todos_pdfs_facturacion:
+        for vista_extra in ("resumen_ejecutivo", "taquilla", "carameleria", "peliculas"):
+            p_bytes, _, p_fn = fac_svc.exportar_pdf(
+                vista=vista_extra,  # type: ignore[arg-type]
+                fecha_desde=fac_desde_pdf,
+                fecha_hasta=fecha_fac_corte,
+                actor=None,
+            )
+            extra_pdfs.append((p_fn, p_bytes))
 
     t_ins = taq_dia.insights
     c_ins = car_dia.insights
@@ -483,23 +498,103 @@ def build_reporte_ejecutivo_diario(
     tot_fac_base_bs = t_ins.base_sin_iva_bs + c_ins.base_sin_iva_bs
     tot_fac_con_iva_bs = t_ins.total_con_iva_bs + c_ins.total_con_iva_bs
 
+    taq_pct_mix = float((t_ins.total_con_iva_usd / tot_fac_con_iva_usd) * Decimal("100")) if tot_fac_con_iva_usd > 0 else 50.0
+    car_pct_mix = 100.0 - taq_pct_mix if tot_fac_con_iva_usd > 0 else 50.0
+    sph_dia = (c_ins.total_con_iva_usd / Decimal(t_ins.volumen_total)) if t_ins.volumen_total > 0 else Decimal("0.00")
+
     top_tiendas_taq = [
         {
             "sede": t.sede_nombre,
+            "ciudad": t.ciudad,
             "usd": _fmt_usd(t.total_con_iva_usd),
             "boletos": _fmt_int(t.volumen),
             "pct": f"{float(t.porcentaje_participacion):.1f}%",
         }
-        for t in taq_dia.por_tienda[:3]
+        for t in taq_dia.por_tienda[:5]
         if t.total_con_iva_usd > 0
     ]
 
+    # Datos para gráficos embebidos en el cuerpo HTML del correo (ventana semanal L–D y horarios 11h–22h)
+    dias_semana_chart = [
+        {
+            "letra": d.letra,
+            "nombre": d.nombre,
+            "pct": float(d.porcentaje),
+            "usd": _fmt_usd(d.total_con_iva_usd),
+            "es_pico": bool(d.es_pico and float(d.porcentaje) > 0),
+        }
+        for d in taq_semana.por_dia_semana
+    ]
+
+    horarios_vis = [h for h in taq_semana.por_horario if 11 <= h.hora <= 22]
+    max_h_usd = max((float(h.total_con_iva_usd) for h in horarios_vis), default=0.0)
+    tot_h_usd = sum(float(h.total_con_iva_usd) for h in horarios_vis)
+    avg_h_usd = (tot_h_usd / len([h for h in horarios_vis if float(h.total_con_iva_usd) > 0])) if tot_h_usd > 0 else 0.0
+    horarios_chart = [
+        {
+            "hora": f"{h.hora}h",
+            "pct": float(h.porcentaje),
+            "usd_val": float(h.total_con_iva_usd),
+            "usd": _fmt_usd(h.total_con_iva_usd),
+            "bar_px": max(4, int(round((float(h.total_con_iva_usd) / max_h_usd) * 76))) if max_h_usd > 0 and float(h.total_con_iva_usd) > 0 else 3,
+            "es_pico": bool(h.es_pico and float(h.total_con_iva_usd) > 0),
+            "sobre_promedio": float(h.total_con_iva_usd) >= avg_h_usd > 0,
+        }
+        for h in horarios_vis
+    ]
+    franjas_def = [
+        ("Matinée", "11–14h", 0, 13),
+        ("Tarde", "14–17h", 14, 16),
+        ("Estelar", "17–21h", 17, 20),
+        ("Nocturna", "21–24h", 21, 23),
+    ]
+    franjas_raw = []
+    for f_nom, f_rng, h_min, h_max in franjas_def:
+        s_usd = sum(float(h.total_con_iva_usd) for h in taq_semana.por_horario if h_min <= h.hora <= h_max)
+        s_pct = (s_usd / tot_h_usd * 100.0) if tot_h_usd > 0 else 0.0
+        franjas_raw.append((f_nom, f_rng, s_usd, s_pct))
+    max_franja = max((x[2] for x in franjas_raw), default=0.0)
+    franjas_chart = [
+        {
+            "nombre": f_nom,
+            "rango": f_rng,
+            "usd": _fmt_usd(s_usd),
+            "pct": f"{s_pct:.0f}%",
+            "es_pico": max_franja > 0 and s_usd == max_franja,
+        }
+        for f_nom, f_rng, s_usd, s_pct in franjas_raw
+    ]
+
+    top_peliculas_src = pel_semana.peliculas[:5]
+    max_pel_usd = max((float(p.total_con_iva_usd) for p in top_peliculas_src), default=1.0)
+    top_peliculas_chart = [
+        {
+            "titulo": p.pelicula_titulo,
+            "formato": ", ".join(p.formatos[:2]) if p.formatos else "2D",
+            "boletos": _fmt_int(p.boletos_vendidos),
+            "ocupacion": f"{float(p.ocupacion_pct):.0f}%",
+            "usd": _fmt_usd(p.total_con_iva_usd),
+            "pct": f"{float(p.porcentaje_participacion):.1f}%",
+            "bar_pct": max(6, int(round((float(p.total_con_iva_usd) / max_pel_usd) * 100))) if max_pel_usd > 0 else 6,
+            "es_lider": idx == 0,
+        }
+        for idx, p in enumerate(top_peliculas_src)
+    ]
+
+    tot_sem_con_iva = taq_semana.insights.total_con_iva_usd + car_semana.insights.total_con_iva_usd
     facturacion_resumen: dict[str, Any] = {
         "fecha_corte_label": fecha_fac_corte.strftime("%d/%m/%Y"),
         "periodo_pdf_label": f"{fac_desde_pdf.strftime('%d/%m/%Y')} al {fecha_fac_corte.strftime('%d/%m/%Y')}",
         "pdf_filename": fac_pdf_filename,
         "pelicula_lider": pel_dia.pelicula_lider or "Sin cartelera registrada",
         "pelicula_lider_pct": f"{float(pel_dia.pelicula_lider_pct):.1f}%",
+        "taquilla_mix_pct": round(taq_pct_mix, 1),
+        "carameleria_mix_pct": round(car_pct_mix, 1),
+        "sph_usd": _fmt_usd(sph_dia),
+        "semana_total_usd": _fmt_usd(tot_sem_con_iva),
+        "semana_taquilla_usd": _fmt_usd(taq_semana.insights.total_con_iva_usd),
+        "semana_carameleria_usd": _fmt_usd(car_semana.insights.total_con_iva_usd),
+        "semana_boletos": _fmt_int(taq_semana.insights.volumen_total),
         "taquilla": {
             "base_sin_iva_usd": _fmt_usd(t_ins.base_sin_iva_usd),
             "iva_usd": _fmt_usd(t_ins.iva_usd),
@@ -526,6 +621,10 @@ def build_reporte_ejecutivo_diario(
             "total_con_iva_bs": _fmt_bs(tot_fac_con_iva_bs),
         },
         "top_tiendas": top_tiendas_taq,
+        "dias_semana_chart": dias_semana_chart,
+        "horarios_chart": horarios_chart,
+        "franjas_chart": franjas_chart,
+        "top_peliculas_chart": top_peliculas_chart,
     }
 
     # KPIs 3x2 y highlights para el cuerpo HTML del correo
@@ -642,6 +741,6 @@ def build_reporte_ejecutivo_diario(
         kpis_email=kpis_email,
         highlights=highlights,
         metricas=metricas,
-        extra_attachments=[(fac_pdf_filename, fac_pdf_bytes)],
+        extra_attachments=extra_pdfs,
         facturacion_resumen=facturacion_resumen,
     )

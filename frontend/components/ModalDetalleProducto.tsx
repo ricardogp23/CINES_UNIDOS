@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
+import { ViewportPortal } from "@/components/ViewportPortal";
 import { CATEGORIA_LABEL, formatBolivares, formatMoneda } from "@/lib/format";
 import type {
   EstadoStock,
@@ -144,18 +145,19 @@ export function ModalDetalleProducto({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-overlay p-2 backdrop-blur-[2px] sm:p-4"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) cerrar();
-      }}
-    >
+    <ViewportPortal>
       <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className="flex h-[93dvh] w-[96vw] max-w-[1440px] flex-col overflow-hidden rounded-lg border border-subtle bg-surface"
+        className="backdrop-enter fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-overlay px-2 pb-4 pt-4 backdrop-blur-[2px] sm:px-4 sm:pt-6"
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget) cerrar();
+        }}
       >
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={titleId}
+          className="reveal-panel flex h-[calc(100dvh-2.5rem)] w-[96vw] max-w-[1440px] flex-col overflow-hidden rounded-lg border border-subtle bg-surface shadow-2xl"
+        >
         {/* Cabecera superior fija con foto protagonista del producto + KPIs */}
         <header className="shrink-0 border-b border-subtle bg-surface px-5 py-4 sm:px-6">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -511,6 +513,7 @@ export function ModalDetalleProducto({
           </div>
         </div>
       )}
-    </div>
+      </div>
+    </ViewportPortal>
   );
 }

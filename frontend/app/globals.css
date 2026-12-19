@@ -213,15 +213,15 @@ html.dark .btn-primary-dark {
 }
 
 .route-enter {
-  animation: route-stage-enter 240ms var(--ease-out) both;
+  animation: route-stage-enter 240ms var(--ease-out) backwards;
 }
 
 .breadcrumb-enter {
-  animation: breadcrumb-enter 180ms var(--ease-out) both;
+  animation: breadcrumb-enter 180ms var(--ease-out) backwards;
 }
 
 .panel-stagger {
-  animation: panel-stagger-in 320ms var(--ease-out) both;
+  animation: panel-stagger-in 320ms var(--ease-out) backwards;
   animation-delay: var(--stagger-delay, 0ms);
 }
 
