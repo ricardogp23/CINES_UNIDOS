@@ -67,6 +67,11 @@ export default function ChecklistsPage() {
   const [autoIncidencias, setAutoIncidencias] = useState<boolean>(true);
   const [guardandoItem, setGuardandoItem] = useState<number | null>(null);
   const [finalizando, setFinalizando] = useState<boolean>(false);
+  const [modalFirma, setModalFirma] = useState<{
+    paso: "confirmar" | "firmada";
+    auditoria: ChecklistAuditoriaDetalle;
+  } | null>(null);
+  const [descargandoActa, setDescargandoActa] = useState<boolean>(false);
 
   // Datos de tablero e historial
   const [resumen, setResumen] = useState<ChecklistDashboardResumen | null>(null);
@@ -231,15 +236,40 @@ export default function ChecklistsPage() {
         auto_crear_incidencias_criticas: autoIncidencias,
       });
       setAuditoriaActiva(done);
+      setModalFirma({ paso: "firmada", auditoria: done });
       setAviso(
-        `Auditoría de ${done.tipo_turno === "apertura" ? "Apertura" : "Cierre"} finalizada para ${done.sede_nombre} · Score ${Number(done.score_cumplimiento).toFixed(1)}%.`,
+        `Auditoría de ${done.tipo_turno === "apertura" ? "Apertura" : "Cierre"} firmada para ${done.sede_nombre} · Score ${Number(done.score_cumplimiento).toFixed(1)}%.`,
       );
       void cargarDashboard();
     } catch (err) {
       setError(errorMessage(err));
+      setModalFirma(null);
     } finally {
       setFinalizando(false);
     }
+  }
+
+  async function handleDescargarActaFirmada(aud: ChecklistAuditoriaDetalle) {
+    setDescargandoActa(true);
+    setError(null);
+    try {
+      await api.descargarReporteChecklist({
+        formato: "pdf",
+        fechaDesde: aud.fecha_operativa,
+        fechaHasta: aud.fecha_operativa,
+        cineId: aud.cine_id,
+        tipoTurno: aud.tipo_turno,
+      });
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setDescargandoActa(false);
+    }
+  }
+
+  function handleAbrirResumenFirma() {
+    if (!auditoriaActiva) return;
+    setModalFirma({ paso: "confirmar", auditoria: auditoriaActiva });
   }
 
   async function handleDescargar(formato: "pdf" | "excel") {
@@ -762,23 +792,32 @@ export default function ChecklistsPage() {
                 />
 
                 <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <label className="inline-flex cursor-pointer items-center gap-2 text-[13px] text-body">
-                    <input
-                      type="checkbox"
-                      checked={autoIncidencias}
-                      onChange={(e) => setAutoIncidencias(e.target.checked)}
-                      className="h-4 w-4 accent-primary"
-                    />
-                    Generar incidencia automática en CMMS por cada ítem crítico en falla
-                  </label>
+                  <div className="space-y-1.5">
+                    <label className="inline-flex cursor-pointer items-center gap-2 text-[13px] text-body">
+                      <input
+                        type="checkbox"
+                        checked={autoIncidencias}
+                        onChange={(e) => setAutoIncidencias(e.target.checked)}
+                        className="h-4 w-4 accent-primary"
+                      />
+                      Generar incidencia automática en CMMS por cada ítem crítico en falla
+                    </label>
+                    {auditoriaActiva.completado_at && (
+                      <p className="text-[12px] font-medium text-success">
+                        ✓ Esta auditoría ya fue firmada (Acta #{auditoriaActiva.id}). Puede actualizar y volver a firmar cambios.
+                      </p>
+                    )}
+                  </div>
 
                   <button
                     type="button"
                     disabled={finalizando}
-                    onClick={() => void handleFinalizarAuditoria()}
+                    onClick={handleAbrirResumenFirma}
                     className="press-tactile h-11 w-full rounded-[8px] bg-primary px-5 text-[14px] font-semibold text-inverse hover:bg-secondary disabled:opacity-60 sm:w-auto"
                   >
-                    {finalizando ? "Firmando auditoría…" : "✓ Finalizar y firmar auditoría"}
+                    {auditoriaActiva.completado_at
+                      ? "✓ Revisar y actualizar firma"
+                      : "✓ Finalizar y firmar auditoría"}
                   </button>
                 </div>
               </section>
@@ -1021,6 +1060,212 @@ export default function ChecklistsPage() {
           </section>
         </div>
       )}
+
+      {/* Modal de Resumen Pre-Firma y Comprobante de Auditoría Firmada */}
+      <Modal
+        open={modalFirma !== null}
+        onClose={() => {
+          if (!finalizando) setModalFirma(null);
+        }}
+        title={
+          modalFirma?.paso === "firmada"
+            ? `Auditoría Firmada · Acta #${modalFirma.auditoria.id}`
+            : "Resumen de Auditoría antes de Firmar"
+        }
+        description={
+          modalFirma
+            ? `${modalFirma.auditoria.sede_nombre} (${modalFirma.auditoria.ciudad}) · ${
+                modalFirma.auditoria.tipo_turno === "apertura" ? "Apertura 10:30 AM" : "Cierre 11:00 PM"
+              } · ${fmtFechaCorta(modalFirma.auditoria.fecha_operativa)}`
+            : undefined
+        }
+        maxWidthClass="max-w-2xl"
+      >
+        {modalFirma && (() => {
+          const aud = modalFirma.auditoria;
+          const isSigned = modalFirma.paso === "firmada";
+          const pendientes = aud.respuestas.filter((r) => r.estado === "pendiente");
+          const fallas = aud.respuestas.filter((r) => r.estado === "falla");
+          const criticasSinTicket = fallas.filter((r) => r.es_critico && !r.incidencia_generada_id);
+          const ticketsCreados = aud.respuestas.filter((r) => r.incidencia_generada_id != null);
+          const lecturas = aud.respuestas.filter((r) => r.requiere_valor_numerico);
+          const scoreVal = Number(aud.score_cumplimiento);
+
+          return (
+            <div className="space-y-4">
+              {isSigned && (
+                <div className="flex items-start gap-3 rounded-[8px] border border-success/40 bg-success/10 px-4 py-3 text-[13px] text-success">
+                  <span className="mt-0.5 text-[16px] font-bold">✓</span>
+                  <div>
+                    <p className="font-bold">Acta operativa registrada y firmada con éxito</p>
+                    <p className="mt-0.5 text-[12px] text-body">
+                      Firmada por <strong>{aud.responsable_nombre ?? "Gerencia de Sede"}</strong> · Estado:{" "}
+                      <strong>{aud.estado === "con_hallazgos" ? "Completada con hallazgos" : "Completada conforme"}</strong>.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* 4 KPIs del resumen */}
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                <div className="rounded-[8px] border border-subtle bg-page p-3">
+                  <p className="text-[11px] font-semibold text-muted">Score</p>
+                  <p className={`mt-0.5 text-[20px] font-bold tabular-nums ${scoreColorClass(scoreVal)}`}>
+                    {scoreVal.toFixed(1)}%
+                  </p>
+                </div>
+                <div className="rounded-[8px] border border-subtle bg-page p-3">
+                  <p className="text-[11px] font-semibold text-muted">Conformes</p>
+                  <p className="mt-0.5 text-[20px] font-bold tabular-nums text-success">
+                    {aud.items_ok}/{aud.total_items}
+                  </p>
+                </div>
+                <div className="rounded-[8px] border border-subtle bg-page p-3">
+                  <p className="text-[11px] font-semibold text-muted">Fallas</p>
+                  <p className={`mt-0.5 text-[20px] font-bold tabular-nums ${fallas.length > 0 ? "text-danger" : "text-heading"}`}>
+                    {fallas.length}
+                  </p>
+                </div>
+                <div className="rounded-[8px] border border-subtle bg-page p-3">
+                  <p className="text-[11px] font-semibold text-muted">Pendientes</p>
+                  <p className={`mt-0.5 text-[20px] font-bold tabular-nums ${pendientes.length > 0 ? "text-warning" : "text-heading"}`}>
+                    {pendientes.length}
+                  </p>
+                </div>
+              </div>
+
+              {/* Aviso si hay ítems pendientes */}
+              {!isSigned && pendientes.length > 0 && (
+                <div className="rounded-[8px] border-l-4 border-warning bg-warning/10 px-3.5 py-2.5 text-[12.5px] text-warning">
+                  ⚠ Aún hay <strong>{pendientes.length} punto(s) sin verificar</strong>. Puede volver a revisarlos o firmar la auditoría con el avance actual.
+                </div>
+              )}
+
+              {/* Resumen de lecturas técnicas */}
+              {lecturas.length > 0 && (
+                <div className="rounded-[8px] border border-subtle bg-page p-3.5">
+                  <p className="text-[11.5px] font-bold uppercase tracking-wide text-muted">
+                    Lecturas técnicas registradas
+                  </p>
+                  <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                    {lecturas.map((r) => {
+                      const val = isSigned ? r.valor_medido : (valoresDraft[r.id] || r.valor_medido);
+                      return (
+                        <div key={r.id} className="flex items-center justify-between gap-2 rounded-[6px] border border-subtle bg-surface px-3 py-2 text-[12px]">
+                          <span className="truncate font-medium text-heading">{r.titulo}</span>
+                          <span className={`shrink-0 font-bold tabular-nums ${r.fuera_de_rango ? "text-danger" : "text-heading"}`}>
+                            {val != null && String(val).trim() !== "" ? `${val} ${r.unidad_medida ?? ""}` : "Sin lectura"}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Hallazgos y Tickets CMMS */}
+              {fallas.length > 0 && (
+                <div className="rounded-[8px] border border-danger/30 bg-danger/5 p-3.5">
+                  <p className="text-[12px] font-bold text-danger">
+                    Hallazgos detectados ({fallas.length})
+                  </p>
+                  <ul className="mt-2 space-y-1.5 text-[12.5px]">
+                    {fallas.map((f) => (
+                      <li key={f.id} className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-heading">
+                          <strong>{f.codigo}</strong> · {f.titulo}
+                          {f.es_critico && <span className="ml-1.5 font-bold text-danger">[CRÍTICO]</span>}
+                        </span>
+                        {f.incidencia_generada_id && (
+                          <Link
+                            href={`/incidencias/${f.incidencia_generada_id}`}
+                            className="rounded-[4px] bg-primary px-2 py-0.5 text-[11px] font-semibold text-inverse hover:bg-secondary"
+                          >
+                            Ver Ticket #{f.incidencia_generada_id} →
+                          </Link>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                  {!isSigned && autoIncidencias && criticasSinTicket.length > 0 && (
+                    <p className="mt-2 border-t border-danger/20 pt-2 text-[11.5px] font-medium text-danger">
+                      Al confirmar la firma se crearán automáticamente <strong>{criticasSinTicket.length} incidencia(s) prioritarias en CMMS</strong>.
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {isSigned && ticketsCreados.length > 0 && (
+                <p className="text-[12px] text-muted">
+                  Se vincularon <strong>{ticketsCreados.length} ticket(s)</strong> en el módulo de Incidencias para seguimiento técnico.
+                </p>
+              )}
+
+              {obsGeneral.trim() && (
+                <div className="rounded-[8px] border border-subtle bg-page p-3 text-[12.5px]">
+                  <span className="font-semibold text-heading">Observación general: </span>
+                  <span className="text-body">{obsGeneral}</span>
+                </div>
+              )}
+
+              {/* Acciones del pop-up */}
+              <div className="flex flex-col-reverse gap-2 border-t border-subtle pt-4 sm:flex-row sm:items-center sm:justify-end">
+                {!isSigned ? (
+                  <>
+                    <button
+                      type="button"
+                      disabled={finalizando}
+                      onClick={() => setModalFirma(null)}
+                      className="press-tactile h-10 rounded-[8px] border border-subtle bg-surface px-4 text-[13px] font-semibold text-heading hover:bg-page"
+                    >
+                      Volver a revisar
+                    </button>
+                    <button
+                      type="button"
+                      disabled={finalizando}
+                      onClick={() => void handleFinalizarAuditoria()}
+                      className="press-tactile h-10 rounded-[8px] bg-primary px-5 text-[13px] font-semibold text-inverse hover:bg-secondary disabled:opacity-60"
+                    >
+                      {finalizando ? "Firmando auditoría…" : "✓ Confirmar y firmar auditoría"}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setModalFirma(null);
+                        setTab("historial");
+                      }}
+                      className="press-tactile h-10 rounded-[8px] border border-subtle bg-surface px-3.5 text-[13px] font-semibold text-heading hover:bg-page"
+                    >
+                      Ver historial
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setModalFirma(null);
+                        setTurnoEjecucion(aud.tipo_turno === "apertura" ? "cierre" : "apertura");
+                      }}
+                      className="press-tactile h-10 rounded-[8px] border border-subtle bg-surface px-3.5 text-[13px] font-semibold text-heading hover:border-primary"
+                    >
+                      {aud.tipo_turno === "apertura" ? "Ir a Cierre · 23:00" : "Ir a Apertura · 10:30"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={descargandoActa}
+                      onClick={() => void handleDescargarActaFirmada(aud)}
+                      className="press-tactile h-10 rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-inverse hover:bg-secondary disabled:opacity-60"
+                    >
+                      {descargandoActa ? "Generando PDF…" : "Descargar Acta PDF"}
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          );
+        })()}
+      </Modal>
 
       {/* Modal de Detalle de Auditoría (portaled al viewport vía Modal.tsx) */}
       <Modal
