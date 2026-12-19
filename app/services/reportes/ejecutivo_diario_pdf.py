@@ -11,7 +11,7 @@ Consolida en un único informe ejecutivo:
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Any
@@ -25,6 +25,7 @@ from app.models.inventario import Almacen, DocumentoInventario, Producto, StockA
 from app.models.mantenimiento import Activo, OrdenDeTrabajo
 from app.models.operaciones import Cine, Incidencia, Sala
 from app.services.bcv_service import get_tasa_bcv_from_db
+from app.services.facturacion_service import FacturacionService
 from app.services.inventario_erp_service import InventarioERPService
 from app.services.reportes.pdf_builder import CinesPdfBuilder
 
@@ -56,6 +57,8 @@ class ReporteEjecutivoDiarioBundle:
     kpis_email: list[tuple[str, str, str]]
     highlights: list[str]
     metricas: dict[str, Any]
+    extra_attachments: list[tuple[str, bytes]] = field(default_factory=list)
+    facturacion_resumen: dict[str, Any] | None = None
 
 
 def build_reporte_ejecutivo_diario(
@@ -448,8 +451,95 @@ def build_reporte_ejecutivo_diario(
     pdf_bytes = pdf.to_bytes()
     pdf_filename = f"CinesUnidos_Reporte_Ejecutivo_Diario_{fecha_iso}.pdf"
 
-    # KPIs 2x2 y highlights para el cuerpo HTML del correo
+    # 7. Resumen Ejecutivo de Facturación (Taquilla + Caramelería) + PDF Consolidado adjunto
+    fac_svc = FacturacionService.from_session(db)
+    ayer_ve = now_ve.date() - timedelta(days=1)
+    taq_dia = fac_svc.obtener_taquilla(fecha_desde=ayer_ve, fecha_hasta=ayer_ve)
+    car_dia = fac_svc.obtener_carameleria(fecha_desde=ayer_ve, fecha_hasta=ayer_ve)
+    fecha_fac_corte = ayer_ve
+    if taq_dia.insights.total_con_iva_usd == 0 and car_dia.insights.total_con_iva_usd == 0:
+        hoy_ve = now_ve.date()
+        taq_hoy = fac_svc.obtener_taquilla(fecha_desde=hoy_ve, fecha_hasta=hoy_ve)
+        car_hoy = fac_svc.obtener_carameleria(fecha_desde=hoy_ve, fecha_hasta=hoy_ve)
+        if taq_hoy.insights.total_con_iva_usd > 0 or car_hoy.insights.total_con_iva_usd > 0:
+            taq_dia = taq_hoy
+            car_dia = car_hoy
+            fecha_fac_corte = hoy_ve
+
+    pel_dia = fac_svc.obtener_peliculas(fecha_desde=fecha_fac_corte, fecha_hasta=fecha_fac_corte)
+    fac_desde_pdf = fecha_fac_corte - timedelta(days=6)
+    fac_pdf_bytes, _, fac_pdf_filename = fac_svc.exportar_pdf(
+        vista="consolidado",
+        fecha_desde=fac_desde_pdf,
+        fecha_hasta=fecha_fac_corte,
+        actor=None,
+    )
+
+    t_ins = taq_dia.insights
+    c_ins = car_dia.insights
+    tot_fac_base_usd = t_ins.base_sin_iva_usd + c_ins.base_sin_iva_usd
+    tot_fac_iva_usd = t_ins.iva_usd + c_ins.iva_usd
+    tot_fac_con_iva_usd = t_ins.total_con_iva_usd + c_ins.total_con_iva_usd
+    tot_fac_base_bs = t_ins.base_sin_iva_bs + c_ins.base_sin_iva_bs
+    tot_fac_con_iva_bs = t_ins.total_con_iva_bs + c_ins.total_con_iva_bs
+
+    top_tiendas_taq = [
+        {
+            "sede": t.sede_nombre,
+            "usd": _fmt_usd(t.total_con_iva_usd),
+            "boletos": _fmt_int(t.volumen),
+            "pct": f"{float(t.porcentaje_participacion):.1f}%",
+        }
+        for t in taq_dia.por_tienda[:3]
+        if t.total_con_iva_usd > 0
+    ]
+
+    facturacion_resumen: dict[str, Any] = {
+        "fecha_corte_label": fecha_fac_corte.strftime("%d/%m/%Y"),
+        "periodo_pdf_label": f"{fac_desde_pdf.strftime('%d/%m/%Y')} al {fecha_fac_corte.strftime('%d/%m/%Y')}",
+        "pdf_filename": fac_pdf_filename,
+        "pelicula_lider": pel_dia.pelicula_lider or "Sin cartelera registrada",
+        "pelicula_lider_pct": f"{float(pel_dia.pelicula_lider_pct):.1f}%",
+        "taquilla": {
+            "base_sin_iva_usd": _fmt_usd(t_ins.base_sin_iva_usd),
+            "iva_usd": _fmt_usd(t_ins.iva_usd),
+            "total_con_iva_usd": _fmt_usd(t_ins.total_con_iva_usd),
+            "base_sin_iva_bs": _fmt_bs(t_ins.base_sin_iva_bs),
+            "total_con_iva_bs": _fmt_bs(t_ins.total_con_iva_bs),
+            "volumen": f"{_fmt_int(t_ins.volumen_total)} bol.",
+            "hora_pico": t_ins.hora_pico_label or "—",
+        },
+        "carameleria": {
+            "base_sin_iva_usd": _fmt_usd(c_ins.base_sin_iva_usd),
+            "iva_usd": _fmt_usd(c_ins.iva_usd),
+            "total_con_iva_usd": _fmt_usd(c_ins.total_con_iva_usd),
+            "base_sin_iva_bs": _fmt_bs(c_ins.base_sin_iva_bs),
+            "total_con_iva_bs": _fmt_bs(c_ins.total_con_iva_bs),
+            "volumen": f"{_fmt_int(c_ins.volumen_total)} u.",
+            "hora_pico": c_ins.hora_pico_label or "—",
+        },
+        "total": {
+            "base_sin_iva_usd": _fmt_usd(tot_fac_base_usd),
+            "iva_usd": _fmt_usd(tot_fac_iva_usd),
+            "total_con_iva_usd": _fmt_usd(tot_fac_con_iva_usd),
+            "base_sin_iva_bs": _fmt_bs(tot_fac_base_bs),
+            "total_con_iva_bs": _fmt_bs(tot_fac_con_iva_bs),
+        },
+        "top_tiendas": top_tiendas_taq,
+    }
+
+    # KPIs 3x2 y highlights para el cuerpo HTML del correo
     kpis_email = [
+        (
+            f"Facturación Taquilla ({fecha_fac_corte.strftime('%d/%m')})",
+            _fmt_usd(t_ins.total_con_iva_usd),
+            f"Sin IVA: {_fmt_usd(t_ins.base_sin_iva_usd)} · {_fmt_bs(t_ins.total_con_iva_bs)} · {_fmt_int(t_ins.volumen_total)} bol.",
+        ),
+        (
+            f"Facturación Caramelería ({fecha_fac_corte.strftime('%d/%m')})",
+            _fmt_usd(c_ins.total_con_iva_usd),
+            f"Sin IVA: {_fmt_usd(c_ins.base_sin_iva_usd)} · {_fmt_bs(c_ins.total_con_iva_bs)} · {_fmt_int(c_ins.volumen_total)} u.",
+        ),
         (
             "Valorización Total Empresa (ERP)",
             _fmt_usd(resumen.valor_total_empresa_usd),
@@ -474,6 +564,11 @@ def build_reporte_ejecutivo_diario(
     ]
 
     highlights: list[str] = [
+        f"<strong>Facturación Total del Corte ({fecha_fac_corte.strftime('%d/%m/%Y')}):</strong> "
+        f"{_fmt_usd(tot_fac_con_iva_usd)} Con IVA 16% (Sin IVA: {_fmt_usd(tot_fac_base_usd)} · {_fmt_bs(tot_fac_con_iva_bs)}) — "
+        f"Taquilla {_fmt_usd(t_ins.total_con_iva_usd)} ({_fmt_int(t_ins.volumen_total)} bol.) + "
+        f"Caramelería {_fmt_usd(c_ins.total_con_iva_usd)} ({_fmt_int(c_ins.volumen_total)} u.). "
+        + (f"Película líder: <em>{pel_dia.pelicula_lider}</em> ({float(pel_dia.pelicula_lider_pct):.1f}%)." if pel_dia.pelicula_lider else ""),
         f"<strong>Tasa Oficial BCV ({bcv_snap.fecha}):</strong> USD Bs. {float(tasa_usd):,.4f}"
         + (f" · EUR Bs. {float(tasa_eur):,.4f}" if tasa_eur else "")
         + f" ({verif_label}).",
@@ -530,6 +625,12 @@ def build_reporte_ejecutivo_diario(
         "ops_24h_por_tipo": conteo_ops_24h,
         "pdf_filename": pdf_filename,
         "pdf_size_bytes": len(pdf_bytes),
+        "facturacion_pdf_filename": fac_pdf_filename,
+        "facturacion_pdf_size_bytes": len(fac_pdf_bytes),
+        "facturacion_taquilla_con_iva_usd": float(t_ins.total_con_iva_usd),
+        "facturacion_taquilla_sin_iva_usd": float(t_ins.base_sin_iva_usd),
+        "facturacion_carameleria_con_iva_usd": float(c_ins.total_con_iva_usd),
+        "facturacion_carameleria_sin_iva_usd": float(c_ins.base_sin_iva_usd),
     }
 
     return ReporteEjecutivoDiarioBundle(
@@ -541,4 +642,6 @@ def build_reporte_ejecutivo_diario(
         kpis_email=kpis_email,
         highlights=highlights,
         metricas=metricas,
+        extra_attachments=[(fac_pdf_filename, fac_pdf_bytes)],
+        facturacion_resumen=facturacion_resumen,
     )

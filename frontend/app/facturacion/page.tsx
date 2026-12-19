@@ -466,6 +466,7 @@ export default function FacturacionPage() {
               { label: "7 días", desde: isoHaceDias(6), hasta: isoHoy() },
               { label: "30 días", desde: isoHaceDias(29), hasta: isoHoy() },
               { label: "Mes", desde: isoInicioMes(), hasta: isoHoy() },
+              { label: "Año 2026", desde: "2026-01-01", hasta: isoHoy() },
             ].map((preset) => (
               <button
                 key={preset.label}

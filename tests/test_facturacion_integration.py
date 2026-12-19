@@ -93,3 +93,38 @@ def test_facturacion_taquilla_carameleria_peliculas_y_pdf(
         assert pdf_resp.headers["content-type"].startswith("application/pdf")
         assert pdf_resp.content.startswith(b"%PDF-")
         assert len(pdf_resp.content) > 2000
+
+    # 6. Verificar correo ejecutivo 6:00 AM: resumen HTML de Facturación (Taquilla + Caramelería) + 2do PDF adjunto
+    from app.models.enums import TipoAlmacen
+    from app.models.inventario import Almacen
+    from app.services.report_mailer import render_executive_email_html
+    from app.services.reportes.ejecutivo_diario_pdf import build_reporte_ejecutivo_diario
+
+    db_session.add(
+        Almacen(
+            cine_id=None,
+            codigo="TRN-CIRCUITO",
+            nombre="Inventario en Tránsito del Circuito",
+            tipo=TipoAlmacen.TRANSITO,
+            es_virtual=False,
+            es_transito=True,
+            activo=True,
+        )
+    )
+    db_session.commit()
+
+    bundle = build_reporte_ejecutivo_diario(db_session)
+    assert len(bundle.extra_attachments) == 1
+    fac_fn, fac_bytes = bundle.extra_attachments[0]
+    assert fac_fn.startswith("Facturacion_consolidado_")
+    assert fac_fn.endswith(".pdf")
+    assert fac_bytes.startswith(b"%PDF-")
+    assert bundle.facturacion_resumen is not None
+
+    html_body = render_executive_email_html(bundle)
+    assert "Resumen Ejecutivo de Facturación" in html_body
+    assert "Taquilla" in html_body
+    assert "Caramelería" in html_body
+    assert "TOTAL FACTURADO" in html_body
+    assert fac_fn in html_body
+    assert bundle.pdf_filename in html_body
