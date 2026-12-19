@@ -1058,7 +1058,7 @@ export const api = {
   }): Promise<ChecklistAuditoriaDetalle> {
     return request<ChecklistAuditoriaDetalle>("/checklists/auditorias", {
       method: "POST",
-      body: JSON.stringify(payload),
+      body: payload,
     });
   },
 
@@ -1081,7 +1081,7 @@ export const api = {
   ): Promise<ChecklistAuditoriaDetalle> {
     return request<ChecklistAuditoriaDetalle>(`/checklists/auditorias/${auditoriaId}/respuestas`, {
       method: "PATCH",
-      body: JSON.stringify(payload),
+      body: payload,
     });
   },
 
@@ -1094,7 +1094,7 @@ export const api = {
   ): Promise<ChecklistAuditoriaDetalle> {
     return request<ChecklistAuditoriaDetalle>(`/checklists/auditorias/${auditoriaId}/completar`, {
       method: "POST",
-      body: JSON.stringify(payload),
+      body: payload,
     });
   },
 
