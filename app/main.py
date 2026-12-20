@@ -3,7 +3,9 @@ from fastapi import FastAPI
 from app.api.v1.activos import router as activos_router
 from app.api.v1.auth import router as auth_router
 from app.api.v1.bcv import router as bcv_router
+from app.api.v1.bitacora import router as bitacora_router
 from app.api.v1.checklists import router as checklists_router
+from app.api.v1.compras import router as compras_router
 from app.api.v1.cron import router as cron_router
 from app.api.v1.empleados import router as empleados_router
 from app.api.v1.eventos import router as eventos_router
@@ -15,7 +17,9 @@ from app.api.v1.mermas import router as mermas_router
 from app.api.v1.movimientos import router as movimientos_router
 from app.api.v1.ordenes_trabajo import router as ordenes_trabajo_router
 from app.api.v1.permisos import router as permisos_router
+from app.api.v1.preventivo import router as preventivo_router
 from app.api.v1.productos import router as productos_router
+from app.api.v1.reclamos import router as reclamos_router
 from app.api.v1.reportes import router as reportes_router
 from app.api.v1.router import api_v1_router
 from app.api.v1.sedes import router as sedes_router
@@ -56,6 +60,10 @@ app.include_router(facturacion_router, prefix=settings.api_v1_prefix)
 app.include_router(checklists_router, prefix=settings.api_v1_prefix)
 app.include_router(eventos_router, prefix=settings.api_v1_prefix)
 app.include_router(mermas_router, prefix=settings.api_v1_prefix)
+app.include_router(reclamos_router, prefix=settings.api_v1_prefix)
+app.include_router(preventivo_router, prefix=settings.api_v1_prefix)
+app.include_router(compras_router, prefix=settings.api_v1_prefix)
+app.include_router(bitacora_router, prefix=settings.api_v1_prefix)
 
 
 from sqlalchemy import text

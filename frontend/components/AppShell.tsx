@@ -19,13 +19,17 @@ function getBreadcrumbModule(pathname: string): string {
   if (pathname.startsWith("/checklists")) return "Checklist Operativo";
   if (pathname.startsWith("/sedes")) return "Sedes";
   if (pathname.startsWith("/incidencias")) return "Incidencias";
+  if (pathname.startsWith("/reclamos")) return "Reclamos, Reembolsos y NPS";
+  if (pathname.startsWith("/bitacora")) return "Bitácora Eléctrica y Circulares";
   if (pathname.startsWith("/activos")) return "Equipos de sala";
   if (pathname.startsWith("/ordenes")) return "Órdenes de mantenimiento";
+  if (pathname.startsWith("/preventivo")) return "Preventivo y Horas Lámpara";
   if (pathname.startsWith("/turnos")) return "Turnos";
   if (pathname.startsWith("/disponibilidad")) return "Disponibilidad";
   if (pathname.startsWith("/productos")) return "Caramelería";
   if (pathname.startsWith("/movimientos")) return "Movimientos POS";
   if (pathname.startsWith("/mermas")) return "Mermas y Costos";
+  if (pathname.startsWith("/compras")) return "Órdenes de Compra";
   if (pathname.startsWith("/facturacion")) return "Facturación";
   if (pathname.startsWith("/eventos")) return "Eventos y Salas B2B";
   if (pathname.startsWith("/usuarios")) return "Usuarios y permisos";

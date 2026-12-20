@@ -1,7 +1,17 @@
+from app.models.bitacora import (
+    BitacoraElectricaSeguridad,
+    CircularAcuse,
+    CircularOperativa,
+)
 from app.models.checklist import (
     ChecklistAuditoria,
     ChecklistPlantillaItem,
     ChecklistRespuesta,
+)
+from app.models.compras import (
+    OrdenCompra,
+    OrdenCompraItem,
+    ProveedorCRM,
 )
 from app.models.eventos import (
     EventoB2B,
@@ -45,20 +55,26 @@ from app.models.pos import (
     RegistroVentaPOS,
     TaquillaResumenDiario,
 )
+from app.models.preventivo import HorometroEquipo, LecturaHorometro
+from app.models.reclamos import EncuestaNPS, ReclamoCortesia
 
 __all__ = [
     "Activo",
     "Almacen",
+    "BitacoraElectricaSeguridad",
     "CategoriaProducto",
     "ChecklistAuditoria",
     "ChecklistPlantillaItem",
     "ChecklistRespuesta",
     "CierreTeoricoReal",
     "Cine",
+    "CircularAcuse",
+    "CircularOperativa",
     "CronEjecucionLog",
     "DocumentoInventario",
     "DocumentoInventarioLinea",
     "Empleado",
+    "EncuestaNPS",
     "EstadoDocumentoInventario",
     "EstadoIncidencia",
     "EstadoOrdenTrabajo",
@@ -67,13 +83,19 @@ __all__ = [
     "EventoB2BItem",
     "EventoB2BPago",
     "EventoB2BSeguimiento",
+    "HorometroEquipo",
     "Incidencia",
     "InsumoControl",
+    "LecturaHorometro",
     "MermaOperativa",
     "MovimientoInventario",
+    "OrdenCompra",
+    "OrdenCompraItem",
     "OrdenDeTrabajo",
     "Producto",
+    "ProveedorCRM",
     "RecetaEstandarConsumo",
+    "ReclamoCortesia",
     "RegistroVentaPOS",
     "RolEmpleado",
     "Sala",

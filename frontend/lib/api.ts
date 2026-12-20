@@ -5,12 +5,19 @@ import type {
   Almacen,
   AprovisionarAlmacenesResultado,
   AuditoriaTransitoERP,
+  BitacoraEvento,
+  BitacoraResumen,
+  CanalNPS,
   CatalogoPermisos,
+  CategoriaBitacora,
+  CategoriaCircular,
   CausaMerma,
   ChecklistAuditoriaDetalle,
   ChecklistAuditoriaResumen,
   ChecklistDashboardResumen,
   CierreTeoricoReal,
+  CircularOperativa,
+  ComprasResumen,
   ConsultaDisponiblesParams,
   ConteoFisicoResultado,
   CopiarSemanaPayload,
@@ -19,9 +26,12 @@ import type {
   DisponibilidadSalasResponse,
   DocumentoInventario,
   Empleado,
+  EncuestaNPSItem,
   EstadoDocumentoInventario,
   EstadoEventoB2B,
   EstadoIncidencia,
+  EstadoOC,
+  EstadoReclamo,
   EstadoRespuestaChecklist,
   EstadoTurno,
   EventoB2BDetalle,
@@ -40,6 +50,7 @@ import type {
   FiltrosUsuariosParams,
   FuncionVista,
   GenerarPreventivasResponse,
+  HorometroEquipo,
   Incidencia,
   IncidenciaBitacoraEvento,
   IncidenciaCreatePayload,
@@ -51,25 +62,33 @@ import type {
   IngestaPOSResponse,
   InsumoControl,
   KardexMovimiento,
+  LecturaHorometroItem,
   LoginResponse,
   MermaOperativa,
   MermasDashboardResumen,
   MetodoPagoEvento,
+  MotivoReclamo,
   Movimiento,
   MovimientoCreatePayload,
+  OrdenCompra,
   OrdenTrabajo,
   OrdenTrabajoUpdatePayload,
   Paginated,
   PendientesPOSResponse,
   PermisoOverride,
+  PreventivoResumen,
+  PrioridadCircular,
   PrioridadIncidencia,
   ProcesarPOSErpResultado,
   Producto,
   ProductoConsolidadoResponse,
   ProductoCreatePayload,
   ProductoUpdatePayload,
+  ProveedorCRM,
   RecetaBOM,
   RecetaEstandar,
+  ReclamoCaso,
+  ReclamosResumen,
   RegistroVentaPOSItem,
   ResetPasswordResponse,
   ResumenInventarioERP,
@@ -79,12 +98,16 @@ import type {
   Sede,
   SedeCreatePayload,
   SedeUpdatePayload,
+  SeveridadBitacora,
   StockAlmacenItem,
   TaquillaKpiCircuito,
   TasaBcv,
   TipoAlmacen,
+  TipoEquipoHorometro,
   TipoEventoB2B,
+  TipoEventoHorometro,
   TipoOperacionInventario,
+  TipoReclamo,
   TipoTurnoChecklist,
   Turno,
   TurnoCreatePayload,
@@ -1453,6 +1476,206 @@ export const api = {
     const filename =
       match?.[1] ??
       (params.formato === "pdf" ? "Control_Mermas_Teorico_Real.pdf" : "Control_Mermas_Teorico_Real.xlsx");
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  },
+
+  // --- Módulo 05: Reclamos, Reembolsos, Cortesías y NPS ---
+
+  obtenerResumenReclamos(params: { fechaDesde?: string; fechaHasta?: string; cineId?: number | null } = {}): Promise<ReclamosResumen> {
+    const qs = new URLSearchParams();
+    if (params.fechaDesde) qs.set("fecha_desde", params.fechaDesde);
+    if (params.fechaHasta) qs.set("fecha_hasta", params.fechaHasta);
+    if (params.cineId) qs.set("cine_id", String(params.cineId));
+    const s = qs.toString();
+    return request<ReclamosResumen>(`/reclamos/resumen${s ? `?${s}` : ""}`);
+  },
+
+  listarCasosReclamos(params: { fechaDesde?: string; fechaHasta?: string; cineId?: number | null; tipo?: string; estado?: string } = {}): Promise<ReclamoCaso[]> {
+    const qs = new URLSearchParams();
+    if (params.fechaDesde) qs.set("fecha_desde", params.fechaDesde);
+    if (params.fechaHasta) qs.set("fecha_hasta", params.fechaHasta);
+    if (params.cineId) qs.set("cine_id", String(params.cineId));
+    if (params.tipo) qs.set("tipo", params.tipo);
+    if (params.estado) qs.set("estado", params.estado);
+    const s = qs.toString();
+    return request<ReclamoCaso[]>(`/reclamos/casos${s ? `?${s}` : ""}`);
+  },
+
+  crearCasoReclamo(payload: {
+    cine_id: number;
+    tipo: TipoReclamo;
+    motivo: MotivoReclamo;
+    pelicula_titulo?: string | null;
+    cliente_nombre: string;
+    cliente_contacto?: string | null;
+    boletos_afectados: number;
+    monto_usd: number;
+    observacion?: string | null;
+  }): Promise<ReclamoCaso> {
+    return request<ReclamoCaso>("/reclamos/casos", { method: "POST", body: payload });
+  },
+
+  actualizarEstadoReclamo(casoId: number, payload: { estado: EstadoReclamo; observacion?: string | null }): Promise<ReclamoCaso> {
+    return request<ReclamoCaso>(`/reclamos/casos/${casoId}/estado`, { method: "PATCH", body: payload });
+  },
+
+  listarEncuestasNPS(params: { fechaDesde?: string; fechaHasta?: string; cineId?: number | null } = {}): Promise<EncuestaNPSItem[]> {
+    const qs = new URLSearchParams();
+    if (params.fechaDesde) qs.set("fecha_desde", params.fechaDesde);
+    if (params.fechaHasta) qs.set("fecha_hasta", params.fechaHasta);
+    if (params.cineId) qs.set("cine_id", String(params.cineId));
+    const s = qs.toString();
+    return request<EncuestaNPSItem[]>(`/reclamos/nps${s ? `?${s}` : ""}`);
+  },
+
+  registrarEncuestaNPS(payload: { cine_id: number; pelicula_titulo?: string | null; puntaje: number; canal: CanalNPS; comentario?: string | null }): Promise<EncuestaNPSItem> {
+    return request<EncuestaNPSItem>("/reclamos/nps", { method: "POST", body: payload });
+  },
+
+  // --- Módulo 06: Preventivo y Horas de Lámpara / Láser ---
+
+  obtenerResumenPreventivo(params: { cineId?: number | null; tipoEquipo?: string; estadoSalud?: string } = {}): Promise<PreventivoResumen> {
+    const qs = new URLSearchParams();
+    if (params.cineId) qs.set("cine_id", String(params.cineId));
+    if (params.tipoEquipo) qs.set("tipo_equipo", params.tipoEquipo);
+    if (params.estadoSalud) qs.set("estado_salud", params.estadoSalud);
+    const s = qs.toString();
+    return request<PreventivoResumen>(`/preventivo/resumen${s ? `?${s}` : ""}`);
+  },
+
+  crearEquipoHorometro(payload: {
+    cine_id: number;
+    tipo_equipo: TipoEquipoHorometro;
+    nombre_equipo: string;
+    modelo?: string | null;
+    horas_actuales: number;
+    horas_vida_util: number;
+    umbral_alerta_pct?: number;
+    frecuencia_dias?: number;
+  }): Promise<HorometroEquipo> {
+    return request<HorometroEquipo>("/preventivo/equipos", { method: "POST", body: payload });
+  },
+
+  listarLecturasEquipo(equipoId: number): Promise<LecturaHorometroItem[]> {
+    return request<LecturaHorometroItem[]>(`/preventivo/equipos/${equipoId}/lecturas`);
+  },
+
+  registrarLecturaHorometro(equipoId: number, payload: { horas_registradas: number; tipo_evento: TipoEventoHorometro; observacion?: string | null; reiniciar_horometro?: boolean }): Promise<HorometroEquipo> {
+    return request<HorometroEquipo>(`/preventivo/equipos/${equipoId}/lectura`, { method: "POST", body: payload });
+  },
+
+  generarOrdenPreventivaCMMS(equipoId: number): Promise<HorometroEquipo> {
+    return request<HorometroEquipo>(`/preventivo/equipos/${equipoId}/generar-orden`, { method: "POST" });
+  },
+
+  // --- Módulo 07: Órdenes de Compra y Reabastecimiento ---
+
+  obtenerResumenCompras(params: { cineId?: number | null; estado?: string } = {}): Promise<ComprasResumen> {
+    const qs = new URLSearchParams();
+    if (params.cineId) qs.set("cine_id", String(params.cineId));
+    if (params.estado) qs.set("estado", params.estado);
+    const s = qs.toString();
+    return request<ComprasResumen>(`/compras/resumen${s ? `?${s}` : ""}`);
+  },
+
+  crearProveedorCRM(payload: {
+    razon_social: string;
+    rif: string;
+    categoria: string;
+    contacto_nombre?: string | null;
+    telefono?: string | null;
+    email?: string | null;
+    lead_time_prom_dias: number;
+    condicion_pago: string;
+  }): Promise<ProveedorCRM> {
+    return request<ProveedorCRM>("/compras/proveedores", { method: "POST", body: payload });
+  },
+
+  crearOrdenCompra(payload: {
+    proveedor_id: number;
+    cine_id?: number | null;
+    fecha_entrega_estimada?: string | null;
+    observacion?: string | null;
+    items: { descripcion: string; unidad: string; cantidad_solicitada: number; costo_unitario_usd: number }[];
+  }): Promise<OrdenCompra> {
+    return request<OrdenCompra>("/compras/ordenes", { method: "POST", body: payload });
+  },
+
+  actualizarEstadoOrdenCompra(ordenId: number, payload: { estado: EstadoOC; observacion?: string | null }): Promise<OrdenCompra> {
+    return request<OrdenCompra>(`/compras/ordenes/${ordenId}/estado`, { method: "PATCH", body: payload });
+  },
+
+  // --- Módulo 08: Bitácora Eléctrica, Seguridad y Circulares ---
+
+  obtenerResumenBitacora(params: { fechaDesde?: string; fechaHasta?: string; cineId?: number | null; categoria?: string } = {}): Promise<BitacoraResumen> {
+    const qs = new URLSearchParams();
+    if (params.fechaDesde) qs.set("fecha_desde", params.fechaDesde);
+    if (params.fechaHasta) qs.set("fecha_hasta", params.fechaHasta);
+    if (params.cineId) qs.set("cine_id", String(params.cineId));
+    if (params.categoria) qs.set("categoria", params.categoria);
+    const s = qs.toString();
+    return request<BitacoraResumen>(`/bitacora/resumen${s ? `?${s}` : ""}`);
+  },
+
+  registrarEventoBitacora(payload: {
+    cine_id: number;
+    fecha_evento?: string | null;
+    hora_inicio: string;
+    hora_fin?: string | null;
+    categoria: CategoriaBitacora;
+    severidad: SeveridadBitacora;
+    horas_planta: number;
+    nivel_combustible_pct?: number | null;
+    litros_recargados?: number | null;
+    funciones_afectadas?: number;
+    descripcion: string;
+    accion_tomada?: string | null;
+  }): Promise<BitacoraEvento> {
+    return request<BitacoraEvento>("/bitacora/eventos", { method: "POST", body: payload });
+  },
+
+  publicarCircularOperativa(payload: {
+    titulo: string;
+    categoria: CategoriaCircular;
+    prioridad: PrioridadCircular;
+    contenido: string;
+    vigente_hasta?: string | null;
+    requiere_acuse?: boolean;
+  }): Promise<CircularOperativa> {
+    return request<CircularOperativa>("/bitacora/circulares", { method: "POST", body: payload });
+  },
+
+  confirmarAcuseCircular(circularId: number, payload: { cine_id: number; comentario?: string | null }): Promise<CircularOperativa> {
+    return request<CircularOperativa>(`/bitacora/circulares/${circularId}/acuse`, { method: "POST", body: payload });
+  },
+
+  async descargarArchivoModulo(
+    path: string,
+    params: Record<string, string | number | null | undefined>,
+    fallbackName: string,
+  ): Promise<void> {
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) {
+      if (v !== undefined && v !== null && v !== "") qs.set(k, String(v));
+    }
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    const token = getToken();
+    const res = await fetch(`${BASE_URL}${path}${suffix}`, {
+      method: "GET",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) throw new ApiError(res.status, `No se pudo generar el documento (${res.status}).`);
+    const cd = res.headers.get("Content-Disposition") ?? "";
+    const match = cd.match(/filename="?([^"]+)"?/i);
+    const filename = match?.[1] ?? fallbackName;
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
