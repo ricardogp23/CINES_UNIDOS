@@ -1310,7 +1310,7 @@ class ReporteService:
             subtitle="Mercancía despachada pendiente de recepción física entre almacenes y sedes",
             filtros=filtros_txt,
             autor=actor.nombre,
-            is_landscape=True,
+            is_landscape=False,
             extra_meta=bcv_meta,
         )
         pdf.add_kpis(
@@ -1322,13 +1322,13 @@ class ReporteService:
             ]
         )
         pdf.add_table(
-            ["Doc.", "Producto", "Lote", "Origen", "Destino", "Env.", "Rec.", "Pend.", "Valor USD", "Horas"],
+            ["Doc. / Lote", "Producto", "Origen", "Destino", "Env. / Rec.", "Pend.", "Valor USD", "Antig."],
             [
-                [r[0], r[1], r[2], r[3], r[4], f"{r[5]:,}", f"{r[6]:,}", f"{r[7]:,}", _fmt_usd(r[8]), r[10]]
+                [f"{r[0]}\nLote: {r[2]}", r[1], r[3], r[4], f"{r[5]:,} / {r[6]:,}", f"{r[7]:,}", _fmt_usd(r[8]), r[10]]
                 for r in rows
             ],
-            width_ratios=[1.4, 2.4, 0.9, 2.0, 2.0, 0.6, 0.6, 0.7, 1.2, 0.8],
-            aligns=["left", "left", "center", "left", "left", "right", "right", "right", "right", "right"],
+            width_ratios=[1.35, 2.05, 1.65, 1.65, 0.9, 0.65, 1.05, 0.75],
+            aligns=["left", "left", "left", "left", "right", "right", "right", "right"],
         )
         return pdf.to_bytes(), MIME_PDF, f"inventario_transito_{_stamp()}.pdf"
 

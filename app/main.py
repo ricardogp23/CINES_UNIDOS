@@ -5,6 +5,7 @@ from app.api.v1.auth import router as auth_router
 from app.api.v1.bcv import router as bcv_router
 from app.api.v1.bitacora import router as bitacora_router
 from app.api.v1.checklists import router as checklists_router
+from app.api.v1.combos import router as combos_router
 from app.api.v1.compras import router as compras_router
 from app.api.v1.cron import router as cron_router
 from app.api.v1.empleados import router as empleados_router
@@ -50,6 +51,7 @@ app.include_router(ordenes_trabajo_router, prefix=settings.api_v1_prefix)
 app.include_router(empleados_router, prefix=settings.api_v1_prefix)
 app.include_router(turnos_router, prefix=settings.api_v1_prefix)
 app.include_router(productos_router, prefix=settings.api_v1_prefix)
+app.include_router(combos_router, prefix=settings.api_v1_prefix)
 app.include_router(movimientos_router, prefix=settings.api_v1_prefix)
 app.include_router(integracion_pos_router, prefix=settings.api_v1_prefix)
 app.include_router(inventario_erp_router, prefix=settings.api_v1_prefix)

@@ -3,6 +3,7 @@ import type {
   Activo,
   ActivoCreatePayload,
   Almacen,
+  AlmacenOrigenBOM,
   AprovisionarAlmacenesResultado,
   AuditoriaTransitoERP,
   BitacoraEvento,
@@ -17,6 +18,9 @@ import type {
   ChecklistDashboardResumen,
   CierreTeoricoReal,
   CircularOperativa,
+  ComboReceta,
+  CombosResumen,
+  ComboVenderPosResultado,
   ComprasResumen,
   ConsultaDisponiblesParams,
   ConteoFisicoResultado,
@@ -68,6 +72,7 @@ import type {
   MermaOperativa,
   MermasDashboardResumen,
   MetodoPagoEvento,
+  ModoComboInventario,
   MotivoReclamo,
   Movimiento,
   MovimientoCreatePayload,
@@ -1673,6 +1678,61 @@ export const api = {
 
   confirmarAcuseCircular(circularId: number, payload: { cine_id: number; comentario?: string | null }): Promise<CircularOperativa> {
     return request<CircularOperativa>(`/bitacora/circulares/${circularId}/acuse`, { method: "POST", body: payload });
+  },
+
+  // --- Combos con Receta (BOM), Costeo y Rebaje ERP 261 ---
+
+  obtenerResumenCombos(params: { cineId?: number | null; q?: string } = {}): Promise<CombosResumen> {
+    const qs = new URLSearchParams();
+    if (params.cineId) qs.set("cine_id", String(params.cineId));
+    if (params.q && params.q.trim()) qs.set("q", params.q.trim());
+    const s = qs.toString();
+    return request<CombosResumen>(`/combos/resumen${s ? `?${s}` : ""}`);
+  },
+
+  crearComboConReceta(payload: {
+    cine_id: number;
+    nombre: string;
+    descripcion?: string | null;
+    precio_usd: number;
+    modo_combo_inventario: ModoComboInventario;
+    stock_actual?: number;
+    stock_minimo?: number;
+    replicar_todas_sedes?: boolean;
+    componentes: {
+      producto_insumo_id: number;
+      cantidad_insumo: number;
+      almacen_origen_tipo: AlmacenOrigenBOM;
+    }[];
+  }): Promise<ComboReceta> {
+    return request<ComboReceta>("/combos", { method: "POST", body: payload });
+  },
+
+  guardarRecetaCombo(
+    productoId: number,
+    payload: {
+      modo_combo_inventario: ModoComboInventario;
+      precio_usd?: number | null;
+      stock_actual?: number | null;
+      replicar_todas_sedes?: boolean;
+      componentes: {
+        producto_insumo_id: number;
+        cantidad_insumo: number;
+        almacen_origen_tipo: AlmacenOrigenBOM;
+      }[];
+    },
+  ): Promise<ComboReceta> {
+    return request<ComboReceta>(`/combos/${productoId}/receta`, { method: "PUT", body: payload });
+  },
+
+  venderComboPos261(
+    productoId: number,
+    payload: { cantidad: number; referencia_externa?: string | null; motivo?: string | null },
+  ): Promise<ComboVenderPosResultado> {
+    return request<ComboVenderPosResultado>(`/combos/${productoId}/vender-pos`, {
+      method: "POST",
+      body: payload,
+    });
   },
 
   async descargarArchivoModulo(

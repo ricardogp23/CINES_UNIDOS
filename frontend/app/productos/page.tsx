@@ -2,9 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { CombosBomPanel } from "@/components/CombosBomPanel";
 import { ModalCrearProducto } from "@/components/ModalCrearProducto";
 import { ESTADO_STOCK_META, ModalDetalleProducto } from "@/components/ModalDetalleProducto";
 import { ModalEditarProducto } from "@/components/ModalEditarProducto";
+import { SegmentedTabs } from "@/components/ModuloUI";
 import { OperacionInventarioModal } from "@/components/OperacionInventarioModal";
 import { ExportarReporteButtons } from "@/components/ExportarReporteButtons";
 import { useAuth } from "@/context/AuthContext";
@@ -46,6 +48,7 @@ export default function ProductosPage() {
   const puedeCrud = hasRole(ROLES_CRUD_PRODUCTO);
   const puedeRegistrarMovimiento = hasRole(ROLES_REGISTRAR_MOVIMIENTO);
 
+  const [vistaCarameleria, setVistaCarameleria] = useState<"catalogo" | "combos">("catalogo");
   const [sedes, setSedes] = useState<Sede[]>([]);
   const [tasaBcv, setTasaBcv] = useState<TasaBcv | null>(null);
   const [cineId, setCineId] = useState<number | null>(null);
@@ -205,38 +208,65 @@ export default function ProductosPage() {
 
   return (
     <>
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-h1 text-heading">Caramelería</h1>
-          <p className="mt-1 max-w-prose text-body">
-            Cada producto aparece una sola vez con su stock total consolidado en la red. Haga clic en cualquier producto para revisar el inventario y estado por tienda.
+          <p className="mt-1 max-w-prose text-body text-muted">
+            {vistaCarameleria === "combos"
+              ? "Recetas de combos (BOM), cálculo de costo real, Food Cost %, margen bruto y rebaje automático en Salida POS 261."
+              : "Cada producto aparece una sola vez con su stock total consolidado en la red. Haga clic en cualquier producto para revisar el inventario y estado por tienda."}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <ExportarReporteButtons
-            path="/reportes/productos"
-            params={{
-              cine_id: cineId,
-              categoria,
-              bajo_stock: soloBajoStock ? true : undefined,
-              estado_stock: estadoStock || undefined,
-              q: busquedaDebounced || undefined,
-            }}
-            fallbackName="inventario_carameleria"
-            onError={(msg) => setError(msg)}
-          />
-          {puedeCrud && (
-            <button
-              type="button"
-              onClick={() => setModalCrearAbierto(true)}
-              className="rounded-sm bg-primary px-4 py-2 text-small font-semibold text-inverse transition-colors hover:bg-secondary"
-            >
-              + Crear producto
-            </button>
-          )}
-        </div>
+        {vistaCarameleria === "catalogo" && (
+          <div className="flex flex-wrap items-center gap-2">
+            <ExportarReporteButtons
+              path="/reportes/productos"
+              params={{
+                cine_id: cineId,
+                categoria,
+                bajo_stock: soloBajoStock ? true : undefined,
+                estado_stock: estadoStock || undefined,
+                q: busquedaDebounced || undefined,
+              }}
+              fallbackName="inventario_carameleria"
+              onError={(msg) => setError(msg)}
+            />
+            {puedeCrud && (
+              <button
+                type="button"
+                onClick={() => setModalCrearAbierto(true)}
+                className="press-tactile rounded-[8px] bg-primary px-4 py-2 text-small font-semibold text-inverse transition-colors hover:bg-secondary"
+              >
+                + Crear producto
+              </button>
+            )}
+          </div>
+        )}
       </div>
+
+      {/* Pestañas Segmented Control: Catálogo vs. Combos y Recetas BOM */}
+      <div className="mb-5 border-b border-subtle pb-3">
+        <SegmentedTabs
+          ariaLabel="Vistas de Caramelería"
+          value={vistaCarameleria}
+          onChange={setVistaCarameleria}
+          items={[
+            { id: "catalogo", label: "Catálogo Consolidado", count: consolidado?.total_productos_unicos },
+            { id: "combos", label: "Combos y Recetas BOM" },
+          ]}
+        />
+      </div>
+
+      {vistaCarameleria === "combos" ? (
+        <CombosBomPanel
+          cineId={cineId}
+          sedes={sedes}
+          puedeEditar={puedeCrud}
+          onInventoryChanged={() => void cargar()}
+        />
+      ) : (
+        <>
 
       {/* 4 Tarjetas KPI consolidadas */}
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -696,6 +726,8 @@ export default function ProductosPage() {
           onClose={() => setOpErpCtx(null)}
           onSuccess={handleOperacionErpCreada}
         />
+      )}
+        </>
       )}
     </>
   );

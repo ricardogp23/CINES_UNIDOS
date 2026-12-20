@@ -623,7 +623,7 @@ class ComprasService:
             subtitle="Control de abastecimiento, quiebres de stock en Caramelería, Lead Time y proveedores",
             filtros="Red Nacional" if cine_id is None else f"Sede #{cine_id}",
             autor=actor.nombre if actor else "Sistema Cines Unidos",
-            is_landscape=True,
+            is_landscape=False,
             extra_meta=f"Tasa BCV: Bs. {float(res.tasa_bcv_vigente):,.4f}/USD",
         )
         pdf.add_kpis(
@@ -636,35 +636,32 @@ class ComprasService:
         )
         pdf.add_section_title(f"Órdenes de Compra Emitidas ({len(res.ordenes)})")
         pdf.add_table(
-            ["Código", "Emisión", "Est. Entrega", "Proveedor", "Destino", "Total USD", "Total Bs.", "Lead Time", "Estado"],
+            ["Código / Emisión", "Proveedor", "Destino", "Total USD / Bs.", "Entrega / LT", "Estado"],
             [
                 [
-                    o.codigo,
-                    o.fecha_emision.strftime("%d/%m/%Y"),
-                    o.fecha_entrega_estimada.strftime("%d/%m/%Y"),
-                    o.proveedor_nombre,
+                    f"{o.codigo}\n{o.fecha_emision.strftime('%d/%m/%Y')}",
+                    f"{o.proveedor_nombre}\n{o.proveedor_rif}",
                     o.sede_nombre,
-                    _fmt_usd(o.total_con_iva_usd),
-                    _fmt_bs(o.total_con_iva_bs),
-                    f"{o.lead_time_real_dias} d" if o.lead_time_real_dias is not None else "En curso",
+                    f"{_fmt_usd(o.total_con_iva_usd)}\n{_fmt_bs(o.total_con_iva_bs)}",
+                    f"Est: {o.fecha_entrega_estimada.strftime('%d/%m/%Y')}\n" + (f"Real: {o.lead_time_real_dias} d" if o.lead_time_real_dias is not None else "En curso"),
                     ESTADO_OC_LABELS.get(o.estado, o.estado),
                 ]
                 for o in res.ordenes
             ],
-            width_ratios=[0.9, 0.75, 0.8, 1.8, 1.3, 0.9, 1.15, 0.65, 0.95],
-            aligns=["left", "center", "center", "left", "left", "right", "right", "center", "center"],
+            width_ratios=[1.25, 2.25, 1.45, 1.55, 1.25, 0.95],
+            aligns=["left", "left", "left", "right", "center", "center"],
         )
         if res.proveedores:
             pdf.elements.append(PageBreak())
             pdf.add_section_title(f"Directorio de Proveedores y Desempeño ({len(res.proveedores)})")
             pdf.add_table(
-                ["Código", "Razón Social", "RIF", "Categoría", "Contacto", "Pago", "Lead Time", "Rating"],
+                ["Código", "Razón Social / RIF", "Categoría", "Contacto", "Pago", "LT", "Rating"],
                 [
-                    [p.codigo, p.razon_social, p.rif, p.categoria_label, p.contacto_nombre or "—", p.condicion_pago, f"{p.lead_time_prom_dias} días", f"{float(p.rating_cumplimiento):.1f}%"]
+                    [p.codigo, f"{p.razon_social}\n{p.rif}", p.categoria_label, p.contacto_nombre or "—", p.condicion_pago, f"{p.lead_time_prom_dias} d", f"{float(p.rating_cumplimiento):.1f}%"]
                     for p in res.proveedores
                 ],
-                width_ratios=[0.75, 2.0, 0.9, 1.3, 1.1, 0.95, 0.7, 0.65],
-                aligns=["left", "left", "left", "left", "left", "left", "right", "right"],
+                width_ratios=[0.85, 2.35, 1.4, 1.25, 1.05, 0.55, 0.7],
+                aligns=["left", "left", "left", "left", "left", "right", "right"],
             )
         return pdf.to_bytes(), "application/pdf", f"Ordenes_Compra_{_hoy_ve().strftime('%Y%m%d')}.pdf"
 

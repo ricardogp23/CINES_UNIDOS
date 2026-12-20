@@ -817,30 +817,28 @@ class EventosService:
             subtitle="Alquiler de Salas, Cumpleaños, Colegios, Premieres y Corporativos (USD / Bs. BCV · IVA 16%)",
             filtros=f"Periodo {res.fecha_desde.strftime('%d/%m/%Y')} al {res.fecha_hasta.strftime('%d/%m/%Y')}",
             autor=actor.nombre if actor else "Sistema Cines Unidos",
-            is_landscape=True,
+            is_landscape=False,
             extra_meta=f"Tasa BCV: Bs. {float(res.tasa_bcv_vigente):,.4f}/USD",
         )
         pdf.add_kpis(
             [
                 ("Pipeline Activo (Con IVA)", _fmt_usd(res.pipeline_total_con_iva_usd), f"{res.total_eventos} eventos · {_fmt_bs(res.pipeline_total_con_iva_bs)}", "primary"),
-                ("Ingresos Confirmados", _fmt_usd(res.ingresos_confirmados_usd), f"{res.eventos_confirmados} cerrados · Tasa cierre {float(res.tasa_cierre_pct):.1f}%", "success"),
-                ("Anticipos Cobrados", _fmt_usd(res.anticipos_cobrados_usd), f"Saldo por cobrar: {_fmt_usd(res.saldo_por_cobrar_usd)}", "secondary"),
-                ("Asistentes Proyectados", f"{res.asistentes_totales:,}", "Público total en funciones privadas B2B", "warning"),
+                ("Ingresos Confirmados", _fmt_usd(res.ingresos_confirmados_usd), f"{res.eventos_confirmados} cerrados · Cierre {float(res.tasa_cierre_pct):.1f}%", "success"),
+                ("Anticipos Cobrados", _fmt_usd(res.anticipos_cobrados_usd), f"Saldo: {_fmt_usd(res.saldo_por_cobrar_usd)}", "secondary"),
+                ("Asistentes Proyectados", f"{res.asistentes_totales:,}", "Funciones privadas B2B", "warning"),
             ]
         )
 
         rows = [
             [
-                e.codigo,
-                e.fecha_evento.strftime("%d/%m/%Y"),
+                f"{e.codigo}\n{e.fecha_evento.strftime('%d/%m/%Y')}",
                 f"{e.sede_nombre}\n{e.sala_nombre or 'Por asignar'}",
                 TIPO_EVENTO_LABELS.get(e.tipo_evento, e.tipo_evento),
-                f"{e.cliente_empresa or e.cliente_nombre}\n{e.titulo_evento[:40]}",
+                f"{e.cliente_empresa or e.cliente_nombre}\n{e.titulo_evento[:38]}",
                 ESTADO_EVENTO_LABELS.get(e.estado, e.estado),
                 str(e.asistentes_estimados),
                 _fmt_usd(e.total_con_iva_usd),
-                _fmt_usd(e.anticipo_pagado_usd),
-                _fmt_usd(e.saldo_pendiente_usd),
+                f"{_fmt_usd(e.anticipo_pagado_usd)}\nSaldo: {_fmt_usd(e.saldo_pendiente_usd)}",
             ]
             for e in eventos
         ]
@@ -852,10 +850,10 @@ class EventosService:
             )
         else:
             pdf.add_table(
-                ["Código", "Fecha", "Sede / Sala", "Tipo", "Cliente / Evento", "Estado", "Asist.", "Total ($)", "Pagado ($)", "Saldo ($)"],
+                ["Código / Fecha", "Sede / Sala", "Tipo", "Cliente / Evento", "Estado", "Asist.", "Total ($)", "Pagado / Saldo"],
                 rows,
-                width_ratios=[1.05, 0.8, 1.35, 0.95, 2.0, 0.95, 0.55, 0.9, 0.85, 0.85],
-                aligns=["left", "center", "left", "left", "left", "center", "right", "right", "right", "right"],
+                width_ratios=[1.15, 1.35, 0.9, 2.05, 0.9, 0.55, 0.95, 1.25],
+                aligns=["left", "left", "left", "left", "center", "right", "right", "right"],
             )
         fn = f"Pipeline_Eventos_B2B_{res.fecha_desde.strftime('%Y%m%d')}_{res.fecha_hasta.strftime('%Y%m%d')}.pdf"
         return pdf.to_bytes(), "application/pdf", fn

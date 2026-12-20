@@ -336,3 +336,88 @@ export interface BitacoraResumen {
   eventos: BitacoraEvento[];
   circulares: CircularOperativa[];
 }
+
+// --- Combos con Receta (BOM), Costeo y Rebaje ERP 261 ---
+export type ModoComboInventario = "kit_virtual" | "cupo_y_componentes";
+export type AlmacenOrigenBOM = "carameleria" | "cuarto_frio" | "deposito";
+
+export interface ComboComponente {
+  id: number;
+  producto_insumo_id: number;
+  producto_insumo_nombre: string;
+  categoria: string;
+  cantidad_insumo: number;
+  almacen_origen_tipo: AlmacenOrigenBOM;
+  precio_unitario_usd: number;
+  costo_unitario_usd: number;
+  costo_linea_usd: number;
+  pvp_linea_usd: number;
+  stock_disponible_sede: number;
+  combos_posibles_con_componente: number;
+}
+
+export interface ComboReceta {
+  producto_id: number;
+  cine_id: number | null;
+  sede_nombre: string;
+  nombre: string;
+  descripcion: string | null;
+  foto_url: string | null;
+  categoria: string;
+  precio_usd: number;
+  precio_bs: number;
+  pvp_sin_iva_usd: number;
+  stock_actual: number;
+  stock_minimo: number;
+  es_combo: boolean;
+  modo_combo_inventario: ModoComboInventario;
+  tiene_receta: boolean;
+  componentes: ComboComponente[];
+  costo_bom_usd: number;
+  costo_bom_bs: number;
+  suma_pvp_unitarios_usd: number;
+  ahorro_cliente_usd: number;
+  ahorro_cliente_pct: number;
+  margen_bruto_usd: number;
+  margen_bruto_pct: number;
+  food_cost_pct: number;
+  stock_armable: number;
+  componente_cuello_botella: string | null;
+}
+
+export interface ProductoUnitarioRef {
+  id: number;
+  cine_id: number | null;
+  sede_nombre: string;
+  nombre: string;
+  categoria: string;
+  precio_usd: number;
+  costo_erp_usd: number;
+  stock_actual: number;
+}
+
+export interface CombosResumen {
+  tasa_bcv_vigente: number;
+  sede_referencia_id: number | null;
+  sede_referencia_nombre: string;
+  total_combos: number;
+  combos_con_receta: number;
+  combos_sin_receta: number;
+  food_cost_promedio_pct: number;
+  margen_promedio_pct: number;
+  combos_bloqueados_stock: number;
+  combos: ComboReceta[];
+  productos_unitarios: ProductoUnitarioRef[];
+}
+
+export interface ComboVenderPosResultado {
+  documento_id: number;
+  correlativo: string;
+  codigo_sap: string;
+  combo_nombre: string;
+  cantidad_combos: number;
+  modo_combo_inventario: string;
+  cupo_combo_restante: number | null;
+  componentes_rebajados: string[];
+  valor_costo_rebajado_usd: number;
+}

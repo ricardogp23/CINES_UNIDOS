@@ -104,6 +104,12 @@ class Producto(Base):
     stock_minimo: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     vista_item_code: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
     es_combo: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+    modo_combo_inventario: Mapped[str] = mapped_column(
+        String(24),
+        nullable=False,
+        default="kit_virtual",
+        server_default="kit_virtual",
+    )
 
     cine: Mapped[Cine | None] = relationship("Cine", back_populates="productos")
     movimientos: Mapped[list[MovimientoInventario]] = relationship(

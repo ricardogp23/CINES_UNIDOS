@@ -341,6 +341,7 @@ export type {
 } from "./mermas";
 
 export type {
+  AlmacenOrigenBOM,
   BitacoraEvento,
   BitacoraResumen,
   CanalNPS,
@@ -348,6 +349,10 @@ export type {
   CategoriaCircular,
   CircularAcuse,
   CircularOperativa,
+  ComboComponente,
+  ComboReceta,
+  CombosResumen,
+  ComboVenderPosResultado,
   ComprasResumen,
   EncuestaNPSItem,
   EstadoOC,
@@ -356,11 +361,13 @@ export type {
   HorometroEquipo,
   IncidenciaVinculable,
   LecturaHorometroItem,
+  ModoComboInventario,
   MotivoReclamo,
   OrdenCompra,
   OrdenCompraItem,
   PreventivoResumen,
   PrioridadCircular,
+  ProductoUnitarioRef,
   ProveedorCRM,
   ReclamoCaso,
   ReclamosMotivoItem,

@@ -24,6 +24,7 @@ from app.models.inventario import (
 )
 from app.models.operaciones import Cine
 from app.models.personal import Empleado
+from app.models.pos import ProductoRecetaBOM
 from app.schemas.common import PaginatedResponse
 from app.schemas.inventario_erp import (
     AlmacenCreate,
@@ -1028,6 +1029,7 @@ class InventarioERPService:
 
         total_u = 0
         total_usd = Decimal("0.00")
+        combos_cupo_descontar: list[tuple[Producto, int]] = []
 
         for item in payload.lineas:
             prod = self.db.get(Producto, item.producto_id)
@@ -1044,6 +1046,103 @@ class InventarioERPService:
                     400,
                     f"El producto '{prod.nombre}' no pertenece a la sede del almacén destino '{destino.nombre}'.",
                 )
+
+            # Explosión automática BOM cuando es Salida POS (261) de un Combo con receta activa
+            if tipo == TipoOperacionInventario.SALIDA_POS and prod.es_combo:
+                recetas_bom = list(
+                    self.db.execute(
+                        select(ProductoRecetaBOM)
+                        .options(joinedload(ProductoRecetaBOM.producto_insumo))
+                        .where(
+                            ProductoRecetaBOM.producto_padre_id == prod.id,
+                            ProductoRecetaBOM.activo.is_(True),
+                        )
+                        .order_by(ProductoRecetaBOM.id.asc())
+                    )
+                    .scalars()
+                    .all()
+                )
+                if recetas_bom:
+                    if prod.modo_combo_inventario == "cupo_y_componentes":
+                        if int(prod.stock_actual or 0) < item.cantidad:
+                            raise HTTPException(
+                                400,
+                                f"Cupo promocional insuficiente para '{prod.nombre}': disponible {prod.stock_actual}, solicitado {item.cantidad}.",
+                            )
+                        combos_cupo_descontar.append((prod, item.cantidad))
+
+                    for rec in recetas_bom:
+                        insumo = rec.producto_insumo
+                        if insumo is None:
+                            continue
+                        cant_comp = max(1, int(round(item.cantidad * float(rec.cantidad_insumo))))
+                        # Buscar lote real con disponibilidad en el almacén origen (o en el almacén preferido de la sede)
+                        q_stock = self.db.scalar(
+                            select(StockAlmacen)
+                            .where(
+                                StockAlmacen.almacen_id == origen.id,
+                                StockAlmacen.producto_id == insumo.id,
+                                StockAlmacen.cantidad_disponible >= cant_comp,
+                            )
+                            .order_by(StockAlmacen.cantidad_disponible.desc())
+                            .limit(1)
+                        )
+                        if q_stock is None:
+                            # Verificar si existe en otro almacén de la sede para dar sugerencia accionable 311
+                            alt = self.db.scalar(
+                                select(StockAlmacen)
+                                .join(Almacen, StockAlmacen.almacen_id == Almacen.id)
+                                .where(
+                                    Almacen.cine_id == origen.cine_id,
+                                    Almacen.es_virtual.is_(False),
+                                    Almacen.es_transito.is_(False),
+                                    StockAlmacen.producto_id == insumo.id,
+                                    StockAlmacen.cantidad_disponible >= cant_comp,
+                                )
+                                .order_by(StockAlmacen.cantidad_disponible.desc())
+                                .limit(1)
+                            )
+                            if alt is not None:
+                                alm_alt = self._get_almacen(alt.almacen_id)
+                                # Usar el stock de ese almacén de la sede si es Cuarto Frío/Caramelería, o si es Depósito alertar traslado 311
+                                if alm_alt.tipo in (TipoAlmacen.CARAMELERIA, TipoAlmacen.CUARTO_FRIO):
+                                    q_stock = alt
+                                else:
+                                    raise HTTPException(
+                                        400,
+                                        f"Falta '{insumo.nombre}' en '{origen.nombre}' para armar {item.cantidad}× '{prod.nombre}' "
+                                        f"(requerido: {cant_comp}). Hay {alt.cantidad_disponible} und en '{alm_alt.nombre}': "
+                                        f"ejecute un Traslado Interno (311) primero.",
+                                    )
+                            else:
+                                raise HTTPException(
+                                    400,
+                                    f"Stock insuficiente del componente '{insumo.nombre}' en '{origen.nombre}' "
+                                    f"para vender {item.cantidad}× '{prod.nombre}' (requerido: {cant_comp} und).",
+                                )
+
+                        lote_comp = q_stock.lote or "GENERAL"
+                        costo_comp = _d4(
+                            q_stock.costo_promedio_usd if q_stock.costo_promedio_usd > 0 else insumo.precio * Decimal("0.38")
+                        )
+                        val_comp = _d2(Decimal(cant_comp) * costo_comp)
+                        total_u += cant_comp
+                        total_usd += val_comp
+                        self.db.add(
+                            DocumentoInventarioLinea(
+                                documento_id=doc.id,
+                                producto_id=insumo.id,
+                                lote=lote_comp,
+                                fecha_vencimiento=q_stock.fecha_vencimiento,
+                                cantidad_enviada=cant_comp,
+                                cantidad_recibida=0,
+                                cantidad_merma_transito=0,
+                                costo_unitario_usd=costo_comp,
+                                valor_total_usd=val_comp,
+                                notas=f"Explosión BOM ({item.cantidad}× {prod.nombre}) · alm #{q_stock.almacen_id}",
+                            )
+                        )
+                    continue
 
             lote_norm = (item.lote or "GENERAL").strip().upper()
             # Determinar costo unitario: el ingresado (en recepción) o el costo promedio del almacén origen / precio
@@ -1084,6 +1183,8 @@ class InventarioERPService:
 
         if payload.validar_inmediatamente:
             self._validar_documento_interno(doc, actor=actor)
+            for combo_obj, qty_desc in combos_cupo_descontar:
+                combo_obj.stock_actual = max(0, int(combo_obj.stock_actual or 0) - qty_desc)
 
         self.db.commit()
         return self._to_doc_read(self._load_doc(doc.id), tasa_bcv)
@@ -1132,13 +1233,25 @@ class InventarioERPService:
                     recalcular_costo_destino=False,
                 )
             else:
+                # Si la línea proviene de una explosión BOM con almacén específico (ej. Cuarto Frío), usar ese origen
+                origen_linea = origen
+                if (
+                    doc.tipo_operacion == TipoOperacionInventario.SALIDA_POS
+                    and ln.notas
+                    and "· alm #" in ln.notas
+                ):
+                    try:
+                        alm_id_override = int(ln.notas.split("· alm #")[-1].strip().split()[0])
+                        origen_linea = self._get_almacen(alm_id_override)
+                    except Exception:
+                        origen_linea = origen
                 prod_dest = self._resolve_producto_destino(prod_orig, destino)
                 ln.producto_destino_id = prod_dest.id
                 self._aplicar_asiento_doble_partida(
                     documento=doc,
                     codigo_movimiento=doc.codigo_sap,
                     tipo_legacy=tipo_legacy,
-                    almacen_origen=origen,
+                    almacen_origen=origen_linea,
                     almacen_destino=destino,
                     producto_origen=prod_orig,
                     producto_destino=prod_dest,
@@ -1149,7 +1262,7 @@ class InventarioERPService:
                     tasa_bcv=doc.tasa_bcv,
                     actor=actor,
                     referencia=doc.referencia_externa or doc.correlativo,
-                    motivo=doc.motivo,
+                    motivo=ln.notas or doc.motivo,
                     recalcular_costo_destino=(doc.tipo_operacion == TipoOperacionInventario.RECEPCION),
                 )
                 ln.cantidad_recibida = ln.cantidad_enviada
