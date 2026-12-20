@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.models.compras import OrdenCompra, OrdenCompraItem, ProveedorCRM
 from app.models.enums import TipoAlmacen, TipoOperacionInventario
 from app.models.inventario import Almacen, DocumentoInventario, Producto, StockAlmacen
+from app.models.mermas import InsumoControl
 from app.models.operaciones import Cine
 from app.models.personal import Empleado
 from app.schemas.compras import (
@@ -195,7 +196,70 @@ class ComprasService:
             activo=p.activo,
         )
 
-    def _oc_out(self, oc: OrdenCompra, doc_erp_codigo: str | None = None) -> OrdenCompraOut:
+    def _build_sku_lookup(self) -> tuple[dict[str, str], dict[int, str]]:
+        """Construye mapa {nombre_normalizado: sku} de productos + insumos y {insumo_id: codigo}."""
+        name_to_sku: dict[str, str] = {}
+        prod_rows = self.db.execute(
+            select(Producto.nombre, Producto.vista_item_code, Producto.id).order_by(Producto.id.asc())
+        ).all()
+        for nm, code, pid in prod_rows:
+            key = nm.strip().lower()
+            if key not in name_to_sku:
+                name_to_sku[key] = code or f"SKU-{pid:04d}"
+
+        ins_by_id: dict[int, str] = {}
+        ins_rows = self.db.execute(select(InsumoControl.id, InsumoControl.codigo, InsumoControl.nombre)).all()
+        for iid, cod, nm in ins_rows:
+            ins_by_id[int(iid)] = cod
+            key = nm.strip().lower()
+            if key not in name_to_sku:
+                name_to_sku[key] = cod
+        return name_to_sku, ins_by_id
+
+    def _resolve_item_sku(
+        self,
+        *,
+        sku_explicit: str | None,
+        insumo_id: int | None,
+        descripcion: str,
+        name_to_sku: dict[str, str],
+        ins_by_id: dict[int, str],
+        item_id: int = 0,
+    ) -> str:
+        if sku_explicit and sku_explicit.strip():
+            return sku_explicit.strip().upper()
+        if insumo_id and insumo_id in ins_by_id:
+            return ins_by_id[insumo_id]
+        base = descripcion.split("(")[0].strip().lower()
+        if base in name_to_sku:
+            return name_to_sku[base]
+        for k, code in name_to_sku.items():
+            if k in base or base in k:
+                return code
+        # Fallback determinista por palabras clave comunes de insumos
+        if "maíz" in base or "maiz" in base:
+            return "INS-MAIZ"
+        if "sirope" in base or "pepsi" in base or "cola" in base:
+            return "INS-SIROPE"
+        if "vaso" in base:
+            return "INS-VASO-32"
+        if "caja" in base or "cotufa" in base:
+            return "INS-CAJA-G"
+        if "teque" in base or "nugget" in base:
+            return "INS-TEQ"
+        if "aceite" in base:
+            return "INS-ACEITE"
+        if "lámpara" in base or "lampara" in base or "xenón" in base or "xenon" in base:
+            return "REP-XENON-4K"
+        return f"SKU-{item_id or 1000:04d}"
+
+    def _oc_out(
+        self,
+        oc: OrdenCompra,
+        doc_erp_codigo: str | None = None,
+        sku_lookup: tuple[dict[str, str], dict[int, str]] | None = None,
+    ) -> OrdenCompraOut:
+        name_to_sku, ins_by_id = sku_lookup if sku_lookup is not None else self._build_sku_lookup()
         return OrdenCompraOut(
             id=oc.id,
             codigo=oc.codigo,
@@ -222,6 +286,14 @@ class ComprasService:
                 OrdenCompraItemOut(
                     id=it.id,
                     insumo_id=it.insumo_id,
+                    sku=self._resolve_item_sku(
+                        sku_explicit=it.sku,
+                        insumo_id=it.insumo_id,
+                        descripcion=it.descripcion,
+                        name_to_sku=name_to_sku,
+                        ins_by_id=ins_by_id,
+                        item_id=it.id,
+                    ),
                     descripcion=it.descripcion,
                     unidad=it.unidad,
                     cantidad_solicitada=it.cantidad_solicitada,
@@ -267,7 +339,8 @@ class ComprasService:
         stmt = stmt.order_by(OrdenCompra.fecha_emision.desc(), OrdenCompra.id.desc())
         ocs = list(self.db.execute(stmt).unique().scalars().all())
         erp_map = self._erp_docs_by_oc([o.codigo for o in ocs])
-        ocs_out = [self._oc_out(o, erp_map.get(o.codigo)) for o in ocs]
+        sku_lookup = self._build_sku_lookup()
+        ocs_out = [self._oc_out(o, erp_map.get(o.codigo), sku_lookup=sku_lookup) for o in ocs]
 
         provs = list(self.db.execute(select(ProveedorCRM).order_by(ProveedorCRM.razon_social.asc())).scalars().all())
         provs_out = [self._prov_out(p) for p in provs]
@@ -328,6 +401,7 @@ class ComprasService:
             sugerencias.append(
                 SugerenciaReposicionItem(
                     producto_id=pr.id,
+                    sku=pr.vista_item_code or f"SKU-{pr.id:04d}",
                     cine_id=pr.cine_id,
                     sede_nombre=pr.cine.nombre if pr.cine else "Circuito",
                     producto_nombre=pr.nombre,
@@ -403,12 +477,21 @@ class ComprasService:
 
         items_m: list[OrdenCompraItem] = []
         sub_tot = Decimal("0.00")
+        name_to_sku, ins_by_id = self._build_sku_lookup()
         for it in payload.items:
             sub = _d2(it.cantidad_solicitada * it.costo_unitario_usd)
             sub_tot += sub
+            sku_res = self._resolve_item_sku(
+                sku_explicit=it.sku,
+                insumo_id=it.insumo_id,
+                descripcion=it.descripcion,
+                name_to_sku=name_to_sku,
+                ins_by_id=ins_by_id,
+            )
             items_m.append(
                 OrdenCompraItem(
                     insumo_id=it.insumo_id,
+                    sku=sku_res,
                     descripcion=it.descripcion.strip(),
                     unidad=it.unidad.strip(),
                     cantidad_solicitada=_d2(it.cantidad_solicitada),
@@ -636,10 +719,11 @@ class ComprasService:
         )
         pdf.add_section_title(f"Órdenes de Compra Emitidas ({len(res.ordenes)})")
         pdf.add_table(
-            ["Código / Emisión", "Proveedor", "Destino", "Total USD / Bs.", "Entrega / LT", "Estado"],
+            ["Código / SKUs", "Proveedor", "Destino", "Total USD / Bs.", "Entrega / LT", "Estado"],
             [
                 [
-                    f"{o.codigo}\n{o.fecha_emision.strftime('%d/%m/%Y')}",
+                    f"{o.codigo}\n{o.fecha_emision.strftime('%d/%m/%Y')}\n"
+                    + ", ".join(it.sku for it in o.items[:2]),
                     f"{o.proveedor_nombre}\n{o.proveedor_rif}",
                     o.sede_nombre,
                     f"{_fmt_usd(o.total_con_iva_usd)}\n{_fmt_bs(o.total_con_iva_bs)}",
@@ -648,7 +732,7 @@ class ComprasService:
                 ]
                 for o in res.ordenes
             ],
-            width_ratios=[1.25, 2.25, 1.45, 1.55, 1.25, 0.95],
+            width_ratios=[1.35, 2.2, 1.4, 1.55, 1.25, 0.95],
             aligns=["left", "left", "left", "right", "center", "center"],
         )
         if res.proveedores:

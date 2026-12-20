@@ -1617,7 +1617,7 @@ export const api = {
     cine_id?: number | null;
     fecha_entrega_estimada?: string | null;
     observacion?: string | null;
-    items: { descripcion: string; unidad: string; cantidad_solicitada: number; costo_unitario_usd: number }[];
+    items: { sku?: string | null; descripcion: string; unidad: string; cantidad_solicitada: number; costo_unitario_usd: number }[];
   }): Promise<OrdenCompra> {
     return request<OrdenCompra>("/compras/ordenes", { method: "POST", body: payload });
   },

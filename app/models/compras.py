@@ -109,6 +109,7 @@ class OrdenCompraItem(Base):
     insumo_id: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("insumos_control.id", ondelete="SET NULL"), nullable=True
     )
+    sku: Mapped[str | None] = mapped_column(String(48), nullable=True, index=True)
     descripcion: Mapped[str] = mapped_column(String(180), nullable=False)
     unidad: Mapped[str] = mapped_column(String(20), nullable=False, default="und")
     cantidad_solicitada: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)

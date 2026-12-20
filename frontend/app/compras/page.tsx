@@ -25,6 +25,7 @@ import type {
 type TabCompras = "ordenes" | "reposicion" | "proveedores";
 
 interface ItemBorradorOC {
+  sku: string;
   descripcion: string;
   unidad: string;
   cantidad_solicitada: string;
@@ -115,7 +116,7 @@ export default function ComprasPage() {
   const [ocFechaEntrega, setOcFechaEntrega] = useState<string>("");
   const [ocObservacion, setOcObservacion] = useState<string>("");
   const [ocItems, setOcItems] = useState<ItemBorradorOC[]>([
-    { descripcion: "", unidad: "caja", cantidad_solicitada: "10", costo_unitario_usd: "45.00" },
+    { sku: "", descripcion: "", unidad: "caja", cantidad_solicitada: "10", costo_unitario_usd: "45.00" },
   ]);
   const [guardandoOc, setGuardandoOc] = useState(false);
 
@@ -182,6 +183,7 @@ export default function ComprasPage() {
       setOcCineId(sedeMatch ? String(sedeMatch.id) : sedeActivaId ? String(sedeActivaId) : "");
       setOcItems([
         {
+          sku: sugerencia.sku,
           descripcion: `${sugerencia.producto_nombre} (${sugerencia.categoria})`,
           unidad: "und",
           cantidad_solicitada: String(Math.max(sugerencia.deficit_unidades, 10)),
@@ -194,7 +196,7 @@ export default function ComprasPage() {
     } else {
       setOcCineId(sedeActivaId ? String(sedeActivaId) : "");
       setOcItems([
-        { descripcion: "", unidad: "caja", cantidad_solicitada: "10", costo_unitario_usd: "45.00" },
+        { sku: "", descripcion: "", unidad: "caja", cantidad_solicitada: "10", costo_unitario_usd: "45.00" },
       ]);
       setOcObservacion("");
     }
@@ -209,7 +211,7 @@ export default function ComprasPage() {
   function agregarLineaOc() {
     setOcItems((prev) => [
       ...prev,
-      { descripcion: "", unidad: "und", cantidad_solicitada: "1", costo_unitario_usd: "10.00" },
+      { sku: "", descripcion: "", unidad: "und", cantidad_solicitada: "1", costo_unitario_usd: "10.00" },
     ]);
   }
 
@@ -222,6 +224,7 @@ export default function ComprasPage() {
     const itemsValidos = ocItems
       .filter((it) => it.descripcion.trim().length >= 2 && Number(it.cantidad_solicitada) > 0)
       .map((it) => ({
+        sku: it.sku.trim() || null,
         descripcion: it.descripcion.trim(),
         unidad: it.unidad.trim() || "und",
         cantidad_solicitada: Number(it.cantidad_solicitada),
@@ -518,7 +521,15 @@ export default function ComprasPage() {
                           >
                             {oc.codigo}
                           </button>
-                          <div className="text-[11px] text-muted">{oc.items.length} ítem(s)</div>
+                          <div className="text-[11px] text-muted">
+                            {oc.items.length} ítem(s)
+                            {oc.items[0]?.sku ? (
+                              <span className="ml-1 font-mono font-semibold text-heading">
+                                · {oc.items.slice(0, 2).map((i) => i.sku).join(", ")}
+                                {oc.items.length > 2 ? "…" : ""}
+                              </span>
+                            ) : null}
+                          </div>
                           {oc.documento_erp_codigo && (
                             <Link
                               href="/movimientos"
@@ -649,12 +660,17 @@ export default function ComprasPage() {
                         <td className="px-4 py-3 font-medium text-heading">{sug.sede_nombre}</td>
                         <td className="px-4 py-3 text-body">
                           <div className="font-medium text-heading">{sug.producto_nombre}</div>
-                          <span
-                            className="mt-0.5 inline-block rounded-[4px] border px-1.5 py-0.2 text-[10.5px] font-semibold uppercase"
-                            style={badgeStyle("var(--color-danger)")}
-                          >
-                            {sug.estado_stock === "agotado" ? "✕ Agotado" : "▲ Crítico"}
-                          </span>
+                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                            <span className="font-mono text-[11px] font-semibold text-primary-ink">
+                              {sug.sku}
+                            </span>
+                            <span
+                              className="inline-block rounded-[4px] border px-1.5 py-0.2 text-[10.5px] font-semibold uppercase"
+                              style={badgeStyle("var(--color-danger)")}
+                            >
+                              {sug.estado_stock === "agotado" ? "✕ Agotado" : "▲ Crítico"}
+                            </span>
+                          </div>
                         </td>
                         <td className="px-4 py-3 text-muted">{sug.categoria}</td>
                         <td className="px-4 py-3 text-right tabular-nums">
@@ -816,32 +832,36 @@ export default function ComprasPage() {
             </div>
 
             <div className="overflow-x-auto rounded-[8px] border border-subtle">
-              <table className="w-full border-collapse text-left text-[13px]">
-                <thead className="bg-secondary text-inverse">
+              <table className="w-full border-collapse text-left text-[12.5px]">
+                <thead className="bg-secondary text-[11px] font-semibold uppercase tracking-wide text-inverse">
                   <tr>
-                    <th className="px-3 py-2 font-semibold">Descripción</th>
-                    <th className="px-3 py-2 text-center font-semibold">Und</th>
-                    <th className="px-3 py-2 text-right font-semibold">Solicitado</th>
-                    <th className="px-3 py-2 text-right font-semibold">Recibido</th>
-                    <th className="px-3 py-2 text-right font-semibold">Costo Unit.</th>
-                    <th className="px-3 py-2 text-right font-semibold">Subtotal</th>
+                    <th className="px-3 py-2.5">SKU</th>
+                    <th className="px-3 py-2.5">Descripción</th>
+                    <th className="px-3 py-2.5 text-center">Und</th>
+                    <th className="px-3 py-2.5 text-right">Solicitado</th>
+                    <th className="px-3 py-2.5 text-right">Recibido</th>
+                    <th className="px-3 py-2.5 text-right">Costo Unit.</th>
+                    <th className="px-3 py-2.5 text-right">Subtotal</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-subtle">
+                <tbody className="divide-y divide-subtle tabular-nums">
                   {ocDetalle.items.map((it) => (
                     <tr key={it.id}>
+                      <td className="whitespace-nowrap px-3 py-2 font-mono text-[12px] font-semibold text-primary-ink">
+                        {it.sku}
+                      </td>
                       <td className="px-3 py-2 text-heading">{it.descripcion}</td>
                       <td className="px-3 py-2 text-center text-muted">{it.unidad}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">
+                      <td className="px-3 py-2 text-right">
                         {Number(it.cantidad_solicitada)}
                       </td>
-                      <td className="px-3 py-2 text-right tabular-nums">
+                      <td className="px-3 py-2 text-right">
                         {Number(it.cantidad_recibida)}
                       </td>
-                      <td className="px-3 py-2 text-right tabular-nums">
+                      <td className="px-3 py-2 text-right">
                         {fmtUsd(it.costo_unitario_usd)}
                       </td>
-                      <td className="px-3 py-2 text-right font-semibold tabular-nums">
+                      <td className="px-3 py-2 text-right font-semibold">
                         {fmtUsd(it.subtotal_usd)}
                       </td>
                     </tr>
@@ -1004,18 +1024,25 @@ export default function ComprasPage() {
                 >
                   <input
                     type="text"
+                    placeholder="SKU (auto)"
+                    value={it.sku}
+                    onChange={(e) => actualizarLineaOc(idx, "sku", e.target.value)}
+                    className="h-9 rounded-[6px] border border-subtle bg-surface px-2.5 font-mono text-[12px] font-semibold uppercase text-heading sm:col-span-2 focus:border-primary focus:outline-none"
+                  />
+                  <input
+                    type="text"
                     required
                     placeholder="Descripción del insumo o producto"
                     value={it.descripcion}
                     onChange={(e) => actualizarLineaOc(idx, "descripcion", e.target.value)}
-                    className="h-9 rounded-[6px] border border-subtle bg-surface px-2.5 text-[13px] text-heading sm:col-span-5 focus:border-primary focus:outline-none"
+                    className="h-9 rounded-[6px] border border-subtle bg-surface px-2.5 text-[13px] text-heading sm:col-span-4 focus:border-primary focus:outline-none"
                   />
                   <input
                     type="text"
                     placeholder="Und"
                     value={it.unidad}
                     onChange={(e) => actualizarLineaOc(idx, "unidad", e.target.value)}
-                    className="h-9 rounded-[6px] border border-subtle bg-surface px-2.5 text-[13px] text-heading sm:col-span-2 focus:border-primary focus:outline-none"
+                    className="h-9 rounded-[6px] border border-subtle bg-surface px-2 text-[12.5px] text-heading sm:col-span-1 focus:border-primary focus:outline-none"
                   />
                   <input
                     type="number"

@@ -38,6 +38,7 @@ class ProveedorOut(BaseModel):
 
 class OrdenCompraItemCreate(BaseModel):
     insumo_id: int | None = Field(default=None, gt=0)
+    sku: str | None = Field(default=None, max_length=48)
     descripcion: str = Field(..., min_length=2, max_length=180)
     unidad: str = Field(default="und", max_length=20)
     cantidad_solicitada: Decimal = Field(..., gt=Decimal("0"))
@@ -47,6 +48,7 @@ class OrdenCompraItemCreate(BaseModel):
 class OrdenCompraItemOut(BaseModel):
     id: int
     insumo_id: int | None = None
+    sku: str
     descripcion: str
     unidad: str
     cantidad_solicitada: Decimal
@@ -96,6 +98,7 @@ class OrdenCompraOut(BaseModel):
 
 class SugerenciaReposicionItem(BaseModel):
     producto_id: int
+    sku: str
     cine_id: int
     sede_nombre: str
     producto_nombre: str

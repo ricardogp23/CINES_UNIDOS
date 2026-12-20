@@ -185,6 +185,7 @@ export interface ProveedorCRM {
 export interface OrdenCompraItem {
   id: number;
   insumo_id: number | null;
+  sku: string;
   descripcion: string;
   unidad: string;
   cantidad_solicitada: number;
@@ -221,6 +222,7 @@ export interface OrdenCompra {
 
 export interface SugerenciaReposicion {
   producto_id: number;
+  sku: string;
   cine_id: number;
   sede_nombre: string;
   producto_nombre: string;
