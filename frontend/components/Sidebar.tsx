@@ -89,28 +89,6 @@ const NAV_GROUPS: readonly NavGroup[] = [
           </svg>
         ),
       },
-      {
-        href: "/reclamos",
-        label: "Reclamos y NPS",
-        hint: "Reembolsos, cortesías y satisfacción invitado",
-        icon: (
-          <svg {...iconProps}>
-            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-            <path d="M8 10h8" />
-            <path d="M8 14h5" />
-          </svg>
-        ),
-      },
-      {
-        href: "/bitacora",
-        label: "Bitácora y Circulares",
-        hint: "Planta eléctrica, gasoil, seguridad y directrices",
-        icon: (
-          <svg {...iconProps}>
-            <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" />
-          </svg>
-        ),
-      },
     ],
   },
   {
