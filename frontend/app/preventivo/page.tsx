@@ -6,6 +6,12 @@ import { AnimatedNumber } from "@/components/AnimatedNumber";
 import { CinesLoaderOverlay } from "@/components/CinesLoaderOverlay";
 import { CinesSuccessOverlay } from "@/components/CinesSuccessOverlay";
 import { Modal } from "@/components/Modal";
+import {
+  ExportPairButtons,
+  InlineAlertBanner,
+  MetricSummaryBand,
+  SegmentedTabs,
+} from "@/components/ModuloUI";
 import { useSedeActiva } from "@/context/SedeContext";
 import { api, errorMessage } from "@/lib/api";
 import type {
@@ -232,7 +238,7 @@ export default function PreventivoPage() {
   }, [resumen?.equipos]);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <CinesLoaderOverlay visible={cargando && !resumen} label="Consultando horómetros y calendario preventivo…" />
       <CinesSuccessOverlay
         visible={exito !== null}
@@ -242,95 +248,72 @@ export default function PreventivoPage() {
         onComplete={() => setExito(null)}
       />
 
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-[24px] font-semibold leading-[1.15] tracking-[-0.02em] text-heading sm:text-[28px]">
+          <h1 className="text-[26px] font-semibold leading-[1.15] tracking-[-0.02em] text-heading sm:text-[28px]">
             Preventivo y Horas de Lámpara / Láser
           </h1>
-          <p className="mt-1 text-[13px] text-muted sm:text-[14px]">
-            Contador de horas de operación, vida útil de proyectores/HVAC, alertas tempranas y disparo de OT en CMMS ·{" "}
+          <p className="mt-1.5 text-[13.5px] text-muted">
+            Horómetros, vida útil de proyectores y HVAC, calendario anual y OT preventiva automática en CMMS ·{" "}
             {sedeActiva ? sedeActiva.nombre : `Circuito (${sedes.length || 20} sedes)`}
           </p>
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
-          <button type="button" disabled={exportando !== null} onClick={() => void handleExport("excel")} className="press-tactile h-10 rounded-[8px] border border-subtle bg-surface px-3 text-[13px] font-semibold text-heading hover:border-primary">
-            {exportando === "excel" ? "Generando…" : "Excel"}
-          </button>
-          <button type="button" disabled={exportando !== null} onClick={() => void handleExport("pdf")} className="press-tactile h-10 rounded-[8px] border border-subtle bg-surface px-3.5 text-[13px] font-semibold text-heading hover:border-primary">
-            {exportando === "pdf" ? "Generando…" : "Reporte PDF"}
-          </button>
-          <button type="button" onClick={() => setModalNuevo(true)} className="press-tactile col-span-2 h-10 rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-inverse hover:bg-secondary sm:col-span-1">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <ExportPairButtons exportando={exportando} onExport={(f) => void handleExport(f)} />
+          <button
+            type="button"
+            onClick={() => setModalNuevo(true)}
+            className="press-tactile inline-flex h-10 items-center gap-1.5 rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-inverse transition-colors duration-150 hover:bg-secondary"
+          >
             + Registrar Equipo
           </button>
         </div>
       </header>
 
-      {error && (
-        <div role="alert" className="rounded-r-[6px] border-l-4 border-danger bg-surface px-4 py-3 text-[13px] font-medium text-danger">
-          ⚠ {error}
-        </div>
-      )}
+      {error && <InlineAlertBanner message={error} />}
 
       {resumen && (
-        <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <div style={{ "--stagger-delay": "0ms" } as CSSProperties} className="panel-stagger rounded-[10px] border border-subtle bg-surface p-4">
-            <p className="text-[11.5px] font-semibold text-muted">% Cumplimiento Preventivo</p>
-            <p className="mt-1 text-[24px] font-bold leading-none tabular-nums text-success sm:text-[26px]">
-              <AnimatedNumber value={Number(resumen.cumplimiento_preventivo_pct)} format="percent1" duration={520} />
-            </p>
-            <p className="mt-1.5 text-[11.5px] tabular-nums text-muted">{resumen.equipos_vencidos_calendario} vencido(s) en calendario</p>
-          </div>
-          <div style={{ "--stagger-delay": "45ms" } as CSSProperties} className="panel-stagger rounded-[10px] border border-subtle bg-surface p-4">
-            <p className="text-[11.5px] font-semibold text-muted">Uptime Promedio Sala</p>
-            <p className="mt-1 text-[24px] font-bold leading-none tabular-nums text-heading sm:text-[26px]">
-              <AnimatedNumber value={Number(resumen.uptime_promedio_pct)} format="percent1" duration={520} />
-            </p>
-            <p className="mt-1.5 text-[11.5px] text-muted">Continuidad en franja Estelar</p>
-          </div>
-          <div style={{ "--stagger-delay": "90ms" } as CSSProperties} className="panel-stagger rounded-[10px] border border-subtle bg-surface p-4">
-            <p className="text-[11.5px] font-semibold text-muted">Equipos Críticos (&gt;=92%)</p>
-            <p className="mt-1 text-[24px] font-bold leading-none tabular-nums text-primary-ink sm:text-[26px]">
-              <AnimatedNumber value={resumen.equipos_criticos} format="int" duration={500} />
-            </p>
-            <p className="mt-1.5 text-[11.5px] tabular-nums text-muted">{resumen.equipos_alerta} próximos a preventivo</p>
-          </div>
-          <div style={{ "--stagger-delay": "135ms" } as CSSProperties} className="panel-stagger rounded-[10px] border border-subtle bg-surface p-4">
-            <p className="text-[11.5px] font-semibold text-muted">Parque Monitoreado</p>
-            <p className="mt-1 text-[24px] font-bold leading-none tabular-nums text-heading sm:text-[26px]">
-              <AnimatedNumber value={resumen.total_equipos} format="int" duration={500} />
-            </p>
-            <p className="mt-1.5 text-[11.5px] tabular-nums text-muted">{resumen.equipos_optimos} óptimos · {resumen.equipos_en_mantenimiento} en OT</p>
-          </div>
-        </section>
+        <MetricSummaryBand
+          ariaLabel="Indicadores de mantenimiento preventivo"
+          items={[
+            {
+              label: "% Cumplimiento Preventivo",
+              value: <AnimatedNumber value={Number(resumen.cumplimiento_preventivo_pct)} format="percent1" duration={520} />,
+              subLeft: `${resumen.equipos_vencidos_calendario} vencido(s) en calendario`,
+              tone: Number(resumen.cumplimiento_preventivo_pct) >= 90 ? "success" : "warning",
+            },
+            {
+              label: "Uptime Promedio Sala",
+              value: <AnimatedNumber value={Number(resumen.uptime_promedio_pct)} format="percent1" duration={520} />,
+              subLeft: "Continuidad en franja Estelar",
+            },
+            {
+              label: "Equipos Críticos (>=92%)",
+              value: <AnimatedNumber value={resumen.equipos_criticos} format="int" duration={500} />,
+              subLeft: `${resumen.equipos_alerta} próximos a preventivo`,
+              tone: resumen.equipos_criticos > 0 ? "primary" : "success",
+            },
+            {
+              label: "Parque Monitoreado",
+              value: <AnimatedNumber value={resumen.total_equipos} format="int" duration={500} />,
+              subLeft: `${resumen.equipos_optimos} óptimos · ${resumen.equipos_en_mantenimiento} en OT`,
+            },
+          ]}
+        />
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-subtle bg-surface p-3">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setVista("equipos")}
-            className={`press-tactile rounded-[8px] px-3 py-1.5 text-[12.5px] font-semibold ${
-              vista === "equipos"
-                ? "bg-primary text-inverse"
-                : "border border-subtle bg-page text-heading hover:border-primary"
-            }`}
-          >
-            Equipos y Horómetros ({resumen?.equipos.length ?? 0})
-          </button>
-          <button
-            type="button"
-            onClick={() => setVista("calendario")}
-            className={`press-tactile rounded-[8px] px-3 py-1.5 text-[12.5px] font-semibold ${
-              vista === "calendario"
-                ? "bg-primary text-inverse"
-                : "border border-subtle bg-page text-heading hover:border-primary"
-            }`}
-          >
-            Calendario Anual {calendarioAnual.anio} (12 Meses)
-          </button>
-        </div>
+      <div className="flex flex-col gap-3 border-b border-subtle pb-3 xl:flex-row xl:items-center xl:justify-between">
+        <SegmentedTabs
+          ariaLabel="Vistas de mantenimiento preventivo"
+          value={vista}
+          onChange={setVista}
+          items={[
+            { id: "equipos", label: "Equipos y Horómetros", count: resumen?.equipos.length ?? 0 },
+            { id: "calendario", label: `Calendario Anual ${calendarioAnual.anio}`, count: 12 },
+          ]}
+        />
         <div className="flex flex-wrap items-center gap-2">
-          <select value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)} className="h-9 rounded-[8px] border border-subtle bg-page px-3 text-[12.5px] text-heading">
+          <select value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)} className="h-9 rounded-[8px] border border-subtle bg-surface px-3 text-[12.5px] font-medium text-heading focus:border-primary focus:outline-none">
             <option value="">Todos los equipos</option>
             <option value="proyector_lampara">Proyector Lámpara Xenón</option>
             <option value="proyector_laser">Proyector Láser DCP</option>
@@ -338,7 +321,7 @@ export default function PreventivoPage() {
             <option value="planta_electrica">Planta Eléctrica</option>
             <option value="cotufera">Cotufera Industrial</option>
           </select>
-          <select value={filtroSalud} onChange={(e) => setFiltroSalud(e.target.value)} className="h-9 rounded-[8px] border border-subtle bg-page px-3 text-[12.5px] text-heading">
+          <select value={filtroSalud} onChange={(e) => setFiltroSalud(e.target.value)} className="h-9 rounded-[8px] border border-subtle bg-surface px-3 text-[12.5px] font-medium text-heading focus:border-primary focus:outline-none">
             <option value="">Todos los estados</option>
             <option value="critico">Crítico (&gt;=92%)</option>
             <option value="preventivo_proximo">Preventivo Próximo</option>
@@ -349,21 +332,21 @@ export default function PreventivoPage() {
       </div>
 
       {vista === "calendario" && (
-        <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {calendarioAnual.meses.map((m) => (
-            <div key={m.mes} className="flex flex-col rounded-[10px] border border-subtle bg-surface p-3.5">
-              <div className="flex items-center justify-between border-b border-subtle pb-2">
+            <div key={m.mes} className="flex flex-col rounded-[12px] border border-subtle bg-surface p-4">
+              <div className="flex items-center justify-between border-b border-subtle pb-2.5">
                 <h3 className="text-[14px] font-semibold text-heading">{m.nombre}</h3>
-                <span className="rounded-[6px] border border-subtle bg-page px-2 py-0.5 text-[11px] font-bold tabular-nums text-primary-ink">
+                <span className="rounded-[6px] border border-subtle bg-page px-2 py-0.5 text-[11px] font-semibold tabular-nums text-primary-ink">
                   {m.items.length} prev.
                 </span>
               </div>
               <div className="mt-2.5 flex-1 space-y-1.5">
                 {m.items.length === 0 ? (
-                  <p className="py-3 text-center text-[12px] text-muted">Sin preventivos programados</p>
+                  <p className="py-4 text-center text-[12px] text-muted">Sin preventivos programados</p>
                 ) : (
                   m.items.slice(0, 6).map((it, idx) => {
-                    const sm = SALUD_META[it.eq.estado_salud];
+                    const sm = SALUD_META[it.eq.estado_salud] ?? SALUD_META.optimo;
                     return (
                       <button
                         key={`${it.eq.id}-${it.fecha}-${idx}`}
@@ -374,7 +357,7 @@ export default function PreventivoPage() {
                           setTipoEvento("mantenimiento_preventivo");
                           setReiniciar(false);
                         }}
-                        className="flex w-full items-center justify-between gap-2 rounded-[6px] border border-subtle bg-page px-2.5 py-1.5 text-left text-[11.5px] transition-colors hover:border-primary"
+                        className="flex w-full items-center justify-between gap-2 rounded-[7px] border border-subtle bg-page px-2.5 py-2 text-left text-[11.5px] transition-colors duration-150 hover:border-primary"
                       >
                         <div className="min-w-0">
                           <p className="truncate font-semibold text-heading">{it.eq.nombre_equipo}</p>
@@ -382,7 +365,7 @@ export default function PreventivoPage() {
                             {it.eq.sede_nombre} · {fmtFecha(it.fecha)}
                           </p>
                         </div>
-                        <span style={{ color: sm.colorVar }} className="shrink-0 font-bold tabular-nums">
+                        <span style={{ color: sm.colorVar }} className="shrink-0 font-semibold tabular-nums">
                           {Number(it.eq.desgaste_pct).toFixed(0)}%
                         </span>
                       </button>
@@ -401,7 +384,7 @@ export default function PreventivoPage() {
       )}
 
       {vista === "equipos" && resumen && (
-        <section className="rounded-[10px] border border-subtle bg-surface">
+        <section className="overflow-hidden rounded-[12px] border border-subtle bg-surface">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[12.5px]">
               <thead>
@@ -419,47 +402,13 @@ export default function PreventivoPage() {
                 {resumen.equipos.map((eq) => {
                   const meta = SALUD_META[eq.estado_salud] ?? SALUD_META.optimo;
                   const pct = Math.min(100, Number(eq.desgaste_pct));
-                  const calendarioAnual = useMemo(() => {
-    const anio = new Date().getFullYear();
-    const meses: { mes: number; nombre: string; items: { eq: HorometroEquipo; fecha: string }[] }[] =
-      MESES_ANUALES.map((nombre, idx) => ({ mes: idx, nombre, items: [] }));
-    const equipos = resumen?.equipos ?? [];
-    for (const eq of equipos) {
-      const freq = Math.max(15, Number(eq.frecuencia_dias) || 60);
-      const baseParts = eq.fecha_proximo_preventivo.slice(0, 10).split("-").map(Number);
-      if (baseParts.length !== 3) continue;
-      const base = new Date(baseParts[0] ?? anio, (baseParts[1] ?? 1) - 1, baseParts[2] ?? 1);
-      // Proyectar hacia atrás y hacia adelante dentro del año calendario
-      const cur = new Date(base);
-      while (cur.getFullYear() > anio) cur.setDate(cur.getDate() - freq);
-      while (cur.getFullYear() === anio) {
-        const prev = new Date(cur);
-        prev.setDate(prev.getDate() - freq);
-        if (prev.getFullYear() < anio) break;
-        cur.setDate(cur.getDate() - freq);
-      }
-      const iter = new Date(cur);
-      while (iter.getFullYear() <= anio) {
-        if (iter.getFullYear() === anio) {
-          const mIdx = iter.getMonth();
-          const bucket = meses[mIdx];
-          if (bucket) {
-            const iso = `${iter.getFullYear()}-${String(iter.getMonth() + 1).padStart(2, "0")}-${String(iter.getDate()).padStart(2, "0")}`;
-            bucket.items.push({ eq, fecha: iso });
-          }
-        }
-        iter.setDate(iter.getDate() + freq);
-      }
-    }
-    return { anio, meses };
-  }, [resumen?.equipos]);
-
-  return (
-                    <tr key={eq.id} className="hover:bg-page">
+                  return (
+                    <tr key={eq.id} className="transition-colors hover:bg-page">
                       <td className="px-4 py-3">
                         <p className="font-semibold text-heading">{eq.nombre_equipo}</p>
                         <p className="text-[11px] text-muted">
-                          <span className="font-mono font-bold">{eq.codigo}</span> · {eq.modelo ?? eq.sede_nombre}
+                          <span className="whitespace-nowrap font-mono font-semibold text-primary-ink">{eq.codigo}</span> · {eq.modelo ?? eq.sede_nombre}
+                          {eq.ultima_orden_id ? ` · OT #${eq.ultima_orden_id}` : ""}
                         </p>
                       </td>
                       <td className="px-3 py-3 text-body">{eq.tipo_label}</td>

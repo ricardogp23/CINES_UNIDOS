@@ -19,6 +19,12 @@ import {
 import { CinesLoaderOverlay } from "@/components/CinesLoaderOverlay";
 import { CinesSuccessOverlay } from "@/components/CinesSuccessOverlay";
 import { Modal } from "@/components/Modal";
+import {
+  ExportPairButtons,
+  InlineAlertBanner,
+  MetricSummaryBand,
+  SegmentedTabs,
+} from "@/components/ModuloUI";
 import { useSedeActiva } from "@/context/SedeContext";
 import { api, errorMessage } from "@/lib/api";
 import type {
@@ -465,7 +471,7 @@ export default function MermasPage() {
     : `Todas las sedes (${sedes.length || 20})`;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <CinesLoaderOverlay visible={cargando && !resumen} label="Calculando costo teórico vs. real…" />
 
       <CinesSuccessOverlay
@@ -476,41 +482,26 @@ export default function MermasPage() {
         onComplete={() => setExitoOverlay(null)}
       />
 
-      {/* Cabecera ejecutiva */}
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      {/* Cabecera ejecutiva Operate */}
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-[24px] font-semibold leading-[1.15] tracking-[-0.02em] text-heading sm:text-[28px]">
+          <h1 className="text-[26px] font-semibold leading-[1.15] tracking-[-0.02em] text-heading sm:text-[28px]">
             Control de Mermas y Costo Teórico vs. Real
           </h1>
-          <p className="mt-1 text-[13px] text-muted sm:text-[14px]">
-            Rentabilidad de Caramelería · {sedeLabel} · Recetas estándar vs. mermas 551 y conteos físicos 701/702
+          <p className="mt-1.5 text-[13.5px] text-muted">
+            Rentabilidad de Caramelería · {sedeLabel} · Recetas estándar vs. mermas 551 y conteos 701/702
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-          <button
-            type="button"
-            disabled={exportando !== null}
-            onClick={() => void handleExportar("excel")}
-            className="press-tactile inline-flex h-10 items-center justify-center gap-1.5 rounded-[8px] border border-subtle bg-surface px-3 text-[13px] font-semibold text-heading hover:border-primary disabled:opacity-60"
-          >
-            {exportando === "excel" ? "Generando…" : "Excel"}
-          </button>
-          <button
-            type="button"
-            disabled={exportando !== null}
-            onClick={() => void handleExportar("pdf")}
-            className="press-tactile inline-flex h-10 items-center justify-center gap-1.5 rounded-[8px] border border-subtle bg-surface px-3.5 text-[13px] font-semibold text-heading hover:border-primary disabled:opacity-60"
-          >
-            {exportando === "pdf" ? "Generando…" : "Reporte PDF"}
-          </button>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <ExportPairButtons exportando={exportando} onExport={(f) => void handleExportar(f)} />
           <button
             type="button"
             onClick={() => {
               setErrorModalCierre(null);
               setModalCierre(true);
             }}
-            className="press-tactile inline-flex h-10 items-center justify-center gap-1.5 rounded-[8px] border border-subtle bg-surface px-3.5 text-[13px] font-semibold text-heading hover:border-primary"
+            className="press-tactile h-10 rounded-[8px] border border-subtle bg-surface px-3.5 text-[13px] font-semibold text-heading transition-colors duration-150 hover:border-primary-ink hover:bg-page"
           >
             + Cierre Físico
           </button>
@@ -520,26 +511,24 @@ export default function MermasPage() {
               setErrorModalMerma(null);
               setModalMerma(true);
             }}
-            className="press-tactile inline-flex h-10 items-center justify-center gap-1.5 rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-inverse hover:bg-secondary"
+            className="press-tactile h-10 rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-inverse transition-colors duration-150 hover:bg-secondary"
           >
             + Registrar Merma
           </button>
         </div>
       </header>
 
-      {/* Alertas */}
-      {error && (
-        <div
-          role="alert"
-          className="reveal-panel rounded-r-[6px] border-l-4 border-danger bg-surface px-4 py-3 text-[13px] font-medium text-danger"
-        >
-          ⚠ {error}
-        </div>
-      )}
+      {/* Alertas limpias (borde 1px semántico) */}
+      {error && <InlineAlertBanner message={error} />}
       {aviso && (
         <div
           role="status"
-          className="reveal-panel flex items-center justify-between gap-3 rounded-r-[6px] border-l-4 border-success bg-surface px-4 py-3 text-[13px] font-medium text-success"
+          style={{
+            borderColor: "color-mix(in srgb, var(--color-success) 40%, transparent)",
+            backgroundColor: "color-mix(in srgb, var(--color-success) 8%, transparent)",
+            color: "var(--color-success)",
+          }}
+          className="reveal-panel flex items-center justify-between gap-3 rounded-[10px] border px-4 py-3 text-[13px] font-medium"
         >
           <span>✓ {aviso}</span>
           <button
@@ -552,113 +541,59 @@ export default function MermasPage() {
         </div>
       )}
 
-      {/* 4 KPIs ejecutivos */}
+      {/* Banda Ejecutiva Unificada */}
       {resumen && (
-        <section aria-label="Indicadores de mermas y food cost" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <div
-            style={{ "--stagger-delay": "0ms" } as CSSProperties}
-            className="panel-stagger rounded-[10px] border border-subtle bg-surface p-4"
-          >
-            <p className="text-[11.5px] font-semibold text-muted">Variación Total (Fuga USD)</p>
-            <p className="mt-1 text-[22px] font-bold leading-none tabular-nums text-primary-ink sm:text-[26px]">
-              <AnimatedNumber value={Number(resumen.variacion_total_usd)} format="usd" duration={540} />
-            </p>
-            <p className="mt-1.5 text-[11.5px] tabular-nums text-muted">
-              {Number(resumen.variacion_total_pct) >= 0 ? "+" : ""}
-              {Number(resumen.variacion_total_pct).toFixed(2)}% sobre teórico · {fmtBs(resumen.variacion_total_bs)}
-            </p>
-          </div>
-
-          <div
-            style={{ "--stagger-delay": "45ms" } as CSSProperties}
-            className="panel-stagger rounded-[10px] border border-subtle bg-surface p-4"
-          >
-            <p className="text-[11.5px] font-semibold text-muted">Food Cost Real vs. Teórico</p>
-            <p className="mt-1 text-[22px] font-bold leading-none tabular-nums text-heading sm:text-[26px]">
-              <AnimatedNumber value={Number(resumen.food_cost_real_pct)} format="percent1" duration={540} />
-            </p>
-            <p className="mt-1.5 text-[11.5px] tabular-nums text-muted">
-              Teórico {Number(resumen.food_cost_teorico_pct).toFixed(1)}% · Brecha{" "}
-              {(Number(resumen.food_cost_real_pct) - Number(resumen.food_cost_teorico_pct)) >= 0 ? "+" : ""}
-              {(Number(resumen.food_cost_real_pct) - Number(resumen.food_cost_teorico_pct)).toFixed(1)} pts
-            </p>
-          </div>
-
-          <div
-            style={{ "--stagger-delay": "90ms" } as CSSProperties}
-            className="panel-stagger rounded-[10px] border border-subtle bg-surface p-4"
-          >
-            <p className="text-[11.5px] font-semibold text-muted">Merma Declarada vs. Fuga</p>
-            <p className="mt-1 text-[22px] font-bold leading-none tabular-nums text-heading sm:text-[26px]">
-              <AnimatedNumber value={Number(resumen.merma_declarada_usd)} format="usd" duration={540} />
-            </p>
-            <p className="mt-1.5 text-[11.5px] tabular-nums text-muted">
-              Fuga sin declarar: <strong className="text-danger">{fmtUsd(resumen.fuga_no_explicada_usd)}</strong> ·{" "}
-              {resumen.registros_merma_totales} reg.
-            </p>
-          </div>
-
-          <div
-            style={{ "--stagger-delay": "135ms" } as CSSProperties}
-            className="panel-stagger rounded-[10px] border border-subtle bg-surface p-4"
-          >
-            <p className="text-[11.5px] font-semibold text-muted">Semáforo de Sedes</p>
-            <p className="mt-1 text-[22px] font-bold leading-none tabular-nums text-success sm:text-[26px]">
-              {resumen.sedes_optimas}/{resumen.sedes_totales} óptimas
-            </p>
-            <p className="mt-1.5 text-[11.5px] tabular-nums text-muted">
-              {resumen.sedes_alerta} en alerta ·{" "}
-              <strong className={resumen.sedes_criticas > 0 ? "text-danger" : "text-muted"}>
-                {resumen.sedes_criticas} críticas
-              </strong>
-            </p>
-          </div>
-        </section>
+        <MetricSummaryBand
+          ariaLabel="Indicadores de mermas y food cost"
+          items={[
+            {
+              label: "Variación Total (Fuga USD)",
+              value: <AnimatedNumber value={Number(resumen.variacion_total_usd)} format="usd" duration={540} />,
+              subLeft: `${Number(resumen.variacion_total_pct) >= 0 ? "+" : ""}${Number(resumen.variacion_total_pct).toFixed(2)}% sobre teórico`,
+              subRight: fmtBs(resumen.variacion_total_bs),
+              tone: "primary",
+            },
+            {
+              label: "Food Cost Real vs. Teórico",
+              value: <AnimatedNumber value={Number(resumen.food_cost_real_pct)} format="percent1" duration={540} />,
+              subLeft: `Teórico ${Number(resumen.food_cost_teorico_pct).toFixed(1)}% · Brecha ${(Number(resumen.food_cost_real_pct) - Number(resumen.food_cost_teorico_pct)) >= 0 ? "+" : ""}${(Number(resumen.food_cost_real_pct) - Number(resumen.food_cost_teorico_pct)).toFixed(1)} pts`,
+            },
+            {
+              label: "Merma Declarada vs. Fuga",
+              value: <AnimatedNumber value={Number(resumen.merma_declarada_usd)} format="usd" duration={540} />,
+              subLeft: `Fuga sin declarar: ${fmtUsd(resumen.fuga_no_explicada_usd)}`,
+              subRight: `${resumen.registros_merma_totales} reg.`,
+            },
+            {
+              label: "Semáforo de Sedes",
+              value: `${resumen.sedes_optimas}/${resumen.sedes_totales} óptimas`,
+              subLeft: `${resumen.sedes_alerta} en alerta · ${resumen.sedes_criticas} críticas`,
+              tone: resumen.sedes_criticas > 0 ? "warning" : "success",
+            },
+          ]}
+        />
       )}
 
-      {/* Barra de pestañas deslizante + filtros globales */}
-      <div className="flex flex-col gap-3 rounded-[10px] border border-subtle bg-surface p-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="relative flex w-full overflow-x-auto rounded-[8px] border border-subtle bg-page p-1 lg:w-auto">
-          {tabIndicator.ready && (
-            <span
-              aria-hidden="true"
-              style={{
-                transform: `translateX(${tabIndicator.left - 4}px)`,
-                width: `${tabIndicator.width}px`,
-              }}
-              className="pointer-events-none absolute bottom-1 top-1 rounded-[6px] bg-surface shadow-sm transition-all duration-200 ease-out"
-            />
-          )}
-          {(
-            [
-              { id: "analisis", label: "Teórico vs. Real" },
-              { id: "bitacora", label: `Bitácora (${mermas.length})` },
-              { id: "cierres", label: `Cierres 701/702 (${cierres.length})` },
-              { id: "recetas", label: `Recetas (${recetasAgrupadas.length})` },
-            ] as const
-          ).map((t) => (
-            <button
-              key={t.id}
-              ref={(el) => {
-                tabRefs.current[t.id] = el;
-              }}
-              type="button"
-              onClick={() => setTab(t.id)}
-              className={`relative z-10 whitespace-nowrap rounded-[6px] px-3.5 py-1.5 text-[13px] font-semibold transition-colors ${
-                tab === t.id ? "text-heading" : "text-muted hover:text-heading"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+      {/* Segmented Tabs + filtros */}
+      <div className="flex flex-col gap-3 border-b border-subtle pb-3 xl:flex-row xl:items-center xl:justify-between">
+        <SegmentedTabs
+          ariaLabel="Vistas de Control de Mermas"
+          value={tab}
+          onChange={setTab}
+          items={[
+            { id: "analisis", label: "Teórico vs. Real" },
+            { id: "bitacora", label: "Bitácora", count: mermas.length },
+            { id: "cierres", label: "Cierres 701/702", count: cierres.length },
+            { id: "recetas", label: "Recetas", count: recetasAgrupadas.length },
+          ]}
+        />
 
         <div className="flex flex-wrap items-center gap-2">
           <select
             aria-label="Filtrar categoría de insumo"
             value={filtroCategoria}
             onChange={(e) => setFiltroCategoria(e.target.value)}
-            className="h-9 rounded-[8px] border border-subtle bg-page px-2.5 text-[12.5px] font-medium text-heading"
+            className="h-9 rounded-[8px] border border-subtle bg-surface px-3 text-[12.5px] font-medium text-heading focus:border-primary focus:outline-none"
           >
             <option value="">Todas las categorías</option>
             {Object.entries(CATEGORIA_LABELS).map(([k, v]) => (

@@ -8,6 +8,12 @@ import { CalendarioVenezuelaRange, getHoyVenezuelaIso } from "@/components/Calen
 import { CinesLoaderOverlay } from "@/components/CinesLoaderOverlay";
 import { CinesSuccessOverlay } from "@/components/CinesSuccessOverlay";
 import { Modal } from "@/components/Modal";
+import {
+  ExportPairButtons,
+  InlineAlertBanner,
+  MetricSummaryBand,
+  SegmentedTabs,
+} from "@/components/ModuloUI";
 import { useSedeActiva } from "@/context/SedeContext";
 import { api, errorMessage } from "@/lib/api";
 import type {
@@ -251,7 +257,7 @@ export default function ReclamosPage() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <CinesLoaderOverlay visible={cargando && !resumen} label="Cargando atención al invitado y NPS…" />
       <CinesSuccessOverlay
         visible={exito !== null}
@@ -261,121 +267,79 @@ export default function ReclamosPage() {
         onComplete={() => setExito(null)}
       />
 
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-[24px] font-semibold leading-[1.15] tracking-[-0.02em] text-heading sm:text-[28px]">
+          <h1 className="text-[26px] font-semibold leading-[1.15] tracking-[-0.02em] text-heading sm:text-[28px]">
             Reclamos, Reembolsos y Cortesías
           </h1>
-          <p className="mt-1 text-[13px] text-muted sm:text-[14px]">
-            Control antifraude de devoluciones y pases de cortesía + pulso de satisfacción NPS ·{" "}
+          <p className="mt-1.5 text-[13.5px] text-muted">
+            Control antifraude de devoluciones y cortesías con ticket + pulso NPS ·{" "}
             {sedeActiva ? sedeActiva.nombre : `Circuito (${sedes.length || 20} sedes)`}
           </p>
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-          <button
-            type="button"
-            disabled={exportando !== null}
-            onClick={() => void handleExport("excel")}
-            className="press-tactile h-10 rounded-[8px] border border-subtle bg-surface px-3 text-[13px] font-semibold text-heading hover:border-primary disabled:opacity-60"
-          >
-            {exportando === "excel" ? "Generando…" : "Excel"}
-          </button>
-          <button
-            type="button"
-            disabled={exportando !== null}
-            onClick={() => void handleExport("pdf")}
-            className="press-tactile h-10 rounded-[8px] border border-subtle bg-surface px-3.5 text-[13px] font-semibold text-heading hover:border-primary disabled:opacity-60"
-          >
-            {exportando === "pdf" ? "Generando…" : "Reporte PDF"}
-          </button>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <ExportPairButtons exportando={exportando} onExport={(f) => void handleExport(f)} />
           <button
             type="button"
             onClick={() => setModalNps(true)}
-            className="press-tactile h-10 rounded-[8px] border border-subtle bg-surface px-3.5 text-[13px] font-semibold text-heading hover:border-primary"
+            className="press-tactile h-10 rounded-[8px] border border-subtle bg-surface px-3.5 text-[13px] font-semibold text-heading transition-colors duration-150 hover:border-primary-ink hover:bg-page"
           >
             + Encuesta NPS
           </button>
           <button
             type="button"
             onClick={() => setModalCaso(true)}
-            className="press-tactile h-10 rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-inverse hover:bg-secondary"
+            className="press-tactile h-10 rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-inverse transition-colors duration-150 hover:bg-secondary"
           >
             + Nuevo Caso
           </button>
         </div>
       </header>
 
-      {error && (
-        <div role="alert" className="rounded-r-[6px] border-l-4 border-danger bg-surface px-4 py-3 text-[13px] font-medium text-danger">
-          ⚠ {error}
-        </div>
-      )}
+      {error && <InlineAlertBanner message={error} />}
 
       {resumen && (
-        <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <div style={{ "--stagger-delay": "0ms" } as CSSProperties} className="panel-stagger rounded-[10px] border border-subtle bg-surface p-4">
-            <p className="text-[11.5px] font-semibold text-muted">NPS Global del Circuito</p>
-            <p className="mt-1 text-[24px] font-bold leading-none tabular-nums text-success sm:text-[26px]">
-              {Number(resumen.nps_global) >= 0 ? "+" : ""}
-              {Number(resumen.nps_global).toFixed(1)}
-            </p>
-            <p className="mt-1.5 text-[11.5px] tabular-nums text-muted">
-              {resumen.total_encuestas_nps} encuestas · {Number(resumen.promotores_pct).toFixed(0)}% promotores
-            </p>
-          </div>
-          <div style={{ "--stagger-delay": "45ms" } as CSSProperties} className="panel-stagger rounded-[10px] border border-subtle bg-surface p-4">
-            <p className="text-[11.5px] font-semibold text-muted">Tasa Reembolso / 1.000 bol.</p>
-            <p className="mt-1 text-[24px] font-bold leading-none tabular-nums text-primary-ink sm:text-[26px]">
-              {Number(resumen.tasa_reembolso_por_1000).toFixed(2)}‰
-            </p>
-            <p className="mt-1.5 text-[11.5px] tabular-nums text-muted">
-              {resumen.boletos_afectados_totales} boletos afectados de {resumen.boletos_vendidos_circuito.toLocaleString()}
-            </p>
-          </div>
-          <div style={{ "--stagger-delay": "90ms" } as CSSProperties} className="panel-stagger rounded-[10px] border border-subtle bg-surface p-4">
-            <p className="text-[11.5px] font-semibold text-muted">Impacto Económico (USD)</p>
-            <p className="mt-1 text-[24px] font-bold leading-none tabular-nums text-heading sm:text-[26px]">
-              <AnimatedNumber value={Number(resumen.monto_impacto_usd)} format="usd" duration={520} />
-            </p>
-            <p className="mt-1.5 text-[11.5px] tabular-nums text-muted">
-              {resumen.reembolsos_totales} reembolsos · {resumen.cortesias_totales} cortesías
-            </p>
-          </div>
-          <div style={{ "--stagger-delay": "135ms" } as CSSProperties} className="panel-stagger rounded-[10px] border border-subtle bg-surface p-4">
-            <p className="text-[11.5px] font-semibold text-muted">Casos Registrados</p>
-            <p className="mt-1 text-[24px] font-bold leading-none tabular-nums text-heading sm:text-[26px]">
-              <AnimatedNumber value={resumen.casos_totales} format="int" duration={500} />
-            </p>
-            <p className="mt-1.5 text-[11.5px] tabular-nums text-muted">
-              <strong className={resumen.casos_abiertos > 0 ? "text-warning" : "text-success"}>
-                {resumen.casos_abiertos} pendientes de cierre
-              </strong>
-            </p>
-          </div>
-        </section>
+        <MetricSummaryBand
+          ariaLabel="Indicadores de reclamos, reembolsos y NPS"
+          items={[
+            {
+              label: "NPS Global del Circuito",
+              value: `${Number(resumen.nps_global) >= 0 ? "+" : ""}${Number(resumen.nps_global).toFixed(1)}`,
+              subLeft: `${resumen.total_encuestas_nps} encuestas · ${Number(resumen.promotores_pct).toFixed(0)}% promotores`,
+              tone: Number(resumen.nps_global) >= 50 ? "success" : "warning",
+            },
+            {
+              label: "Tasa Reembolso / 1.000 bol.",
+              value: `${Number(resumen.tasa_reembolso_por_1000).toFixed(2)}‰`,
+              subLeft: `${resumen.boletos_afectados_totales} afectados de ${resumen.boletos_vendidos_circuito.toLocaleString()}`,
+              tone: "primary",
+            },
+            {
+              label: "Impacto Económico (USD)",
+              value: <AnimatedNumber value={Number(resumen.monto_impacto_usd)} format="usd" duration={520} />,
+              subLeft: `${resumen.reembolsos_totales} reembolsos · ${resumen.cortesias_totales} cortesías`,
+            },
+            {
+              label: "Casos Registrados",
+              value: <AnimatedNumber value={resumen.casos_totales} format="int" duration={500} />,
+              subLeft: `${resumen.casos_abiertos} pendientes de cierre`,
+              tone: resumen.casos_abiertos > 0 ? "warning" : "success",
+            },
+          ]}
+        />
       )}
 
-      <div className="flex flex-col gap-3 rounded-[10px] border border-subtle bg-surface p-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex gap-1 overflow-x-auto rounded-[8px] border border-subtle bg-page p-1">
-          {(
-            [
-              { id: "resumen", label: "Ranking Sedes y Motivos" },
-              { id: "casos", label: `Casos y Cortesías (${casos.length})` },
-              { id: "nps", label: `Encuestas NPS (${encuestas.length})` },
-            ] as const
-          ).map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id)}
-              className={`whitespace-nowrap rounded-[6px] px-3.5 py-1.5 text-[13px] font-semibold transition-colors ${
-                tab === t.id ? "bg-surface text-heading shadow-sm" : "text-muted hover:text-heading"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+      <div className="flex flex-col gap-3 border-b border-subtle pb-3 xl:flex-row xl:items-center xl:justify-between">
+        <SegmentedTabs
+          ariaLabel="Vistas de Reclamos y NPS"
+          value={tab}
+          onChange={setTab}
+          items={[
+            { id: "resumen", label: "Ranking Sedes y Motivos" },
+            { id: "casos", label: "Casos y Cortesías", count: casos.length },
+            { id: "nps", label: "Encuestas NPS", count: encuestas.length },
+          ]}
+        />
         <CalendarioVenezuelaRange
           fechaDesde={fechaDesde}
           fechaHasta={fechaHasta}

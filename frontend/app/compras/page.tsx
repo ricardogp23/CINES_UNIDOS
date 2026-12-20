@@ -7,6 +7,12 @@ import { AnimatedNumber } from "@/components/AnimatedNumber";
 import { CinesLoaderOverlay } from "@/components/CinesLoaderOverlay";
 import { CinesSuccessOverlay } from "@/components/CinesSuccessOverlay";
 import { Modal } from "@/components/Modal";
+import {
+  ExportPairButtons,
+  InlineAlertBanner,
+  MetricSummaryBand,
+  SegmentedTabs,
+} from "@/components/ModuloUI";
 import { useSedeActiva } from "@/context/SedeContext";
 import { api, errorMessage } from "@/lib/api";
 import type {
@@ -356,7 +362,7 @@ export default function ComprasPage() {
   const quiebres = resumen?.quiebres_stock_activos ?? 0;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <CinesLoaderOverlay visible={cargando && !resumen} label="Cargando compras y alertas de stock…" />
       <CinesSuccessOverlay
         visible={exito !== null}
@@ -366,152 +372,93 @@ export default function ComprasPage() {
         onComplete={() => setExito(null)}
       />
 
-      {/* Cabecera */}
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      {/* Cabecera unificada Operate */}
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-[24px] font-semibold leading-[1.15] tracking-[-0.02em] text-heading sm:text-[28px]">
+          <h1 className="text-[26px] font-semibold leading-[1.15] tracking-[-0.02em] text-heading sm:text-[28px]">
             Órdenes de Compra y Reabastecimiento
           </h1>
-          <p className="mt-1 text-[13px] text-muted sm:text-[14px]">
-            Control de abastecimiento, quiebres de stock, Lead Time y proveedores homologados ·{" "}
+          <p className="mt-1.5 text-[13.5px] text-muted">
+            Abastecimiento de red, quiebres de stock, traslados 303 y recepción ERP 101 ·{" "}
             {sedeActiva ? sedeActiva.nombre : `Circuito (${sedes.length || 20} sedes)`}
           </p>
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-          <button
-            type="button"
-            disabled={exportando !== null}
-            onClick={() => void handleExport("excel")}
-            className="press-tactile h-10 rounded-[8px] border border-subtle bg-surface px-3 text-[13px] font-semibold text-heading hover:border-primary disabled:opacity-60"
-          >
-            {exportando === "excel" ? "Generando…" : "Excel"}
-          </button>
-          <button
-            type="button"
-            disabled={exportando !== null}
-            onClick={() => void handleExport("pdf")}
-            className="press-tactile h-10 rounded-[8px] border border-subtle bg-surface px-3 text-[13px] font-semibold text-heading hover:border-primary disabled:opacity-60"
-          >
-            {exportando === "pdf" ? "Generando…" : "Reporte PDF"}
-          </button>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <ExportPairButtons exportando={exportando} onExport={(f) => void handleExport(f)} />
           <button
             type="button"
             onClick={() => setModalProv(true)}
-            className="press-tactile h-10 rounded-[8px] border border-subtle bg-surface px-3 text-[13px] font-semibold text-heading hover:border-primary"
+            className="press-tactile h-10 rounded-[8px] border border-subtle bg-surface px-3.5 text-[13px] font-semibold text-heading transition-colors duration-150 hover:border-primary-ink hover:bg-page"
           >
             + Proveedor
           </button>
           <button
             type="button"
             onClick={() => abrirNuevaOc()}
-            className="press-tactile h-10 rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-inverse hover:bg-accent"
+            className="press-tactile h-10 rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-inverse transition-colors duration-150 hover:bg-secondary"
           >
             + Nueva OC
           </button>
         </div>
       </header>
 
-      {error && (
-        <div
-          className="rounded-[8px] border px-4 py-3 text-[13px]"
-          style={{
-            borderColor: "var(--color-danger)",
-            backgroundColor: "color-mix(in srgb, var(--color-danger) 10%, transparent)",
-            color: "var(--color-danger)",
-          }}
-        >
-          ⚠ {error}
-        </div>
-      )}
+      {error && <InlineAlertBanner message={error} />}
 
-      {/* 4 KPI Cards */}
-      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-[10px] border border-subtle bg-surface p-4">
-          <p className="text-[12px] font-medium text-muted">Quiebres de Stock Activos</p>
-          <p
-            className="mt-1 text-[28px] font-semibold leading-tight tabular-nums"
-            style={{ color: quiebres > 0 ? "var(--color-danger)" : "var(--color-success)" }}
-          >
-            <AnimatedNumber value={quiebres} format="int" />
-          </p>
-          <p className="mt-1 text-[12px] text-muted">
-            {quiebres > 0 ? "▲ Productos bajo stock mínimo en red" : "✓ Sin alertas críticas en bodega"}
-          </p>
-        </div>
+      {/* Banda Ejecutiva Unificada */}
+      <MetricSummaryBand
+        ariaLabel="Indicadores de compras y reabastecimiento"
+        items={[
+          {
+            label: "Quiebres de Stock Activos",
+            value: <AnimatedNumber value={quiebres} format="int" duration={500} />,
+            subLeft: quiebres > 0 ? "SKUs bajo stock mínimo en red" : "Sin alertas críticas en bodega",
+            tone: quiebres > 0 ? "primary" : "success",
+          },
+          {
+            label: "Comprometido en OCs (Con IVA)",
+            value: <AnimatedNumber value={Number(resumen?.monto_comprometido_usd ?? 0)} format="usd" duration={540} />,
+            subLeft: fmtBs(resumen?.monto_comprometido_bs ?? 0),
+            subRight: `${resumen?.ocs_activas_count ?? 0} activas`,
+          },
+          {
+            label: "Lead Time Prom. & OTIF",
+            value: (
+              <span className="inline-flex items-baseline gap-2">
+                <span>{Number(resumen?.lead_time_promedio_dias ?? 0).toFixed(1)} d</span>
+                <span
+                  className="rounded-[5px] border px-1.5 py-0.5 text-[11px] font-semibold tabular-nums"
+                  style={badgeStyle(
+                    Number(resumen?.otif_pct ?? 0) >= 85
+                      ? "var(--color-success)"
+                      : "var(--color-warning)",
+                  )}
+                >
+                  OTIF {Number(resumen?.otif_pct ?? 0).toFixed(1)}%
+                </span>
+              </span>
+            ),
+            subLeft: `Sobre ${resumen?.ocs_recibidas_count ?? 0} OCs recibidas`,
+          },
+          {
+            label: "Proveedores Homologados",
+            value: <AnimatedNumber value={resumen?.proveedores_activos ?? 0} format="int" duration={500} />,
+            subLeft: `Tasa BCV ref.: Bs. ${Number(resumen?.tasa_bcv_vigente ?? 0).toFixed(2)}/USD`,
+          },
+        ]}
+      />
 
-        <div className="rounded-[10px] border border-subtle bg-surface p-4">
-          <p className="text-[12px] font-medium text-muted">Comprometido en OCs (Con IVA)</p>
-          <p className="mt-1 text-[28px] font-semibold leading-tight text-heading tabular-nums">
-            <AnimatedNumber value={Number(resumen?.monto_comprometido_usd ?? 0)} format="usd" />
-          </p>
-          <p className="mt-1 text-[12px] text-muted tabular-nums">
-            {fmtBs(resumen?.monto_comprometido_bs ?? 0)} · {resumen?.ocs_activas_count ?? 0} OCs activas
-          </p>
-        </div>
-
-        <div className="rounded-[10px] border border-subtle bg-surface p-4">
-          <p className="text-[12px] font-medium text-muted">Lead Time Prom. &amp; OTIF</p>
-          <div className="mt-1 flex items-baseline gap-2">
-            <span className="text-[28px] font-semibold leading-tight text-heading tabular-nums">
-              {Number(resumen?.lead_time_promedio_dias ?? 0).toFixed(1)}d
-            </span>
-            <span
-              className="rounded-[6px] border px-2 py-0.5 text-[12px] font-semibold tabular-nums"
-              style={badgeStyle(
-                Number(resumen?.otif_pct ?? 0) >= 85
-                  ? "var(--color-success)"
-                  : "var(--color-warning)",
-              )}
-            >
-              OTIF <AnimatedNumber value={Number(resumen?.otif_pct ?? 0)} format="percent1" />
-            </span>
-          </div>
-          <p className="mt-1 text-[12px] text-muted">
-            Entregas a tiempo sobre OCs recibidas ({resumen?.ocs_recibidas_count ?? 0})
-          </p>
-        </div>
-
-        <div className="rounded-[10px] border border-subtle bg-surface p-4">
-          <p className="text-[12px] font-medium text-muted">Proveedores Homologados</p>
-          <p className="mt-1 text-[28px] font-semibold leading-tight text-heading tabular-nums">
-            <AnimatedNumber value={resumen?.proveedores_activos ?? 0} format="int" />
-          </p>
-          <p className="mt-1 text-[12px] text-muted tabular-nums">
-            Tasa BCV ref.: Bs. {Number(resumen?.tasa_bcv_vigente ?? 0).toFixed(2)}/USD
-          </p>
-        </div>
-      </section>
-
-      {/* Tabs + Filtros */}
-      <div className="flex flex-col gap-3 border-b border-subtle pb-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap gap-1.5">
-          {(
-            [
-              { id: "ordenes", label: `Órdenes de Compra (${resumen?.ordenes.length ?? 0})` },
-              {
-                id: "reposicion",
-                label: `Alertas de Reposición (${resumen?.sugerencias_reposicion.length ?? 0})`,
-              },
-              { id: "proveedores", label: `Proveedores (${resumen?.proveedores.length ?? 0})` },
-            ] as { id: TabCompras; label: string }[]
-          ).map((t) => {
-            const active = tab === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTab(t.id)}
-                className={`press-tactile rounded-[8px] px-3.5 py-2 text-[13px] font-semibold transition-colors ${
-                  active
-                    ? "bg-primary text-inverse"
-                    : "border border-subtle bg-surface text-heading hover:border-primary"
-                }`}
-              >
-                {t.label}
-              </button>
-            );
-          })}
-        </div>
+      {/* Tabs Segmented Control + Filtros */}
+      <div className="flex flex-col gap-3 border-b border-subtle pb-3 xl:flex-row xl:items-center xl:justify-between">
+        <SegmentedTabs
+          ariaLabel="Submódulos de Compras"
+          value={tab}
+          onChange={setTab}
+          items={[
+            { id: "ordenes", label: "Órdenes de Compra", count: resumen?.ordenes.length ?? 0 },
+            { id: "reposicion", label: "Alertas de Reposición", count: resumen?.sugerencias_reposicion.length ?? 0 },
+            { id: "proveedores", label: "Proveedores", count: resumen?.proveedores.length ?? 0 },
+          ]}
+        />
 
         {tab === "ordenes" && (
           <div className="flex items-center gap-2">
@@ -522,7 +469,7 @@ export default function ComprasPage() {
               id="filtro-estado-oc"
               value={filtroEstado}
               onChange={(e) => setFiltroEstado(e.target.value)}
-              className="h-9 rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus:outline-none"
+              className="h-9 rounded-[8px] border border-subtle bg-surface px-3 text-[12.5px] font-medium text-heading focus:border-primary focus:outline-none"
             >
               <option value="">Todos los estados</option>
               <option value="borrador">Borrador</option>
@@ -537,21 +484,21 @@ export default function ComprasPage() {
 
       {/* TAB 1: ÓRDENES DE COMPRA */}
       {tab === "ordenes" && (
-        <section className="overflow-hidden rounded-[10px] border border-subtle bg-surface">
+        <section className="overflow-hidden rounded-[12px] border border-subtle bg-surface">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[860px] border-collapse text-left text-[13px]">
-              <thead className="bg-secondary text-inverse">
+            <table className="w-full min-w-[860px] border-collapse text-left text-[12.5px]">
+              <thead className="border-b border-subtle bg-secondary text-[11px] font-semibold uppercase tracking-wide text-inverse">
                 <tr>
-                  <th className="px-4 py-3 font-semibold">Código OC</th>
-                  <th className="px-4 py-3 font-semibold">Proveedor</th>
-                  <th className="px-4 py-3 font-semibold">Destino</th>
-                  <th className="px-4 py-3 font-semibold">Emisión / Entrega Est.</th>
-                  <th className="px-4 py-3 text-right font-semibold">Total USD (IVA)</th>
-                  <th className="px-4 py-3 text-center font-semibold">Estado</th>
-                  <th className="px-4 py-3 text-right font-semibold">Acciones</th>
+                  <th className="px-4 py-2.5">Código OC</th>
+                  <th className="px-3.5 py-2.5">Proveedor</th>
+                  <th className="px-3.5 py-2.5">Destino</th>
+                  <th className="px-3.5 py-2.5">Emisión / Entrega</th>
+                  <th className="px-3.5 py-2.5 text-right">Total USD (IVA)</th>
+                  <th className="px-3.5 py-2.5 text-center">Estado</th>
+                  <th className="px-4 py-2.5 text-right">Acciones</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-subtle">
+              <tbody className="divide-y divide-subtle tabular-nums">
                 {!resumen || resumen.ordenes.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="px-4 py-10 text-center text-muted">
@@ -563,11 +510,11 @@ export default function ComprasPage() {
                     const busy = procesandoOcId === oc.id;
                     return (
                       <tr key={oc.id} className="transition-colors hover:bg-page">
-                        <td className="px-4 py-3">
+                        <td className="whitespace-nowrap px-4 py-2.5">
                           <button
                             type="button"
                             onClick={() => setOcDetalle(oc)}
-                            className="font-semibold text-primary hover:underline"
+                            className="font-mono text-[12px] font-semibold text-primary-ink hover:underline"
                           >
                             {oc.codigo}
                           </button>
@@ -575,18 +522,18 @@ export default function ComprasPage() {
                           {oc.documento_erp_codigo && (
                             <Link
                               href="/movimientos"
-                              className="mt-0.5 inline-block text-[11px] font-semibold text-success hover:underline"
+                              className="mt-0.5 inline-block font-mono text-[11px] font-semibold text-success hover:underline"
                             >
                               ERP 101: {oc.documento_erp_codigo}
                             </Link>
                           )}
                         </td>
-                        <td className="px-4 py-3">
-                          <div className="font-medium text-heading">{oc.proveedor_nombre}</div>
+                        <td className="px-3.5 py-2.5">
+                          <div className="font-semibold text-heading">{oc.proveedor_nombre}</div>
                           <div className="text-[11px] text-muted">{oc.proveedor_rif}</div>
                         </td>
-                        <td className="px-4 py-3 text-body">{oc.sede_nombre}</td>
-                        <td className="px-4 py-3 tabular-nums text-body">
+                        <td className="px-3.5 py-2.5 text-body">{oc.sede_nombre}</td>
+                        <td className="whitespace-nowrap px-3.5 py-2.5 text-body">
                           <div>{fmtFecha(oc.fecha_emision)}</div>
                           <div className="text-[11px] text-muted">
                             Est.: {fmtFecha(oc.fecha_entrega_estimada)}
@@ -595,27 +542,27 @@ export default function ComprasPage() {
                               : ""}
                           </div>
                         </td>
-                        <td className="px-4 py-3 text-right tabular-nums">
+                        <td className="whitespace-nowrap px-3.5 py-2.5 text-right">
                           <div className="font-semibold text-heading">
                             {fmtUsd(oc.total_con_iva_usd)}
                           </div>
                           <div className="text-[11px] text-muted">{fmtBs(oc.total_con_iva_bs)}</div>
                         </td>
-                        <td className="px-4 py-3 text-center">
+                        <td className="whitespace-nowrap px-3.5 py-2.5 text-center">
                           <span
-                            className="inline-flex items-center gap-1 rounded-[6px] border px-2.5 py-0.5 text-[12px] font-semibold"
+                            className="inline-flex items-center gap-1 rounded-[5px] border px-2 py-0.5 text-[11.5px] font-semibold"
                             style={badgeStyle(ESTADO_OC_COLOR[oc.estado])}
                           >
                             <span>{ESTADO_OC_GLYPH[oc.estado]}</span>
                             <span>{ESTADO_OC_LABEL[oc.estado]}</span>
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-right">
-                          <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                        <td className="whitespace-nowrap px-4 py-2.5 text-right">
+                          <div className="inline-flex items-center justify-end gap-1.5">
                             <button
                               type="button"
                               onClick={() => setOcDetalle(oc)}
-                              className="press-tactile rounded-[6px] border border-subtle bg-surface px-2.5 py-1 text-[12px] font-medium text-heading hover:border-primary"
+                              className="press-tactile rounded-[6px] border border-subtle bg-page px-2.5 py-1 text-[11.5px] font-semibold text-heading hover:border-primary"
                             >
                               Ver
                             </button>
@@ -624,7 +571,7 @@ export default function ComprasPage() {
                                 type="button"
                                 disabled={busy}
                                 onClick={() => void handleCambiarEstadoOc(oc, "aprobada")}
-                                className="press-tactile rounded-[6px] bg-primary px-2.5 py-1 text-[12px] font-semibold text-inverse hover:bg-accent disabled:opacity-50"
+                                className="press-tactile rounded-[6px] bg-primary px-2.5 py-1 text-[11.5px] font-semibold text-inverse hover:bg-secondary disabled:opacity-50"
                               >
                                 Aprobar
                               </button>
@@ -634,7 +581,7 @@ export default function ComprasPage() {
                                 type="button"
                                 disabled={busy}
                                 onClick={() => void handleCambiarEstadoOc(oc, "enviada")}
-                                className="press-tactile rounded-[6px] border px-2.5 py-1 text-[12px] font-semibold disabled:opacity-50"
+                                className="press-tactile rounded-[6px] border px-2.5 py-1 text-[11.5px] font-semibold disabled:opacity-50"
                                 style={badgeStyle("var(--color-warning)")}
                               >
                                 Enviar
@@ -645,7 +592,7 @@ export default function ComprasPage() {
                                 type="button"
                                 disabled={busy}
                                 onClick={() => void handleCambiarEstadoOc(oc, "recibida")}
-                                className="press-tactile rounded-[6px] border px-2.5 py-1 text-[12px] font-semibold disabled:opacity-50"
+                                className="press-tactile rounded-[6px] border px-2.5 py-1 text-[11.5px] font-semibold disabled:opacity-50"
                                 style={badgeStyle("var(--color-success)")}
                               >
                                 ✓ Recibir 101
@@ -665,26 +612,26 @@ export default function ComprasPage() {
 
       {/* TAB 2: ALERTAS DE REPOSICIÓN */}
       {tab === "reposicion" && (
-        <section className="overflow-hidden rounded-[10px] border border-subtle bg-surface">
+        <section className="overflow-hidden rounded-[12px] border border-subtle bg-surface">
           <div className="border-b border-subtle px-4 py-3">
             <h2 className="text-[15px] font-semibold text-heading">
               Sugerencias Automáticas de Reabastecimiento
             </h2>
             <p className="text-[12px] text-muted">
-              Lectura en vivo de productos de Caramelería con stock actual igual o inferior al punto de pedido mínimo.
+              Lectura en vivo de productos de Caramelería con stock igual o inferior al punto de pedido mínimo.
             </p>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] border-collapse text-left text-[13px]">
-              <thead className="bg-secondary text-inverse">
+            <table className="w-full min-w-[820px] border-collapse text-left text-[12.5px]">
+              <thead className="border-b border-subtle bg-secondary text-[11px] font-semibold uppercase tracking-wide text-inverse">
                 <tr>
-                  <th className="px-4 py-3 font-semibold">Sede</th>
-                  <th className="px-4 py-3 font-semibold">Producto</th>
-                  <th className="px-4 py-3 font-semibold">Categoría</th>
-                  <th className="px-4 py-3 text-right font-semibold">Stock / Mín.</th>
-                  <th className="px-4 py-3 text-right font-semibold">Déficit</th>
-                  <th className="px-4 py-3 font-semibold">Sede con Excedente (303)</th>
-                  <th className="px-4 py-3 text-right font-semibold">Acciones</th>
+                  <th className="px-4 py-2.5">Sede</th>
+                  <th className="px-3.5 py-2.5">Producto</th>
+                  <th className="px-3.5 py-2.5">Categoría</th>
+                  <th className="px-3.5 py-2.5 text-right">Stock / Mín.</th>
+                  <th className="px-3.5 py-2.5 text-right">Déficit</th>
+                  <th className="px-3.5 py-2.5">Sede con Excedente (303)</th>
+                  <th className="px-4 py-2.5 text-right">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-subtle">
@@ -770,18 +717,18 @@ export default function ComprasPage() {
 
       {/* TAB 3: PROVEEDORES */}
       {tab === "proveedores" && (
-        <section className="overflow-hidden rounded-[10px] border border-subtle bg-surface">
+        <section className="overflow-hidden rounded-[12px] border border-subtle bg-surface">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[820px] border-collapse text-left text-[13px]">
-              <thead className="bg-secondary text-inverse">
+            <table className="w-full min-w-[820px] border-collapse text-left text-[12.5px]">
+              <thead className="border-b border-subtle bg-secondary text-[11px] font-semibold uppercase tracking-wide text-inverse">
                 <tr>
-                  <th className="px-4 py-3 font-semibold">Código</th>
-                  <th className="px-4 py-3 font-semibold">Razón Social / RIF</th>
-                  <th className="px-4 py-3 font-semibold">Categoría</th>
-                  <th className="px-4 py-3 font-semibold">Contacto</th>
-                  <th className="px-4 py-3 text-center font-semibold">Lead Time</th>
-                  <th className="px-4 py-3 font-semibold">Condición Pago</th>
-                  <th className="px-4 py-3 text-right font-semibold">Cumplimiento</th>
+                  <th className="px-4 py-2.5">Código</th>
+                  <th className="px-3.5 py-2.5">Razón Social / RIF</th>
+                  <th className="px-3.5 py-2.5">Categoría</th>
+                  <th className="px-3.5 py-2.5">Contacto</th>
+                  <th className="px-3.5 py-2.5 text-center">Lead Time</th>
+                  <th className="px-3.5 py-2.5">Condición Pago</th>
+                  <th className="px-4 py-2.5 text-right">Cumplimiento</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-subtle">

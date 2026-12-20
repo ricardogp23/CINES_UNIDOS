@@ -7,6 +7,12 @@ import { CalendarioVenezuelaRange, getHoyVenezuelaIso } from "@/components/Calen
 import { CinesLoaderOverlay } from "@/components/CinesLoaderOverlay";
 import { CinesSuccessOverlay } from "@/components/CinesSuccessOverlay";
 import { Modal } from "@/components/Modal";
+import {
+  ExportPairButtons,
+  InlineAlertBanner,
+  MetricSummaryBand,
+  SegmentedTabs,
+} from "@/components/ModuloUI";
 import { useSedeActiva } from "@/context/SedeContext";
 import { api, errorMessage } from "@/lib/api";
 import type {
@@ -127,6 +133,7 @@ export default function BitacoraPage() {
   const [acuseCineId, setAcuseCineId] = useState(0);
   const [acuseComentario, setAcuseComentario] = useState("");
   const [guardandoAcuse, setGuardandoAcuse] = useState(false);
+  const [acusesExpandidos, setAcusesExpandidos] = useState<Record<number, boolean>>({});
 
   useEffect(() => {
     const def = sedeActivaId ?? sedes[0]?.id ?? 0;
@@ -289,7 +296,7 @@ export default function BitacoraPage() {
   const combPct = Number(resumen?.nivel_combustible_promedio_pct ?? 0);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <CinesLoaderOverlay visible={cargando && !resumen} label="Cargando bitácora eléctrica y circulares…" />
       <CinesSuccessOverlay
         visible={exito !== null}
@@ -299,159 +306,79 @@ export default function BitacoraPage() {
         onComplete={() => setExito(null)}
       />
 
-      {/* Cabecera */}
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      {/* Cabecera unificada Operate */}
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-[24px] font-semibold leading-[1.15] tracking-[-0.02em] text-heading sm:text-[28px]">
+          <h1 className="text-[26px] font-semibold leading-[1.15] tracking-[-0.02em] text-heading sm:text-[28px]">
             Bitácora Eléctrica, Seguridad y Circulares
           </h1>
-          <p className="mt-1 text-[13px] text-muted sm:text-[14px]">
+          <p className="mt-1.5 text-[13.5px] text-muted">
             Control de plantas eléctricas, combustible, novedades de seguridad y lectura obligatoria de circulares ·{" "}
             {sedeActiva ? sedeActiva.nombre : `Circuito (${sedes.length || 20} sedes)`}
           </p>
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-          <button
-            type="button"
-            disabled={exportando !== null}
-            onClick={() => void handleExport("excel")}
-            className="press-tactile h-10 rounded-[8px] border border-subtle bg-surface px-3 text-[13px] font-semibold text-heading hover:border-primary disabled:opacity-60"
-          >
-            {exportando === "excel" ? "Generando…" : "Excel"}
-          </button>
-          <button
-            type="button"
-            disabled={exportando !== null}
-            onClick={() => void handleExport("pdf")}
-            className="press-tactile h-10 rounded-[8px] border border-subtle bg-surface px-3 text-[13px] font-semibold text-heading hover:border-primary disabled:opacity-60"
-          >
-            {exportando === "pdf" ? "Generando…" : "Reporte PDF"}
-          </button>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <ExportPairButtons exportando={exportando} onExport={(f) => void handleExport(f)} />
           <button
             type="button"
             onClick={() => setModalCircular(true)}
-            className="press-tactile h-10 rounded-[8px] border border-subtle bg-surface px-3 text-[13px] font-semibold text-heading hover:border-primary"
+            className="press-tactile h-10 rounded-[8px] border border-subtle bg-surface px-3.5 text-[13px] font-semibold text-heading transition-colors duration-150 hover:border-primary-ink hover:bg-page"
           >
             + Circular
           </button>
           <button
             type="button"
             onClick={() => setModalEvento(true)}
-            className="press-tactile h-10 rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-inverse hover:bg-accent"
+            className="press-tactile h-10 rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-inverse transition-colors duration-150 hover:bg-secondary"
           >
             + Registrar Novedad
           </button>
         </div>
       </header>
 
-      {error && (
-        <div
-          className="rounded-[8px] border px-4 py-3 text-[13px]"
-          style={{
-            borderColor: "var(--color-danger)",
-            backgroundColor: "color-mix(in srgb, var(--color-danger) 10%, transparent)",
-            color: "var(--color-danger)",
-          }}
-        >
-          ⚠ {error}
-        </div>
-      )}
+      {error && <InlineAlertBanner message={error} />}
 
-      {/* 4 KPI Cards */}
-      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-[10px] border border-subtle bg-surface p-4">
-          <p className="text-[12px] font-medium text-muted">Horas Planta Eléctrica</p>
-          <p className="mt-1 text-[28px] font-semibold leading-tight text-heading tabular-nums">
-            {Number(resumen?.horas_planta_totales ?? 0).toFixed(1)} h
-          </p>
-          <p className="mt-1 text-[12px] text-muted">
-            {resumen?.fallas_electricas_count ?? 0} fallas de red registradas en período
-          </p>
-        </div>
+      {/* Banda Ejecutiva Unificada */}
+      <MetricSummaryBand
+        ariaLabel="Indicadores de bitácora eléctrica y circulares"
+        items={[
+          {
+            label: "Horas Planta Eléctrica",
+            value: `${Number(resumen?.horas_planta_totales ?? 0).toFixed(1)} h`,
+            subLeft: `${resumen?.fallas_electricas_count ?? 0} fallas de red en período`,
+          },
+          {
+            label: "Nivel Combustible Promedio",
+            value: <AnimatedNumber value={combPct} format="percent1" duration={520} />,
+            subLeft: `${Number(resumen?.litros_combustible_totales ?? 0).toLocaleString("es-VE", { maximumFractionDigits: 0 })} L gasoil recargados`,
+            tone: combPct >= 65 ? "success" : combPct >= 40 ? "warning" : "danger",
+          },
+          {
+            label: "Lectura de Circulares",
+            value: <AnimatedNumber value={lecturaPct} format="percent1" duration={520} />,
+            subLeft: `${resumen?.total_circulares ?? 0} circulares emitidas con acuse`,
+            tone: lecturaPct >= 85 ? "success" : "warning",
+          },
+          {
+            label: "Funciones Afectadas",
+            value: <AnimatedNumber value={resumen?.funciones_afectadas_totales ?? 0} format="int" duration={500} />,
+            subLeft: `Sobre ${resumen?.total_eventos ?? 0} novedades en bitácora`,
+            tone: (resumen?.funciones_afectadas_totales ?? 0) > 0 ? "primary" : "success",
+          },
+        ]}
+      />
 
-        <div className="rounded-[10px] border border-subtle bg-surface p-4">
-          <p className="text-[12px] font-medium text-muted">Nivel Combustible Promedio</p>
-          <p
-            className="mt-1 text-[28px] font-semibold leading-tight tabular-nums"
-            style={{
-              color:
-                combPct >= 65
-                  ? "var(--color-success)"
-                  : combPct >= 40
-                    ? "var(--color-warning)"
-                    : "var(--color-danger)",
-            }}
-          >
-            <AnimatedNumber value={combPct} format="percent1" />
-          </p>
-          <p className="mt-1 text-[12px] text-muted tabular-nums">
-            {Number(resumen?.litros_combustible_totales ?? 0).toLocaleString("es-VE", {
-              maximumFractionDigits: 0,
-            })}{" "}
-            L gasoil recargados
-          </p>
-        </div>
-
-        <div className="rounded-[10px] border border-subtle bg-surface p-4">
-          <p className="text-[12px] font-medium text-muted">Lectura de Circulares</p>
-          <p
-            className="mt-1 text-[28px] font-semibold leading-tight tabular-nums"
-            style={{
-              color: lecturaPct >= 85 ? "var(--color-success)" : "var(--color-warning)",
-            }}
-          >
-            <AnimatedNumber value={lecturaPct} format="percent1" />
-          </p>
-          <p className="mt-1 text-[12px] text-muted">
-            {resumen?.total_circulares ?? 0} circulares emitidas con acuse
-          </p>
-        </div>
-
-        <div className="rounded-[10px] border border-subtle bg-surface p-4">
-          <p className="text-[12px] font-medium text-muted">Funciones Afectadas</p>
-          <p
-            className="mt-1 text-[28px] font-semibold leading-tight tabular-nums"
-            style={{
-              color:
-                (resumen?.funciones_afectadas_totales ?? 0) > 0
-                  ? "var(--color-danger)"
-                  : "var(--color-success)",
-            }}
-          >
-            <AnimatedNumber value={resumen?.funciones_afectadas_totales ?? 0} format="int" />
-          </p>
-          <p className="mt-1 text-[12px] text-muted">
-            Sobre {resumen?.total_eventos ?? 0} novedades en bitácora
-          </p>
-        </div>
-      </section>
-
-      {/* Barra de Tabs + Calendario VE + Filtro */}
-      <div className="flex flex-col gap-3 border-b border-subtle pb-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap gap-1.5">
-          <button
-            type="button"
-            onClick={() => setTab("circulares")}
-            className={`press-tactile rounded-[8px] px-3.5 py-2 text-[13px] font-semibold transition-colors ${
-              tab === "circulares"
-                ? "bg-primary text-inverse"
-                : "border border-subtle bg-surface text-heading hover:border-primary"
-            }`}
-          >
-            Circulares Operativas ({resumen?.circulares.length ?? 0})
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab("eventos")}
-            className={`press-tactile rounded-[8px] px-3.5 py-2 text-[13px] font-semibold transition-colors ${
-              tab === "eventos"
-                ? "bg-primary text-inverse"
-                : "border border-subtle bg-surface text-heading hover:border-primary"
-            }`}
-          >
-            Bitácora Eléctrica y Seguridad ({resumen?.eventos.length ?? 0})
-          </button>
-        </div>
+      {/* Segmented Tabs + Calendario VE + Filtro */}
+      <div className="flex flex-col gap-3 border-b border-subtle pb-3 xl:flex-row xl:items-center xl:justify-between">
+        <SegmentedTabs
+          ariaLabel="Submódulos de Bitácora y Circulares"
+          value={tab}
+          onChange={setTab}
+          items={[
+            { id: "circulares", label: "Circulares Operativas", count: resumen?.circulares.length ?? 0 },
+            { id: "eventos", label: "Bitácora Eléctrica y Seguridad", count: resumen?.eventos.length ?? 0 },
+          ]}
+        />
 
         <div className="flex flex-wrap items-center gap-2">
           {tab === "eventos" && (
@@ -459,7 +386,7 @@ export default function BitacoraPage() {
               aria-label="Filtrar categoría"
               value={filtroCategoria}
               onChange={(e) => setFiltroCategoria(e.target.value)}
-              className="h-9 rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus:outline-none"
+              className="h-9 rounded-[8px] border border-subtle bg-surface px-3 text-[12.5px] font-medium text-heading focus:border-primary focus:outline-none"
             >
               <option value="">Todas las categorías</option>
               {(Object.keys(CAT_BITACORA_LABEL) as CategoriaBitacora[]).map((k) => (
@@ -480,11 +407,11 @@ export default function BitacoraPage() {
         </div>
       </div>
 
-      {/* TAB 1: CIRCULARES OPERATIVAS */}
+      {/* TAB 1: CIRCULARES OPERATIVAS (Layout Editorial Asimétrico 8/4) */}
       {tab === "circulares" && (
-        <section className="space-y-4">
+        <section className="space-y-3.5">
           {!resumen || resumen.circulares.length === 0 ? (
-            <div className="rounded-[10px] border border-subtle bg-surface p-10 text-center text-[13px] text-muted">
+            <div className="rounded-[12px] border border-subtle bg-surface p-10 text-center text-[13px] text-muted">
               No existen circulares operativas emitidas todavía.
             </div>
           ) : (
@@ -502,85 +429,102 @@ export default function BitacoraPage() {
               const catKey = (c.categoria as CategoriaCircular) in CAT_CIRCULAR_LABEL
                 ? (c.categoria as CategoriaCircular)
                 : "operaciones";
+              const abierto = Boolean(acusesExpandidos[c.id]);
 
               return (
                 <article
                   key={c.id}
-                  className="rounded-[10px] border border-subtle bg-surface p-5"
+                  className="grid overflow-hidden rounded-[12px] border border-subtle bg-surface lg:grid-cols-12"
                 >
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-[6px] bg-secondary px-2 py-0.5 text-[11px] font-semibold text-inverse">
-                          {c.codigo}
-                        </span>
-                        <span
-                          className="rounded-[6px] border px-2 py-0.5 text-[11px] font-semibold"
-                          style={badgeStyle(PRIO_COLOR[prioKey])}
-                        >
-                          {PRIO_LABEL[prioKey]}
-                        </span>
-                        <span className="rounded-[6px] border border-subtle bg-page px-2 py-0.5 text-[11px] font-medium text-muted">
-                          {CAT_CIRCULAR_LABEL[catKey]}
-                        </span>
-                        <span className="text-[12px] text-muted tabular-nums">
-                          Publicado: {fmtFecha(c.fecha_publicacion)}
-                          {c.vigente_hasta ? ` · Vigente hasta: ${fmtFecha(c.vigente_hasta)}` : ""}
+                  {/* Contenido de la Circular (8 cols) */}
+                  <div className="border-b border-subtle p-5 lg:col-span-8 lg:border-b-0 lg:border-r">
+                    <div className="flex flex-wrap items-center gap-2 text-[11.5px]">
+                      <span className="whitespace-nowrap rounded-[5px] bg-secondary px-2 py-0.5 font-mono font-semibold text-inverse">
+                        {c.codigo}
+                      </span>
+                      <span
+                        className="rounded-[5px] border px-2 py-0.5 font-semibold"
+                        style={badgeStyle(PRIO_COLOR[prioKey])}
+                      >
+                        {PRIO_LABEL[prioKey]}
+                      </span>
+                      <span className="rounded-[5px] border border-subtle bg-page px-2 py-0.5 font-medium text-muted">
+                        {CAT_CIRCULAR_LABEL[catKey]}
+                      </span>
+                      <span className="text-muted tabular-nums">
+                        Publicado {fmtFecha(c.fecha_publicacion)}
+                        {c.vigente_hasta ? ` · Vigente hasta ${fmtFecha(c.vigente_hasta)}` : ""}
+                      </span>
+                    </div>
+
+                    <h2 className="mt-2.5 text-[16.5px] font-semibold leading-snug text-heading">
+                      {c.titulo}
+                    </h2>
+
+                    <p className="mt-2 max-w-[74ch] whitespace-pre-line text-[13.5px] leading-relaxed text-body">
+                      {c.contenido}
+                    </p>
+                  </div>
+
+                  {/* Panel Lateral de Control de Lectura y Acuse (4 cols) */}
+                  <div className="flex flex-col justify-between bg-page p-5 lg:col-span-4">
+                    <div>
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="text-[12px] font-medium text-muted">Acuse de sedes</span>
+                        <span className="text-[14px] font-semibold tabular-nums" style={{ color: barColor }}>
+                          {pct.toFixed(1)}%
                         </span>
                       </div>
-                      <h2 className="text-[17px] font-semibold leading-snug text-heading">
-                        {c.titulo}
-                      </h2>
+                      <p className="mt-0.5 text-[13px] font-semibold tabular-nums text-heading">
+                        {c.sedes_confirmadas} de {c.sedes_totales} complejos confirmados
+                      </p>
+                      <div className="mt-2.5 h-2 w-full overflow-hidden rounded-sm bg-subtle">
+                        <div
+                          className="h-full transition-all duration-300"
+                          style={{ width: `${pct}%`, backgroundColor: barColor }}
+                        />
+                      </div>
+
+                      {c.acuses.length > 0 && (
+                        <div className="mt-3">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setAcusesExpandidos((prev) => ({ ...prev, [c.id]: !prev[c.id] }))
+                            }
+                            className="text-[12px] font-semibold text-primary-ink hover:underline"
+                          >
+                            {abierto
+                              ? "Ocultar listado de sedes confirmadas"
+                              : `Ver ${c.acuses.length} sedes confirmadas`}
+                          </button>
+                          {abierto && (
+                            <ul className="mt-2 max-h-36 space-y-1 overflow-y-auto rounded-[8px] border border-subtle bg-surface p-2.5 text-[11.5px] text-body">
+                              {c.acuses.map((a) => (
+                                <li key={a.id} className="flex items-center justify-between gap-2">
+                                  <span className="truncate font-medium text-heading">
+                                    ✓ {a.sede_nombre}
+                                  </span>
+                                  <span className="shrink-0 text-[10.5px] text-muted">
+                                    {a.confirmado_por_nombre}
+                                  </span>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     {c.requiere_acuse && (
-                      <button
-                        type="button"
-                        onClick={() => abrirModalAcuse(c)}
-                        className="press-tactile shrink-0 rounded-[8px] bg-primary px-3.5 py-2 text-[12px] font-semibold text-inverse hover:bg-accent"
-                      >
-                        ✓ Confirmar Lectura / Acuse
-                      </button>
-                    )}
-                  </div>
-
-                  <p className="mt-3 max-w-[78ch] whitespace-pre-line text-[13.5px] leading-relaxed text-body">
-                    {c.contenido}
-                  </p>
-
-                  {/* Barra de avance de acuse por sede */}
-                  <div className="mt-4 rounded-[8px] border border-subtle bg-page p-3.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
-                      <span className="font-semibold text-heading">
-                        Acuse de Recibo en Sedes: {c.sedes_confirmadas} / {c.sedes_totales} complejos
-                      </span>
-                      <span className="font-semibold tabular-nums" style={{ color: barColor }}>
-                        {pct.toFixed(1)}% confirmado
-                      </span>
-                    </div>
-                    <div className="mt-2 h-2 w-full overflow-hidden rounded-[4px] bg-subtle">
-                      <div
-                        className="h-full transition-all duration-300"
-                        style={{ width: `${pct}%`, backgroundColor: barColor }}
-                      />
-                    </div>
-                    {c.acuses.length > 0 && (
-                      <div className="mt-2.5 flex flex-wrap gap-1.5">
-                        {c.acuses.slice(0, 12).map((a) => (
-                          <span
-                            key={a.id}
-                            title={`${a.confirmado_por_nombre}${a.comentario ? ` — ${a.comentario}` : ""}`}
-                            className="inline-flex items-center gap-1 rounded-[6px] border px-2 py-0.5 text-[11px] font-medium"
-                            style={badgeStyle("var(--color-success)")}
-                          >
-                            ✓ {a.sede_nombre}
-                          </span>
-                        ))}
-                        {c.acuses.length > 12 && (
-                          <span className="rounded-[6px] border border-subtle bg-surface px-2 py-0.5 text-[11px] text-muted">
-                            +{c.acuses.length - 12} sedes más
-                          </span>
-                        )}
+                      <div className="mt-4 border-t border-subtle pt-3">
+                        <button
+                          type="button"
+                          onClick={() => abrirModalAcuse(c)}
+                          className="press-tactile h-9 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[12.5px] font-semibold text-heading transition-colors duration-150 hover:border-primary hover:bg-primary hover:text-inverse"
+                        >
+                          ✓ Confirmar Lectura / Acuse
+                        </button>
                       </div>
                     )}
                   </div>
@@ -593,20 +537,20 @@ export default function BitacoraPage() {
 
       {/* TAB 2: BITÁCORA ELÉCTRICA Y SEGURIDAD */}
       {tab === "eventos" && (
-        <section className="overflow-hidden rounded-[10px] border border-subtle bg-surface">
+        <section className="overflow-hidden rounded-[12px] border border-subtle bg-surface">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[920px] border-collapse text-left text-[13px]">
-              <thead className="bg-secondary text-inverse">
+            <table className="w-full min-w-[920px] border-collapse text-left text-[12.5px]">
+              <thead className="border-b border-subtle bg-secondary text-[11px] font-semibold uppercase tracking-wide text-inverse">
                 <tr>
-                  <th className="px-4 py-3 font-semibold">Código / Fecha</th>
-                  <th className="px-4 py-3 font-semibold">Sede</th>
-                  <th className="px-4 py-3 font-semibold">Categoría &amp; Severidad</th>
-                  <th className="px-4 py-3 text-right font-semibold">Planta / Gasoil</th>
-                  <th className="px-4 py-3 text-center font-semibold">Func. Afect.</th>
-                  <th className="px-4 py-3 font-semibold">Descripción y Acción Tomada</th>
+                  <th className="px-4 py-2.5">Código / Fecha</th>
+                  <th className="px-3.5 py-2.5">Sede</th>
+                  <th className="px-3.5 py-2.5">Categoría &amp; Severidad</th>
+                  <th className="px-3.5 py-2.5 text-right">Planta / Gasoil</th>
+                  <th className="px-3.5 py-2.5 text-center">Func. Afect.</th>
+                  <th className="px-4 py-2.5">Descripción y Acción Tomada</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-subtle">
+              <tbody className="divide-y divide-subtle tabular-nums">
                 {!resumen || resumen.eventos.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-4 py-10 text-center text-muted">
@@ -619,28 +563,30 @@ export default function BitacoraPage() {
                       ? (ev.severidad as SeveridadBitacora)
                       : "informativa";
                     return (
-                      <tr key={ev.id} className="align-top hover:bg-page">
-                        <td className="px-4 py-3 tabular-nums">
-                          <div className="font-semibold text-heading">{ev.codigo}</div>
+                      <tr key={ev.id} className="align-top transition-colors hover:bg-page">
+                        <td className="whitespace-nowrap px-4 py-2.5">
+                          <div className="font-mono text-[12px] font-semibold text-primary-ink">
+                            {ev.codigo}
+                          </div>
                           <div className="text-[11px] text-muted">
                             {fmtFecha(ev.fecha_evento)} · {ev.hora_inicio}
                             {ev.hora_fin ? `–${ev.hora_fin}` : ""}
                           </div>
                         </td>
-                        <td className="px-4 py-3">
-                          <div className="font-medium text-heading">{ev.sede_nombre}</div>
+                        <td className="whitespace-nowrap px-3.5 py-2.5">
+                          <div className="font-semibold text-heading">{ev.sede_nombre}</div>
                           <div className="text-[11px] text-muted">{ev.ciudad}</div>
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-3.5 py-2.5">
                           <div className="font-medium text-heading">{ev.categoria_label}</div>
                           <span
-                            className="mt-1 inline-flex rounded-[6px] border px-2 py-0.5 text-[11px] font-semibold"
+                            className="mt-1 inline-flex rounded-[5px] border px-2 py-0.5 text-[11px] font-semibold"
                             style={badgeStyle(SEV_COLOR[sevKey])}
                           >
                             {SEV_LABEL[sevKey]}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-right tabular-nums">
+                        <td className="whitespace-nowrap px-3.5 py-2.5 text-right">
                           <div className="font-semibold text-heading">
                             {Number(ev.horas_planta).toFixed(2)} h
                           </div>
@@ -653,9 +599,9 @@ export default function BitacoraPage() {
                               : ""}
                           </div>
                         </td>
-                        <td className="px-4 py-3 text-center tabular-nums">
+                        <td className="px-3.5 py-2.5 text-center">
                           <span
-                            className="inline-flex rounded-[6px] border px-2 py-0.5 text-[12px] font-semibold"
+                            className="inline-flex rounded-[5px] border px-2 py-0.5 text-[11.5px] font-semibold"
                             style={badgeStyle(
                               ev.funciones_afectadas > 0
                                 ? "var(--color-danger)"
@@ -665,7 +611,7 @@ export default function BitacoraPage() {
                             {ev.funciones_afectadas}
                           </span>
                         </td>
-                        <td className="max-w-[360px] px-4 py-3">
+                        <td className="max-w-[420px] px-4 py-2.5">
                           <p className="text-body">{ev.descripcion}</p>
                           {ev.accion_tomada && (
                             <p className="mt-1 text-[12px] text-muted">
