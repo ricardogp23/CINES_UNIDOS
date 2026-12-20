@@ -11,6 +11,7 @@ from app.api.v1.facturacion import router as facturacion_router
 from app.api.v1.incidencias import router as incidencias_router
 from app.api.v1.integracion_pos import router as integracion_pos_router
 from app.api.v1.inventario_erp import router as inventario_erp_router
+from app.api.v1.mermas import router as mermas_router
 from app.api.v1.movimientos import router as movimientos_router
 from app.api.v1.ordenes_trabajo import router as ordenes_trabajo_router
 from app.api.v1.permisos import router as permisos_router
@@ -54,6 +55,7 @@ app.include_router(vista_router, prefix=settings.api_v1_prefix)
 app.include_router(facturacion_router, prefix=settings.api_v1_prefix)
 app.include_router(checklists_router, prefix=settings.api_v1_prefix)
 app.include_router(eventos_router, prefix=settings.api_v1_prefix)
+app.include_router(mermas_router, prefix=settings.api_v1_prefix)
 
 
 from sqlalchemy import text

@@ -6,9 +6,11 @@ import type {
   AprovisionarAlmacenesResultado,
   AuditoriaTransitoERP,
   CatalogoPermisos,
+  CausaMerma,
   ChecklistAuditoriaDetalle,
   ChecklistAuditoriaResumen,
   ChecklistDashboardResumen,
+  CierreTeoricoReal,
   ConsultaDisponiblesParams,
   ConteoFisicoResultado,
   CopiarSemanaPayload,
@@ -47,8 +49,11 @@ import type {
   IncidenciaEstadoUpdatePayload,
   IncidenciaUpdatePayload,
   IngestaPOSResponse,
+  InsumoControl,
   KardexMovimiento,
   LoginResponse,
+  MermaOperativa,
+  MermasDashboardResumen,
   MetodoPagoEvento,
   Movimiento,
   MovimientoCreatePayload,
@@ -64,6 +69,7 @@ import type {
   ProductoCreatePayload,
   ProductoUpdatePayload,
   RecetaBOM,
+  RecetaEstandar,
   RegistroVentaPOSItem,
   ResetPasswordResponse,
   ResumenInventarioERP,
@@ -83,6 +89,7 @@ import type {
   Turno,
   TurnoCreatePayload,
   TurnoLoteResultado,
+  TurnoMerma,
   TurnoUpdatePayload,
   Usuario,
   UsuarioCreatePayload,
@@ -1290,6 +1297,162 @@ export const api = {
     const match = cd.match(/filename="?([^"]+)"?/i);
     const filename =
       match?.[1] ?? (params.formato === "pdf" ? "Pipeline_Eventos_B2B.pdf" : "Pipeline_Eventos_B2B.xlsx");
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  },
+
+  // --- Módulo 04: Control de Mermas y Costo Teórico vs. Real ---
+
+  obtenerResumenMermas(params: {
+    fechaDesde?: string | null;
+    fechaHasta?: string | null;
+    cineId?: number | null;
+    categoria?: string | null;
+  } = {}): Promise<MermasDashboardResumen> {
+    const qs = new URLSearchParams();
+    if (params.fechaDesde) qs.set("fecha_desde", params.fechaDesde);
+    if (params.fechaHasta) qs.set("fecha_hasta", params.fechaHasta);
+    if (params.cineId) qs.set("cine_id", String(params.cineId));
+    if (params.categoria) qs.set("categoria", params.categoria);
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return request<MermasDashboardResumen>(`/mermas/resumen${suffix}`);
+  },
+
+  listarInsumosControl(soloActivos = false): Promise<InsumoControl[]> {
+    return request<InsumoControl[]>(`/mermas/insumos${soloActivos ? "?solo_activos=true" : ""}`);
+  },
+
+  actualizarInsumoControl(
+    insumoId: number,
+    payload: { costo_unitario_usd?: number; tolerancia_merma_pct?: number; activo?: boolean },
+  ): Promise<InsumoControl> {
+    return request<InsumoControl>(`/mermas/insumos/${insumoId}`, {
+      method: "PATCH",
+      body: payload,
+    });
+  },
+
+  listarRecetasEstandar(): Promise<RecetaEstandar[]> {
+    return request<RecetaEstandar[]>("/mermas/recetas");
+  },
+
+  crearRecetaEstandar(payload: {
+    patron_producto: string;
+    categoria_producto: string;
+    insumo_id: number;
+    cantidad_por_unidad: number;
+  }): Promise<RecetaEstandar> {
+    return request<RecetaEstandar>("/mermas/recetas", {
+      method: "POST",
+      body: payload,
+    });
+  },
+
+  eliminarRecetaEstandar(recetaId: number): Promise<void> {
+    return request<void>(`/mermas/recetas/${recetaId}`, {
+      method: "DELETE",
+    });
+  },
+
+  listarMermasOperativas(params: {
+    fechaDesde?: string | null;
+    fechaHasta?: string | null;
+    cineId?: number | null;
+    causa?: string | null;
+    turno?: string | null;
+    insumoId?: number | null;
+  } = {}): Promise<MermaOperativa[]> {
+    const qs = new URLSearchParams();
+    if (params.fechaDesde) qs.set("fecha_desde", params.fechaDesde);
+    if (params.fechaHasta) qs.set("fecha_hasta", params.fechaHasta);
+    if (params.cineId) qs.set("cine_id", String(params.cineId));
+    if (params.causa) qs.set("causa", params.causa);
+    if (params.turno) qs.set("turno", params.turno);
+    if (params.insumoId) qs.set("insumo_id", String(params.insumoId));
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return request<MermaOperativa[]>(`/mermas/registros${suffix}`);
+  },
+
+  registrarMermaOperativa(payload: {
+    cine_id: number;
+    insumo_id: number;
+    fecha_operativa?: string | null;
+    turno: TurnoMerma;
+    causa: CausaMerma;
+    cantidad: number;
+    observacion?: string | null;
+  }): Promise<MermaOperativa> {
+    return request<MermaOperativa>("/mermas/registros", {
+      method: "POST",
+      body: payload,
+    });
+  },
+
+  listarCierresTeoricoReal(params: {
+    fechaDesde?: string | null;
+    fechaHasta?: string | null;
+    cineId?: number | null;
+    insumoId?: number | null;
+  } = {}): Promise<CierreTeoricoReal[]> {
+    const qs = new URLSearchParams();
+    if (params.fechaDesde) qs.set("fecha_desde", params.fechaDesde);
+    if (params.fechaHasta) qs.set("fecha_hasta", params.fechaHasta);
+    if (params.cineId) qs.set("cine_id", String(params.cineId));
+    if (params.insumoId) qs.set("insumo_id", String(params.insumoId));
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return request<CierreTeoricoReal[]>(`/mermas/cierres${suffix}`);
+  },
+
+  registrarCierreTeoricoReal(payload: {
+    cine_id: number;
+    insumo_id: number;
+    fecha_corte?: string | null;
+    periodo_dias?: number;
+    consumo_teorico_qty?: number | null;
+    consumo_real_qty: number;
+    merma_declarada_qty?: number | null;
+    observacion?: string | null;
+  }): Promise<CierreTeoricoReal> {
+    return request<CierreTeoricoReal>("/mermas/cierres", {
+      method: "POST",
+      body: payload,
+    });
+  },
+
+  async descargarReporteMermas(params: {
+    formato: "pdf" | "excel";
+    fechaDesde?: string | null;
+    fechaHasta?: string | null;
+    cineId?: number | null;
+    categoria?: string | null;
+  }): Promise<void> {
+    const qs = new URLSearchParams();
+    if (params.fechaDesde) qs.set("fecha_desde", params.fechaDesde);
+    if (params.fechaHasta) qs.set("fecha_hasta", params.fechaHasta);
+    if (params.cineId) qs.set("cine_id", String(params.cineId));
+    if (params.categoria) qs.set("categoria", params.categoria);
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+
+    const token = getToken();
+    const res = await fetch(`${BASE_URL}/mermas/reportes/${params.formato}${suffix}`, {
+      method: "GET",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) {
+      throw new ApiError(res.status, `No se pudo generar el reporte de Mermas (${res.status}).`);
+    }
+    const cd = res.headers.get("Content-Disposition") ?? "";
+    const match = cd.match(/filename="?([^"]+)"?/i);
+    const filename =
+      match?.[1] ??
+      (params.formato === "pdf" ? "Control_Mermas_Teorico_Real.pdf" : "Control_Mermas_Teorico_Real.xlsx");
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");

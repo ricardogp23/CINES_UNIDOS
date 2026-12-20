@@ -31,6 +31,12 @@ from app.models.inventario import (
     StockAlmacen,
 )
 from app.models.mantenimiento import Activo, OrdenDeTrabajo
+from app.models.mermas import (
+    CierreTeoricoReal,
+    InsumoControl,
+    MermaOperativa,
+    RecetaEstandarConsumo,
+)
 from app.models.operaciones import Cine, Incidencia, Sala
 from app.models.personal import Empleado, Turno, UsuarioPermiso
 from app.models.pos import (
@@ -47,6 +53,7 @@ __all__ = [
     "ChecklistAuditoria",
     "ChecklistPlantillaItem",
     "ChecklistRespuesta",
+    "CierreTeoricoReal",
     "Cine",
     "CronEjecucionLog",
     "DocumentoInventario",
@@ -61,9 +68,12 @@ __all__ = [
     "EventoB2BPago",
     "EventoB2BSeguimiento",
     "Incidencia",
+    "InsumoControl",
+    "MermaOperativa",
     "MovimientoInventario",
     "OrdenDeTrabajo",
     "Producto",
+    "RecetaEstandarConsumo",
     "RegistroVentaPOS",
     "RolEmpleado",
     "Sala",

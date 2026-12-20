@@ -324,3 +324,18 @@ export type {
   TipoEventoB2B,
   TipoSeguimientoEvento,
 } from "./eventos";
+
+export type {
+  CategoriaInsumo,
+  CausaMerma,
+  CierreTeoricoReal,
+  EstadoSemaforoMerma,
+  InsumoControl,
+  MermaOperativa,
+  MermasCausaParetoItem,
+  MermasDashboardResumen,
+  MermasInsumoResumenItem,
+  MermasSedeRankingItem,
+  RecetaEstandar,
+  TurnoMerma,
+} from "./mermas";

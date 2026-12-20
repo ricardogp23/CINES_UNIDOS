@@ -180,6 +180,17 @@ const NAV_GROUPS: readonly NavGroup[] = [
           </svg>
         ),
       },
+      {
+        href: "/mermas",
+        label: "Mermas y Costos",
+        hint: "Control de merma y costo teórico vs. real",
+        icon: (
+          <svg {...iconProps}>
+            <path d="M3 3v18h18" />
+            <path d="m7 14 4-4 4 3 5-6" />
+          </svg>
+        ),
+      },
     ],
   },
   {
