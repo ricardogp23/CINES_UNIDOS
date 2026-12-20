@@ -40,6 +40,7 @@ from app.services.bcv_service import get_tasa_bcv_from_db
 from app.services.ingesta_pos_service import IngestaPOSService
 from app.services.pos_erp_processor import VistaOperacionesService
 from app.services.reportes.facturacion_charts_pdf import (
+    build_dayparts_drawing,
     build_hourly_bar_drawing,
     build_mix_bar_drawing,
     build_top_films_drawing,
@@ -809,7 +810,7 @@ class FacturacionService:
             )
             pdf.add_callout("Lectura Ejecutiva Rápida", insight_txt, tone="primary")
 
-            # 2 columnas visuales: Izquierda (L-D + Mix), Derecha (Gráfico Horario 11h-22h)
+            # 2 columnas visuales full-page: Izquierda (L-D + Mix + Franjas), Derecha (Gráfico Horario grande 11h-22h)
             gap = 5 * mm
             left_w = pdf.content_width * 0.43 - gap / 2
             right_w = pdf.content_width * 0.57 - gap / 2
@@ -817,19 +818,26 @@ class FacturacionService:
             left_col = [
                 Paragraph("<b>Taquilla — Distribución Semanal (L–D)</b>", pdf.s_h2),
                 self._build_week_tiles_table(taq.por_dia_semana, left_w),
-                Spacer(1, 10),
+                Spacer(1, 9),
                 build_mix_bar_drawing(
                     t_ins.total_con_iva_usd,
                     c_ins.total_con_iva_usd,
                     width=left_w,
-                    height=74.0,
+                    height=88.0,
                     base_sin_iva_usd=tot_sin_iva_usd,
                     iva_usd=tot_iva_usd,
+                ),
+                Spacer(1, 9),
+                build_dayparts_drawing(
+                    taq.por_horario,
+                    car.por_horario,
+                    width=left_w,
+                    height=138.0,
                 ),
             ]
             right_col = [
                 Paragraph("<b>Horario de Facturación — Taquilla (Hora Venezuela VET)</b>", pdf.s_h2),
-                build_hourly_bar_drawing(taq.por_horario, width=right_w, height=166.0),
+                build_hourly_bar_drawing(taq.por_horario, width=right_w, height=296.0),
             ]
             visual_grid = Table([[left_col, "", right_col]], colWidths=[left_w, gap, right_w])
             visual_grid.setStyle(
@@ -845,11 +853,11 @@ class FacturacionService:
             )
             pdf.elements.append(visual_grid)
 
-            # Página 2: Ranking Visual Top 6 Películas + Top 8 Tiendas Consolidado + Top 6 Combos Caramelería
+            # Página 2: Ranking Visual Top 6 Películas (ampliado) + Top 8 Tiendas + Top 8 Combos Caramelería
             pdf.elements.append(PageBreak())
             pdf.add_section_title("Top 6 Películas en Cartelera — Participación de Taquilla")
-            pdf.elements.append(build_top_films_drawing(pel.peliculas, width=pdf.content_width, height=144.0))
-            pdf.elements.append(Spacer(1, 8))
+            pdf.elements.append(build_top_films_drawing(pel.peliculas, width=pdf.content_width, height=204.0))
+            pdf.elements.append(Spacer(1, 10))
 
             # Consolidado de ingreso total (Taquilla + Caramelería) por tienda -> Top 8
             car_by_cine = {t.cine_id: t for t in car.por_tienda}
@@ -881,8 +889,8 @@ class FacturacionService:
                             ("GRID", (0, 0), (-1, -1), 0.35, C_BORDER),
                             ("LEFTPADDING", (0, 0), (-1, -1), 5),
                             ("RIGHTPADDING", (0, 0), (-1, -1), 5),
-                            ("TOPPADDING", (0, 0), (-1, -1), 4),
-                            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+                            ("TOPPADDING", (0, 0), (-1, -1), 6.2),
+                            ("BOTTOMPADDING", (0, 0), (-1, -1), 6.2),
                             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
                         ]
                     )
@@ -969,18 +977,23 @@ class FacturacionService:
             pdf.add_section_title(f"{nombre_bloque} — Distribución de Venta por Día de la Semana (L–D)")
             self._add_week_tiles_to_pdf(pdf, data.por_dia_semana)
 
-            # Gráfico vectorial de Horario de Facturación (mismo diseño que el sistema web)
+            # Gráfico vectorial de Horario de Facturación (aprovechando toda la primera hoja del bloque)
             horarios_act = [h for h in data.por_horario if h.total_con_iva_usd > 0 or h.operaciones > 0]
             if horarios_act:
                 idx_hor = len(pdf.elements)
                 pdf.add_section_title(f"{nombre_bloque} — Facturación por Horario (Hora Venezuela VET)")
+                # Si la tabla de tiendas irá en la página siguiente (>5 sedes), ampliamos el gráfico para llenar la hoja
+                chart_h = 248.0 if len(data.por_tienda) > 5 else 172.0
                 pdf.elements.append(
-                    build_hourly_bar_drawing(data.por_horario, width=pdf.content_width, height=162.0)
+                    build_hourly_bar_drawing(data.por_horario, width=pdf.content_width, height=chart_h)
                 )
                 pdf.elements.append(Spacer(1, 6))
                 bloque_hor = pdf.elements[idx_hor:]
                 pdf.elements[idx_hor:] = [KeepTogether(bloque_hor)]
 
+            # Tabla completa de tiendas: si tiene >5 sedes, empieza en página nueva completa para no partirse a mitad de hoja
+            if len(data.por_tienda) > 5:
+                pdf.elements.append(PageBreak())
             pdf.add_section_title(f"{nombre_bloque} — Facturación por Tienda ({ins.tiendas_con_venta}/{ins.tiendas_totales} sedes activas)")
             pdf.add_table(
                 ["Sede", "Ciudad", etiqueta_vol, "Base Sin IVA ($)", "IVA 16% ($)", "Total Con IVA ($)", "Base Sin IVA (Bs.)", "Total Con IVA (Bs.)", "%"],
@@ -1022,6 +1035,8 @@ class FacturacionService:
             _render_bloque_operativo("Caramelería", car, "Unidades", iniciar_nueva_hoja=ya_hay_categoria)
             ya_hay_categoria = True
             if car.top_productos:
+                if len(car.top_productos) > 5:
+                    pdf.elements.append(PageBreak())
                 pdf.add_section_title("Caramelería — Top Productos / SKUs Facturados")
                 pdf.add_table(
                     ["SKU VISTA", "Producto", "Transacciones", "Unidades", "Base Sin IVA ($)", "IVA 16% ($)", "Total Con IVA ($)", "Total Bs.", "%"],

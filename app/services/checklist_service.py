@@ -9,7 +9,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from reportlab.graphics.shapes import Drawing, Rect, String
 from reportlab.lib import colors
-from reportlab.platypus import Spacer
+from reportlab.platypus import PageBreak, Spacer
 from sqlalchemy import and_, select
 from sqlalchemy.orm import Session, joinedload
 
@@ -827,9 +827,9 @@ class ChecklistService:
         )
 
     @staticmethod
-    def _build_area_bars_drawing(areas: list[ChecklistAreaScoreItem], width: float) -> Drawing:
-        row_h = 18.0
-        h = max(96.0, 18.0 + len(areas) * row_h)
+    def _build_area_bars_drawing(areas: list[ChecklistAreaScoreItem], width: float, *, expanded: bool = False) -> Drawing:
+        row_h = 34.0 if expanded else 18.0
+        h = max(220.0 if expanded else 96.0, (24.0 if expanded else 18.0) + len(areas) * row_h)
         d = Drawing(width, h)
         c_bg = colors.HexColor("#FBFCFC")
         c_border = colors.HexColor("#D0D5DD")
@@ -840,27 +840,28 @@ class ChecklistService:
         c_muted = colors.HexColor("#475569")
 
         d.add(Rect(0, 0, width, h, fillColor=c_bg, strokeColor=c_border, strokeWidth=0.6, rx=4, ry=4))
-        pad = 12.0
-        label_w = min(168.0, width * 0.24)
-        val_w = min(102.0, width * 0.16)
+        pad = 14.0 if expanded else 12.0
+        label_w = min(176.0, width * 0.24)
+        val_w = min(108.0, width * 0.16)
         bar_w = max(80.0, width - 2 * pad - label_w - val_w)
-        y = h - 16.0
+        bar_h = 12.0 if expanded else 7.5
+        y = h - (24.0 if expanded else 16.0)
 
         for item in areas:
             pct = float(item.cumplimiento_pct)
             fill = c_success if pct >= 95 else (c_warn if pct >= 85 else c_primary)
-            d.add(String(pad, y, item.area_label[:30], fontName="Helvetica-Bold", fontSize=7.6, fillColor=c_head))
+            d.add(String(pad, y, item.area_label[:30], fontName="Helvetica-Bold", fontSize=8.4 if expanded else 7.6, fillColor=c_head))
             bx = pad + label_w
-            d.add(Rect(bx, y - 1, bar_w, 7.5, fillColor=colors.HexColor("#E2E8F0"), strokeColor=None, rx=2, ry=2))
+            d.add(Rect(bx, y - 2, bar_w, bar_h, fillColor=colors.HexColor("#E2E8F0"), strokeColor=None, rx=2.5, ry=2.5))
             fw = max(2.0, bar_w * (pct / 100.0))
-            d.add(Rect(bx, y - 1, fw, 7.5, fillColor=fill, strokeColor=None, rx=2, ry=2))
+            d.add(Rect(bx, y - 2, fw, bar_h, fillColor=fill, strokeColor=None, rx=2.5, ry=2.5))
             d.add(
                 String(
                     width - pad,
                     y,
                     f"{pct:.1f}% ({item.checks_falla} fallas)",
                     fontName="Helvetica-Bold",
-                    fontSize=7.3,
+                    fontSize=8.0 if expanded else 7.3,
                     fillColor=fill if item.checks_falla > 0 else c_muted,
                     textAnchor="end",
                 )
@@ -934,9 +935,25 @@ class ChecklistService:
             ]
         )
 
+        multi_sede = len(res.ranking_sedes) > 8
         pdf.add_section_title("Cumplimiento por Área Operativa")
-        pdf.elements.append(self._build_area_bars_drawing(res.por_area, pdf.content_width))
-        pdf.elements.append(Spacer(1, 7))
+        pdf.elements.append(self._build_area_bars_drawing(res.por_area, pdf.content_width, expanded=multi_sede))
+        pdf.elements.append(Spacer(1, 8))
+
+        if multi_sede:
+            worst = res.por_area[0] if res.por_area else None
+            best = res.por_area[-1] if res.por_area else None
+            pdf.add_callout(
+                "Síntesis de Auditoría del Circuito",
+                (
+                    f"Score promedio global: {float(res.score_global_pct):.1f}% en {res.auditorias_totales} auditorías ({res.sedes_cumplimiento_alto}/{res.sedes_evaluadas} complejos >= 95%). "
+                    + (f"Área con mayor oportunidad de mejora: {worst.area_label} ({float(worst.cumplimiento_pct):.1f}%, {worst.checks_falla} fallas). " if worst else "")
+                    + (f"Área líder: {best.area_label} ({float(best.cumplimiento_pct):.1f}%)." if best else "")
+                ),
+                tone="primary" if res.hallazgos_criticos_totales > 0 else "success",
+            )
+            # Ranking completo de las 20 sedes en página nueva completa (sin partirse a mitad de hoja)
+            pdf.elements.append(PageBreak())
 
         complejo_lbl = "1 complejo" if len(res.ranking_sedes) == 1 else f"{len(res.ranking_sedes)} complejos"
         pdf.add_section_title(f"Ranking de Cumplimiento por Sede ({complejo_lbl})")
@@ -961,7 +978,7 @@ class ChecklistService:
             aligns=["left", "left", "right", "right", "right", "right", "right", "right", "center"],
         )
 
-        # Salto de página inteligente: aprovecha el espacio de la hoja actual cuando cabe
+        # Hallazgos: en 1 sede sin fallas fluye en Página 1; con hallazgos en multi-sede inicia limpio en hoja completa
         if not res.hallazgos_recientes:
             pdf.add_smart_page_break(26)
             pdf.add_section_title("Detalle de Hallazgos y Fallas Detectadas (0)")
@@ -971,7 +988,10 @@ class ChecklistService:
                 tone="success",
             )
         else:
-            pdf.add_smart_page_break(48)
+            if multi_sede or len(res.hallazgos_recientes) > 5:
+                pdf.elements.append(PageBreak())
+            else:
+                pdf.add_smart_page_break(48)
             pdf.add_section_title(f"Detalle de Hallazgos y Fallas Detectadas ({len(res.hallazgos_recientes)})")
             rows_hall = [
                 [

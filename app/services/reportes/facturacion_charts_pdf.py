@@ -63,18 +63,20 @@ def build_hourly_bar_drawing(
     nz_vals = [v for v in vals if v > 0]
     avg_val = sum(nz_vals) / len(nz_vals) if nz_vals else 0.0
 
-    # Área del gráfico (dejando 30pt abajo para las 4 franjas ejecutivas)
-    franja_band_h = 30.0
-    pad_l = 40.0
-    pad_r = 12.0
-    pad_t = 16.0
-    pad_b = franja_band_h + 18.0
+    # Área del gráfico (escala proporcional si el gráfico es más alto)
+    is_tall = height >= 210.0
+    franja_band_h = 36.0 if is_tall else 30.0
+    pad_l = 44.0 if is_tall else 40.0
+    pad_r = 14.0 if is_tall else 12.0
+    pad_t = 22.0 if is_tall else 16.0
+    pad_b = franja_band_h + (22.0 if is_tall else 18.0)
     plot_w = width - pad_l - pad_r
     plot_h = height - pad_t - pad_b
     y0 = pad_b
 
     # Rejilla horizontal + eje Y
-    for frac in (0.0, 0.5, 1.0):
+    grid_fracs = (0.0, 0.25, 0.5, 0.75, 1.0) if is_tall else (0.0, 0.5, 1.0)
+    for frac in grid_fracs:
         y = y0 + plot_h * frac
         line = Line(pad_l, y, width - pad_r, y, strokeColor=C_BORDER, strokeWidth=0.6 if frac == 0 else 0.4)
         if frac > 0:
@@ -82,11 +84,11 @@ def build_hourly_bar_drawing(
         d.add(line)
         d.add(
             String(
-                pad_l - 5,
+                pad_l - 6,
                 y - 2.5,
                 _fmt_usd_short(y_max * frac),
                 fontName="Helvetica",
-                fontSize=6.8,
+                fontSize=7.4 if is_tall else 6.8,
                 fillColor=C_MUTED,
                 textAnchor="end",
             )
@@ -113,7 +115,7 @@ def build_hourly_bar_drawing(
     # Barras + puntos de tendencia
     n = len(vis)
     step = plot_w / n
-    bar_w = min(24.0, max(8.0, step * 0.54))
+    bar_w = min(28.0 if is_tall else 24.0, max(8.0, step * 0.56))
     trend_pts: list[float] = []
 
     c_bar_muted = colors.HexColor("#94A3B8")
@@ -144,10 +146,10 @@ def build_hourly_bar_drawing(
             d.add(
                 String(
                     cx,
-                    y0 + bh + 5.5,
+                    y0 + bh + (9.5 if is_tall else 6.5),
                     f"{pct:.0f}%" if pct >= 1 else "<1%",
                     fontName="Helvetica-Bold" if is_peak else "Helvetica",
-                    fontSize=6.8 if is_peak else 6.2,
+                    fontSize=(7.6 if is_peak else 6.9) if is_tall else (6.8 if is_peak else 6.2),
                     fillColor=C_PRIMARY if is_peak else C_MUTED,
                     textAnchor="middle",
                 )
@@ -157,10 +159,10 @@ def build_hourly_bar_drawing(
         d.add(
             String(
                 cx,
-                y0 - 9.5,
+                y0 - (11.5 if is_tall else 9.5),
                 f"{slot.hora}h",
                 fontName="Helvetica-Bold" if is_peak else "Helvetica",
-                fontSize=6.8,
+                fontSize=7.4 if is_tall else 6.8,
                 fillColor=C_HEADING if is_peak else C_MUTED,
                 textAnchor="middle",
             )
@@ -194,20 +196,20 @@ def build_hourly_bar_drawing(
         d.add(
             String(
                 fx,
-                franja_band_h - 11.5,
+                franja_band_h - (13.0 if is_tall else 11.5),
                 nombre,
                 fontName="Helvetica-Bold" if is_top else "Helvetica",
-                fontSize=6.8,
+                fontSize=7.3 if is_tall else 6.8,
                 fillColor=C_PRIMARY if is_top else C_MUTED,
             )
         )
         d.add(
             String(
                 fx,
-                franja_band_h - 22.0,
+                franja_band_h - (25.5 if is_tall else 22.0),
                 f"{_fmt_usd(s_usd)} ({s_pct:.0f}%)",
                 fontName="Helvetica-Bold",
-                fontSize=7.4,
+                fontSize=8.0 if is_tall else 7.4,
                 fillColor=C_HEADING,
             )
         )
@@ -235,30 +237,31 @@ def build_mix_bar_drawing(
     c_pct = 100.0 - t_pct if tot > 0 else 50.0
 
     has_fiscal = base_sin_iva_usd is not None and iva_usd is not None
-    pad = 10.0
+    is_tall = height >= 82.0
+    pad = 11.0
     bar_w = width - 2 * pad
-    bar_y = 38.0 if has_fiscal else 18.0
-    bar_h = 12.0
+    bar_h = 15.0 if is_tall else 12.0
+    bar_y = (height - 34.0) if is_tall else (38.0 if has_fiscal else 18.0)
 
-    d.add(String(pad, height - 12.5, "Mix de Ingresos del Circuito (Con IVA 16%)", fontName="Helvetica-Bold", fontSize=7.5, fillColor=C_HEADING))
+    d.add(String(pad, height - 14.0, "Mix de Ingresos del Circuito (Con IVA 16%)", fontName="Helvetica-Bold", fontSize=8.0 if is_tall else 7.5, fillColor=C_HEADING))
 
     t_w = max(2.0, bar_w * (t_pct / 100.0)) if tot > 0 else bar_w / 2.0
     c_w = max(0.0, bar_w - t_w)
 
-    d.add(Rect(pad, bar_y, t_w, bar_h, fillColor=C_PRIMARY, strokeColor=None, rx=2, ry=2))
+    d.add(Rect(pad, bar_y, t_w, bar_h, fillColor=C_PRIMARY, strokeColor=None, rx=2.5, ry=2.5))
     if c_w > 1:
-        d.add(Rect(pad + t_w + 1, bar_y, max(1.0, c_w - 1), bar_h, fillColor=C_SECONDARY, strokeColor=None, rx=2, ry=2))
+        d.add(Rect(pad + t_w + 1, bar_y, max(1.0, c_w - 1), bar_h, fillColor=C_SECONDARY, strokeColor=None, rx=2.5, ry=2.5))
 
     # Leyenda del mix
-    leg_y = 25.0 if has_fiscal else 6.0
-    d.add(Rect(pad, leg_y, 6, 6, fillColor=C_PRIMARY, strokeColor=None))
+    leg_y = (bar_y - 14.5) if is_tall else (25.0 if has_fiscal else 6.0)
+    d.add(Rect(pad, leg_y, 6.5, 6.5, fillColor=C_PRIMARY, strokeColor=None))
     d.add(
         String(
-            pad + 9,
+            pad + 9.5,
             leg_y + 0.5,
             f"Taquilla: {_fmt_usd(t)} ({t_pct:.1f}%)",
             fontName="Helvetica-Bold",
-            fontSize=6.9,
+            fontSize=7.4 if is_tall else 6.9,
             fillColor=C_HEADING,
         )
     )
@@ -268,35 +271,115 @@ def build_mix_bar_drawing(
             leg_y + 0.5,
             f"Caramelería: {_fmt_usd(c)} ({c_pct:.1f}%)",
             fontName="Helvetica-Bold",
-            fontSize=6.9,
+            fontSize=7.4 if is_tall else 6.9,
             fillColor=C_SECONDARY,
             textAnchor="end",
         )
     )
 
     if has_fiscal:
-        d.add(Line(pad, 19.0, width - pad, 19.0, strokeColor=C_BORDER, strokeWidth=0.45))
+        line_y = 22.0 if is_tall else 19.0
+        d.add(Line(pad, line_y, width - pad, line_y, strokeColor=C_BORDER, strokeWidth=0.45))
         d.add(
             String(
                 pad,
-                7.5,
+                8.5 if is_tall else 7.5,
                 f"Base Sin IVA: {_fmt_usd(float(base_sin_iva_usd))}",
                 fontName="Helvetica-Bold",
-                fontSize=6.9,
+                fontSize=7.3 if is_tall else 6.9,
                 fillColor=C_MUTED,
             )
         )
         d.add(
             String(
                 width - pad,
-                7.5,
+                8.5 if is_tall else 7.5,
                 f"IVA 16% Venezuela: {_fmt_usd(float(iva_usd))}",
                 fontName="Helvetica-Bold",
-                fontSize=6.9,
+                fontSize=7.3 if is_tall else 6.9,
                 fillColor=C_PRIMARY,
                 textAnchor="end",
             )
         )
+    return d
+
+
+def build_dayparts_drawing(
+    taquilla_horarios: list[FacturacionHorarioItem],
+    carameleria_horarios: list[FacturacionHorarioItem],
+    *,
+    width: float,
+    height: float = 136.0,
+) -> Drawing:
+    """Barras horizontales por franja cinematográfica (Matinée, Tarde, Estelar, Nocturna) combinando Taquilla + Caramelería."""
+    d = Drawing(width, height)
+    d.add(Rect(0, 0, width, height, fillColor=C_PAGE, strokeColor=C_BORDER, strokeWidth=0.5, rx=4, ry=4))
+
+    pad = 11.0
+    d.add(
+        String(
+            pad,
+            height - 14.0,
+            "Concentración Total por Franja Horaria (Taquilla + Caramelería)",
+            fontName="Helvetica-Bold",
+            fontSize=7.8,
+            fillColor=C_HEADING,
+        )
+    )
+
+    franjas_def = [
+        ("Matinée (11–14h)", 0, 13),
+        ("Tarde (14–17h)", 14, 16),
+        ("Estelar (17–21h)", 17, 20),
+        ("Nocturna (21–24h)", 21, 23),
+    ]
+    rows: list[tuple[str, float, float, float]] = []
+    for lbl, h0, h1 in franjas_def:
+        t_u = sum(float(h.total_con_iva_usd) for h in taquilla_horarios if h0 <= h.hora <= h1)
+        c_u = sum(float(h.total_con_iva_usd) for h in carameleria_horarios if h0 <= h.hora <= h1)
+        rows.append((lbl, t_u, c_u, t_u + c_u))
+
+    tot_all = sum(r[3] for r in rows) or 1.0
+    max_row = max((r[3] for r in rows), default=1.0) or 1.0
+    bar_w = width - 2 * pad
+    row_h = (height - 26.0) / 4.0
+
+    for idx, (lbl, t_u, c_u, s_u) in enumerate(rows):
+        y_top = height - 24.0 - idx * row_h
+        pct = (s_u / tot_all) * 100.0
+        is_top = s_u == max_row and s_u > 0
+
+        d.add(
+            String(
+                pad,
+                y_top - 7.0,
+                lbl,
+                fontName="Helvetica-Bold" if is_top else "Helvetica",
+                fontSize=7.3,
+                fillColor=C_PRIMARY if is_top else C_HEADING,
+            )
+        )
+        d.add(
+            String(
+                width - pad,
+                y_top - 7.0,
+                f"{_fmt_usd(s_u)} ({pct:.1f}%)",
+                fontName="Helvetica-Bold",
+                fontSize=7.3,
+                fillColor=C_PRIMARY if is_top else C_HEADING,
+                textAnchor="end",
+            )
+        )
+        by = y_top - 16.5
+        d.add(Rect(pad, by, bar_w, 6.5, fillColor=colors.HexColor("#E2E8F0"), strokeColor=None, rx=2, ry=2))
+        tot_bw = max(3.0, bar_w * (s_u / max_row)) if s_u > 0 else 0.0
+        if tot_bw > 0:
+            t_bw = tot_bw * (t_u / s_u) if s_u > 0 else tot_bw
+            c_bw = max(0.0, tot_bw - t_bw)
+            d.add(Rect(pad, by, max(2.0, t_bw), 6.5, fillColor=C_PRIMARY if is_top else colors.HexColor("#475569"), strokeColor=None, rx=2, ry=2))
+            if c_bw > 1.5:
+                d.add(Rect(pad + t_bw + 0.8, by, max(1.0, c_bw - 0.8), 6.5, fillColor=C_SECONDARY if is_top else colors.HexColor("#94A3B8"), strokeColor=None, rx=2, ry=2))
+
     return d
 
 
@@ -316,10 +399,11 @@ def build_top_films_drawing(
         return d
 
     max_u = max(float(p.total_con_iva_usd) for p in top) or 1.0
-    pad_l = 12.0
-    pad_r = 12.0
-    pad_t = 12.0
-    row_h = (height - pad_t - 8.0) / len(top)
+    is_tall = height >= 180.0
+    pad_l = 14.0 if is_tall else 12.0
+    pad_r = 14.0 if is_tall else 12.0
+    pad_t = 14.0 if is_tall else 12.0
+    row_h = (height - pad_t - 10.0) / len(top)
     bar_max_w = width - pad_l - pad_r
 
     shades = [
@@ -333,7 +417,7 @@ def build_top_films_drawing(
 
     for idx, p in enumerate(top):
         y_top = height - pad_t - idx * row_h
-        titulo = p.pelicula_titulo[:44] + ("…" if len(p.pelicula_titulo) > 44 else "")
+        titulo = p.pelicula_titulo[:48] + ("…" if len(p.pelicula_titulo) > 48 else "")
         fmts = f" ({', '.join(p.formatos)})" if p.formatos else ""
         usd = float(p.total_con_iva_usd)
         pct = float(p.porcentaje_participacion)
@@ -343,29 +427,30 @@ def build_top_films_drawing(
         d.add(
             String(
                 pad_l,
-                y_top - 7.5,
+                y_top - (9.0 if is_tall else 7.5),
                 f"{idx + 1}. {titulo}{fmts}",
                 fontName="Helvetica-Bold" if idx == 0 else "Helvetica",
-                fontSize=7.4,
+                fontSize=8.2 if is_tall else 7.4,
                 fillColor=C_HEADING,
             )
         )
         d.add(
             String(
                 width - pad_r,
-                y_top - 7.5,
+                y_top - (9.0 if is_tall else 7.5),
                 f"{p.boletos_vendidos:,} bol. ({ocup:.0f}% ocup.)  ·  {_fmt_usd(usd)}  ({pct:.1f}%)",
                 fontName="Helvetica-Bold" if idx == 0 else "Helvetica",
-                fontSize=7.2,
+                fontSize=8.0 if is_tall else 7.2,
                 fillColor=C_PRIMARY if idx == 0 else C_HEADING,
                 textAnchor="end",
             )
         )
 
         # Pista y barra proporcional
-        by = y_top - 16.5
-        d.add(Rect(pad_l, by, bar_max_w, 5.5, fillColor=colors.HexColor("#E2E8F0"), strokeColor=None, rx=2, ry=2))
+        bar_h = 8.0 if is_tall else 5.5
+        by = y_top - (21.0 if is_tall else 16.5)
+        d.add(Rect(pad_l, by, bar_max_w, bar_h, fillColor=colors.HexColor("#E2E8F0"), strokeColor=None, rx=2.5, ry=2.5))
         bw = max(4.0, bar_max_w * (usd / max_u))
-        d.add(Rect(pad_l, by, bw, 5.5, fillColor=shades[min(idx, len(shades) - 1)], strokeColor=None, rx=2, ry=2))
+        d.add(Rect(pad_l, by, bw, bar_h, fillColor=shades[min(idx, len(shades) - 1)], strokeColor=None, rx=2.5, ry=2.5))
 
     return d
