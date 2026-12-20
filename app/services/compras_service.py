@@ -510,7 +510,7 @@ class ComprasService:
             cine_id=payload.cine_id,
             fecha_emision=hoy,
             fecha_entrega_estimada=f_est,
-            estado="aprobada",
+            estado="borrador",
             subtotal_sin_iva_usd=sub_tot,
             iva_usd=iva,
             total_con_iva_usd=tot,
@@ -518,7 +518,7 @@ class ComprasService:
             total_con_iva_bs=_d2(tot * tasa),
             observacion=payload.observacion.strip() if payload.observacion else None,
             creado_por_nombre=actor.nombre,
-            aprobado_por_nombre=actor.nombre,
+            aprobado_por_nombre=None,
             items=items_m,
         )
         self.db.add(oc)

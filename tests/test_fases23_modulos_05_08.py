@@ -101,7 +101,12 @@ def test_modulo_07_compras_reabastecimiento() -> None:
         },
     )
     assert oc.status_code == 201, oc.text
+    assert oc.json()["estado"] == "borrador"
+    assert oc.json()["aprobado_por_nombre"] is None
     oc_id = oc.json()["id"]
+    apr = client.patch(f"/v1/compras/ordenes/{oc_id}/estado", headers=headers, json={"estado": "aprobada"})
+    assert apr.status_code == 200 and apr.json()["estado"] == "aprobada"
+    assert apr.json()["aprobado_por_nombre"] is not None
     upd = client.patch(f"/v1/compras/ordenes/{oc_id}/estado", headers=headers, json={"estado": "recibida"})
     assert upd.status_code == 200 and upd.json()["estado"] == "recibida"
     assert (upd.json().get("documento_erp_codigo") or "").startswith("REC-"), upd.json()

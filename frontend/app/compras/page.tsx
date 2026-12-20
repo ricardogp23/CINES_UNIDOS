@@ -245,9 +245,11 @@ export default function ComprasPage() {
         items: itemsValidos,
       });
       setModalOc(false);
+      setFiltroEstado("");
+      setTab("ordenes");
       setExito({
-        title: "Orden de Compra emitida",
-        detail: `${created.codigo} · ${created.proveedor_nombre} · ${fmtUsd(created.total_con_iva_usd)}`,
+        title: "Orden de Compra en borrador",
+        detail: `${created.codigo} · ${created.proveedor_nombre} · ${fmtUsd(created.total_con_iva_usd)} — Lista para aprobación gerencial`,
       });
       await cargar();
     } catch (err) {
