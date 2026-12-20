@@ -11,6 +11,14 @@ export type MotivoReclamo =
 export type EstadoReclamo = "abierto" | "en_revision" | "aprobado" | "rechazado" | "resuelto";
 export type CanalNPS = "qr_sala" | "web" | "taquilla";
 
+export interface IncidenciaVinculable {
+  id: number;
+  titulo: string;
+  sede_nombre: string;
+  estado: string;
+  prioridad: string;
+}
+
 export interface ReclamoCaso {
   id: number;
   codigo: string;
@@ -206,19 +214,37 @@ export interface OrdenCompra {
   observacion: string | null;
   creado_por_nombre: string | null;
   aprobado_por_nombre: string | null;
+  documento_erp_codigo: string | null;
   items: OrdenCompraItem[];
   created_at: string;
 }
 
 export interface SugerenciaReposicion {
   producto_id: number;
+  cine_id: number;
   sede_nombre: string;
   producto_nombre: string;
   categoria: string;
+  estado_stock: string;
   stock_actual: number;
   stock_minimo: number;
   deficit_unidades: number;
   precio_ref_usd: number;
+  sede_excedente_id: number | null;
+  sede_excedente_nombre: string | null;
+  producto_excedente_id: number | null;
+  stock_excedente: number;
+}
+
+export interface Traslado303Resultado {
+  documento_id: number;
+  correlativo: string;
+  codigo_sap: string;
+  estado: string;
+  sede_origen: string;
+  sede_destino: string;
+  producto_nombre: string;
+  cantidad: number;
 }
 
 export interface ComprasResumen {

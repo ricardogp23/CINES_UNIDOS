@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
 
 import { AnimatedNumber } from "@/components/AnimatedNumber";
@@ -95,6 +96,7 @@ export default function ComprasPage() {
   const [error, setError] = useState<string | null>(null);
   const [exportando, setExportando] = useState<"pdf" | "excel" | null>(null);
   const [procesandoOcId, setProcesandoOcId] = useState<number | null>(null);
+  const [trasladandoProdId, setTrasladandoProdId] = useState<number | null>(null);
   const [exito, setExito] = useState<{ title: string; detail?: string } | null>(null);
 
   // Modal detalle OC
@@ -256,13 +258,13 @@ export default function ComprasPage() {
       }
       if (nuevoEstado === "recibida") {
         setExito({
-          title: "Recepción confirmada",
-          detail: `${updated.codigo} ingresada a almacén · Lead Time: ${updated.lead_time_real_dias ?? 0} días`,
+          title: "Recepción ERP 101 confirmada",
+          detail: `${updated.codigo}${updated.documento_erp_codigo ? ` → ${updated.documento_erp_codigo} (Mov. 101)` : ""} · Lead Time: ${updated.lead_time_real_dias ?? 0}d`,
         });
       } else if (nuevoEstado === "aprobada") {
         setExito({
           title: "Orden de Compra aprobada",
-          detail: `${updated.codigo} lista para envío a ${updated.proveedor_nombre}`,
+          detail: `${updated.codigo} lista para envío y Recepción ERP 101`,
         });
       }
       await cargar();
@@ -270,6 +272,31 @@ export default function ComprasPage() {
       setError(errorMessage(err));
     } finally {
       setProcesandoOcId(null);
+    }
+  }
+
+  async function handleDispararTraslado303(sug: SugerenciaReposicion) {
+    if (!sug.sede_excedente_id || !sug.producto_excedente_id) return;
+    setTrasladandoProdId(sug.producto_id);
+    setError(null);
+    try {
+      const cantidad = Math.min(sug.deficit_unidades, Math.max(1, Math.floor(sug.stock_excedente * 0.5)));
+      const res = await api.dispararTraslado303({
+        producto_origen_id: sug.producto_excedente_id,
+        cine_origen_id: sug.sede_excedente_id,
+        cine_destino_id: sug.cine_id,
+        cantidad,
+        motivo: `Reabastecimiento automático por quiebre de ${sug.producto_nombre} en ${sug.sede_nombre}`,
+      });
+      setExito({
+        title: "Traslado Interno 303 despachado",
+        detail: `${res.correlativo} (Mov. ${res.codigo_sap}) · ${res.cantidad} und de ${res.sede_origen} → ${res.sede_destino}`,
+      });
+      await cargar();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setTrasladandoProdId(null);
     }
   }
 
@@ -545,6 +572,14 @@ export default function ComprasPage() {
                             {oc.codigo}
                           </button>
                           <div className="text-[11px] text-muted">{oc.items.length} ítem(s)</div>
+                          {oc.documento_erp_codigo && (
+                            <Link
+                              href="/movimientos"
+                              className="mt-0.5 inline-block text-[11px] font-semibold text-success hover:underline"
+                            >
+                              ERP 101: {oc.documento_erp_codigo}
+                            </Link>
+                          )}
                         </td>
                         <td className="px-4 py-3">
                           <div className="font-medium text-heading">{oc.proveedor_nombre}</div>
@@ -646,10 +681,10 @@ export default function ComprasPage() {
                   <th className="px-4 py-3 font-semibold">Sede</th>
                   <th className="px-4 py-3 font-semibold">Producto</th>
                   <th className="px-4 py-3 font-semibold">Categoría</th>
-                  <th className="px-4 py-3 text-right font-semibold">Stock Actual</th>
-                  <th className="px-4 py-3 text-right font-semibold">Stock Mínimo</th>
+                  <th className="px-4 py-3 text-right font-semibold">Stock / Mín.</th>
                   <th className="px-4 py-3 text-right font-semibold">Déficit</th>
-                  <th className="px-4 py-3 text-right font-semibold">Acción</th>
+                  <th className="px-4 py-3 font-semibold">Sede con Excedente (303)</th>
+                  <th className="px-4 py-3 text-right font-semibold">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-subtle">
@@ -660,39 +695,72 @@ export default function ComprasPage() {
                     </td>
                   </tr>
                 ) : (
-                  resumen.sugerencias_reposicion.map((sug) => (
-                    <tr key={`${sug.producto_id}-${sug.sede_nombre}`} className="hover:bg-page">
-                      <td className="px-4 py-3 font-medium text-heading">{sug.sede_nombre}</td>
-                      <td className="px-4 py-3 text-body">{sug.producto_nombre}</td>
-                      <td className="px-4 py-3 text-muted">{sug.categoria}</td>
-                      <td
-                        className="px-4 py-3 text-right font-semibold tabular-nums"
-                        style={{ color: "var(--color-danger)" }}
-                      >
-                        {sug.stock_actual}
-                      </td>
-                      <td className="px-4 py-3 text-right tabular-nums text-body">
-                        {sug.stock_minimo}
-                      </td>
-                      <td className="px-4 py-3 text-right tabular-nums">
-                        <span
-                          className="rounded-[6px] border px-2 py-0.5 text-[12px] font-semibold"
-                          style={badgeStyle("var(--color-danger)")}
-                        >
-                          ▲ -{sug.deficit_unidades} und
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => abrirNuevaOc(sug)}
-                          className="press-tactile rounded-[6px] bg-primary px-3 py-1.5 text-[12px] font-semibold text-inverse hover:bg-accent"
-                        >
-                          + Crear OC
-                        </button>
-                      </td>
-                    </tr>
-                  ))
+                  resumen.sugerencias_reposicion.map((sug) => {
+                    const busy303 = trasladandoProdId === sug.producto_id;
+                    return (
+                      <tr key={`${sug.producto_id}-${sug.sede_nombre}`} className="hover:bg-page">
+                        <td className="px-4 py-3 font-medium text-heading">{sug.sede_nombre}</td>
+                        <td className="px-4 py-3 text-body">
+                          <div className="font-medium text-heading">{sug.producto_nombre}</div>
+                          <span
+                            className="mt-0.5 inline-block rounded-[4px] border px-1.5 py-0.2 text-[10.5px] font-semibold uppercase"
+                            style={badgeStyle("var(--color-danger)")}
+                          >
+                            {sug.estado_stock === "agotado" ? "✕ Agotado" : "▲ Crítico"}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-muted">{sug.categoria}</td>
+                        <td className="px-4 py-3 text-right tabular-nums">
+                          <span className="font-semibold" style={{ color: "var(--color-danger)" }}>
+                            {sug.stock_actual}
+                          </span>
+                          <span className="text-muted"> / {sug.stock_minimo}</span>
+                        </td>
+                        <td className="px-4 py-3 text-right tabular-nums">
+                          <span
+                            className="rounded-[6px] border px-2 py-0.5 text-[12px] font-semibold"
+                            style={badgeStyle("var(--color-danger)")}
+                          >
+                            ▲ -{sug.deficit_unidades} und
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-[12px]">
+                          {sug.sede_excedente_nombre ? (
+                            <div>
+                              <div className="font-semibold text-heading">{sug.sede_excedente_nombre}</div>
+                              <div className="text-[11px] text-muted tabular-nums">
+                                Disponible en Depósito: {sug.stock_excedente} und
+                              </div>
+                            </div>
+                          ) : (
+                            <span className="text-muted">Sin excedente en red</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                            {sug.sede_excedente_id && sug.producto_excedente_id && (
+                              <button
+                                type="button"
+                                disabled={busy303}
+                                onClick={() => void handleDispararTraslado303(sug)}
+                                className="press-tactile rounded-[6px] border px-2.5 py-1.5 text-[12px] font-semibold disabled:opacity-50"
+                                style={badgeStyle("var(--color-warning)")}
+                              >
+                                {busy303 ? "Enviando…" : "⇄ Traslado 303"}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => abrirNuevaOc(sug)}
+                              className="press-tactile rounded-[6px] bg-primary px-3 py-1.5 text-[12px] font-semibold text-inverse hover:bg-accent"
+                            >
+                              + Crear OC
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>

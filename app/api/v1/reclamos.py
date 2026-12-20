@@ -11,6 +11,7 @@ from app.models.personal import Empleado
 from app.schemas.reclamos import (
     EncuestaNPSCreate,
     EncuestaNPSOut,
+    IncidenciaVinculableOut,
     ReclamoCreate,
     ReclamoEstadoUpdate,
     ReclamoOut,
@@ -34,6 +35,15 @@ def obtener_resumen_reclamos(
     service: ReclamosService = Depends(get_reclamos_service),
 ) -> ReclamosResumenOut:
     return service.obtener_resumen(fecha_desde=fecha_desde, fecha_hasta=fecha_hasta, cine_id=cine_id)
+
+
+@router.get("/incidencias-disponibles", response_model=list[IncidenciaVinculableOut])
+def listar_incidencias_para_reclamo(
+    cine_id: int | None = Query(default=None, gt=0),
+    _: Empleado = Depends(require_permission("sedes", "ver")),
+    service: ReclamosService = Depends(get_reclamos_service),
+) -> list[IncidenciaVinculableOut]:
+    return service.listar_incidencias_disponibles(cine_id=cine_id)
 
 
 @router.get("/casos", response_model=list[ReclamoOut])

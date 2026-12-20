@@ -354,6 +354,7 @@ export type {
   EstadoReclamo,
   EstadoSaludEquipo,
   HorometroEquipo,
+  IncidenciaVinculable,
   LecturaHorometroItem,
   MotivoReclamo,
   OrdenCompra,
@@ -370,4 +371,5 @@ export type {
   TipoEquipoHorometro,
   TipoEventoHorometro,
   TipoReclamo,
+  Traslado303Resultado,
 } from "./fases23";

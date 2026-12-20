@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
 
 import { AnimatedNumber } from "@/components/AnimatedNumber";
 import { CinesLoaderOverlay } from "@/components/CinesLoaderOverlay";
@@ -29,8 +29,26 @@ function fmtFecha(iso: string | null | undefined): string {
   return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
 }
 
+const MESES_ANUALES = [
+  "Enero",
+  "Febrero",
+  "Marzo",
+  "Abril",
+  "Mayo",
+  "Junio",
+  "Julio",
+  "Agosto",
+  "Septiembre",
+  "Octubre",
+  "Noviembre",
+  "Diciembre",
+];
+
+type VistaPreventivo = "equipos" | "calendario";
+
 export default function PreventivoPage() {
   const { sedes, sedeActivaId, sedeActiva } = useSedeActiva();
+  const [vista, setVista] = useState<VistaPreventivo>("equipos");
   const [filtroTipo, setFiltroTipo] = useState("");
   const [filtroSalud, setFiltroSalud] = useState("");
 
@@ -91,6 +109,7 @@ export default function PreventivoPage() {
     setGuardandoLec(true);
     setError(null);
     try {
+      const prevOt = eqLectura.ultima_orden_id;
       const upd = await api.registrarLecturaHorometro(eqLectura.id, {
         horas_registradas: Number(horasInput) || 0,
         tipo_evento: tipoEvento,
@@ -99,9 +118,19 @@ export default function PreventivoPage() {
       });
       setEqLectura(null);
       setObsLectura("");
+      const otDisparadaAuto =
+        tipoEvento === "lectura_diaria" &&
+        upd.ultima_orden_id !== null &&
+        upd.ultima_orden_id !== prevOt;
       setExito({
-        title: tipoEvento === "cambio_lampara" ? "Cambio de lámpara registrado" : "Horómetro actualizado",
-        detail: `${upd.codigo} · ${Number(upd.horas_actuales).toLocaleString()} h (${Number(upd.desgaste_pct).toFixed(1)}%)`,
+        title: otDisparadaAuto
+          ? "Umbral superado · OT CMMS creada"
+          : tipoEvento === "cambio_lampara"
+            ? "Cambio de lámpara registrado"
+            : "Horómetro actualizado",
+        detail: otDisparadaAuto
+          ? `${upd.codigo} alcanzó ${Number(upd.desgaste_pct).toFixed(1)}% · OT Preventiva #${upd.ultima_orden_id} disparada automáticamente`
+          : `${upd.codigo} · ${Number(upd.horas_actuales).toLocaleString()} h (${Number(upd.desgaste_pct).toFixed(1)}%)`,
       });
       void cargar();
     } catch (err) {
@@ -166,6 +195,41 @@ export default function PreventivoPage() {
       setExportando(null);
     }
   }
+
+  const calendarioAnual = useMemo(() => {
+    const anio = new Date().getFullYear();
+    const meses: { mes: number; nombre: string; items: { eq: HorometroEquipo; fecha: string }[] }[] =
+      MESES_ANUALES.map((nombre, idx) => ({ mes: idx, nombre, items: [] }));
+    const equipos = resumen?.equipos ?? [];
+    for (const eq of equipos) {
+      const freq = Math.max(15, Number(eq.frecuencia_dias) || 60);
+      const baseParts = eq.fecha_proximo_preventivo.slice(0, 10).split("-").map(Number);
+      if (baseParts.length !== 3) continue;
+      const base = new Date(baseParts[0] ?? anio, (baseParts[1] ?? 1) - 1, baseParts[2] ?? 1);
+      // Proyectar hacia atrás y hacia adelante dentro del año calendario
+      const cur = new Date(base);
+      while (cur.getFullYear() > anio) cur.setDate(cur.getDate() - freq);
+      while (cur.getFullYear() === anio) {
+        const prev = new Date(cur);
+        prev.setDate(prev.getDate() - freq);
+        if (prev.getFullYear() < anio) break;
+        cur.setDate(cur.getDate() - freq);
+      }
+      const iter = new Date(cur);
+      while (iter.getFullYear() <= anio) {
+        if (iter.getFullYear() === anio) {
+          const mIdx = iter.getMonth();
+          const bucket = meses[mIdx];
+          if (bucket) {
+            const iso = `${iter.getFullYear()}-${String(iter.getMonth() + 1).padStart(2, "0")}-${String(iter.getDate()).padStart(2, "0")}`;
+            bucket.items.push({ eq, fecha: iso });
+          }
+        }
+        iter.setDate(iter.getDate() + freq);
+      }
+    }
+    return { anio, meses };
+  }, [resumen?.equipos]);
 
   return (
     <div className="space-y-5">
@@ -240,25 +304,103 @@ export default function PreventivoPage() {
         </section>
       )}
 
-      <div className="flex flex-wrap items-center gap-2 rounded-[10px] border border-subtle bg-surface p-3">
-        <select value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)} className="h-9 rounded-[8px] border border-subtle bg-page px-3 text-[12.5px] text-heading">
-          <option value="">Todos los equipos</option>
-          <option value="proyector_lampara">Proyector Lámpara Xenón</option>
-          <option value="proyector_laser">Proyector Láser DCP</option>
-          <option value="hvac_chiller">Chiller / HVAC</option>
-          <option value="planta_electrica">Planta Eléctrica</option>
-          <option value="cotufera">Cotufera Industrial</option>
-        </select>
-        <select value={filtroSalud} onChange={(e) => setFiltroSalud(e.target.value)} className="h-9 rounded-[8px] border border-subtle bg-page px-3 text-[12.5px] text-heading">
-          <option value="">Todos los estados</option>
-          <option value="critico">Crítico (&gt;=92%)</option>
-          <option value="preventivo_proximo">Preventivo Próximo</option>
-          <option value="en_mantenimiento">En Mantenimiento</option>
-          <option value="optimo">Óptimo</option>
-        </select>
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-subtle bg-surface p-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setVista("equipos")}
+            className={`press-tactile rounded-[8px] px-3 py-1.5 text-[12.5px] font-semibold ${
+              vista === "equipos"
+                ? "bg-primary text-inverse"
+                : "border border-subtle bg-page text-heading hover:border-primary"
+            }`}
+          >
+            Equipos y Horómetros ({resumen?.equipos.length ?? 0})
+          </button>
+          <button
+            type="button"
+            onClick={() => setVista("calendario")}
+            className={`press-tactile rounded-[8px] px-3 py-1.5 text-[12.5px] font-semibold ${
+              vista === "calendario"
+                ? "bg-primary text-inverse"
+                : "border border-subtle bg-page text-heading hover:border-primary"
+            }`}
+          >
+            Calendario Anual {calendarioAnual.anio} (12 Meses)
+          </button>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <select value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)} className="h-9 rounded-[8px] border border-subtle bg-page px-3 text-[12.5px] text-heading">
+            <option value="">Todos los equipos</option>
+            <option value="proyector_lampara">Proyector Lámpara Xenón</option>
+            <option value="proyector_laser">Proyector Láser DCP</option>
+            <option value="hvac_chiller">Chiller / HVAC</option>
+            <option value="planta_electrica">Planta Eléctrica</option>
+            <option value="cotufera">Cotufera Industrial</option>
+          </select>
+          <select value={filtroSalud} onChange={(e) => setFiltroSalud(e.target.value)} className="h-9 rounded-[8px] border border-subtle bg-page px-3 text-[12.5px] text-heading">
+            <option value="">Todos los estados</option>
+            <option value="critico">Crítico (&gt;=92%)</option>
+            <option value="preventivo_proximo">Preventivo Próximo</option>
+            <option value="en_mantenimiento">En Mantenimiento</option>
+            <option value="optimo">Óptimo</option>
+          </select>
+        </div>
       </div>
 
-      {resumen && (
+      {vista === "calendario" && (
+        <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {calendarioAnual.meses.map((m) => (
+            <div key={m.mes} className="flex flex-col rounded-[10px] border border-subtle bg-surface p-3.5">
+              <div className="flex items-center justify-between border-b border-subtle pb-2">
+                <h3 className="text-[14px] font-semibold text-heading">{m.nombre}</h3>
+                <span className="rounded-[6px] border border-subtle bg-page px-2 py-0.5 text-[11px] font-bold tabular-nums text-primary-ink">
+                  {m.items.length} prev.
+                </span>
+              </div>
+              <div className="mt-2.5 flex-1 space-y-1.5">
+                {m.items.length === 0 ? (
+                  <p className="py-3 text-center text-[12px] text-muted">Sin preventivos programados</p>
+                ) : (
+                  m.items.slice(0, 6).map((it, idx) => {
+                    const sm = SALUD_META[it.eq.estado_salud];
+                    return (
+                      <button
+                        key={`${it.eq.id}-${it.fecha}-${idx}`}
+                        type="button"
+                        onClick={() => {
+                          setEqLectura(it.eq);
+                          setHorasInput(String(it.eq.horas_actuales));
+                          setTipoEvento("mantenimiento_preventivo");
+                          setReiniciar(false);
+                        }}
+                        className="flex w-full items-center justify-between gap-2 rounded-[6px] border border-subtle bg-page px-2.5 py-1.5 text-left text-[11.5px] transition-colors hover:border-primary"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-heading">{it.eq.nombre_equipo}</p>
+                          <p className="truncate text-[10.5px] text-muted">
+                            {it.eq.sede_nombre} · {fmtFecha(it.fecha)}
+                          </p>
+                        </div>
+                        <span style={{ color: sm.colorVar }} className="shrink-0 font-bold tabular-nums">
+                          {Number(it.eq.desgaste_pct).toFixed(0)}%
+                        </span>
+                      </button>
+                    );
+                  })
+                )}
+                {m.items.length > 6 && (
+                  <p className="pt-1 text-center text-[11px] font-medium text-muted">
+                    +{m.items.length - 6} equipos adicionales
+                  </p>
+                )}
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
+
+      {vista === "equipos" && resumen && (
         <section className="rounded-[10px] border border-subtle bg-surface">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[12.5px]">
@@ -277,7 +419,42 @@ export default function PreventivoPage() {
                 {resumen.equipos.map((eq) => {
                   const meta = SALUD_META[eq.estado_salud] ?? SALUD_META.optimo;
                   const pct = Math.min(100, Number(eq.desgaste_pct));
-                  return (
+                  const calendarioAnual = useMemo(() => {
+    const anio = new Date().getFullYear();
+    const meses: { mes: number; nombre: string; items: { eq: HorometroEquipo; fecha: string }[] }[] =
+      MESES_ANUALES.map((nombre, idx) => ({ mes: idx, nombre, items: [] }));
+    const equipos = resumen?.equipos ?? [];
+    for (const eq of equipos) {
+      const freq = Math.max(15, Number(eq.frecuencia_dias) || 60);
+      const baseParts = eq.fecha_proximo_preventivo.slice(0, 10).split("-").map(Number);
+      if (baseParts.length !== 3) continue;
+      const base = new Date(baseParts[0] ?? anio, (baseParts[1] ?? 1) - 1, baseParts[2] ?? 1);
+      // Proyectar hacia atrás y hacia adelante dentro del año calendario
+      const cur = new Date(base);
+      while (cur.getFullYear() > anio) cur.setDate(cur.getDate() - freq);
+      while (cur.getFullYear() === anio) {
+        const prev = new Date(cur);
+        prev.setDate(prev.getDate() - freq);
+        if (prev.getFullYear() < anio) break;
+        cur.setDate(cur.getDate() - freq);
+      }
+      const iter = new Date(cur);
+      while (iter.getFullYear() <= anio) {
+        if (iter.getFullYear() === anio) {
+          const mIdx = iter.getMonth();
+          const bucket = meses[mIdx];
+          if (bucket) {
+            const iso = `${iter.getFullYear()}-${String(iter.getMonth() + 1).padStart(2, "0")}-${String(iter.getDate()).padStart(2, "0")}`;
+            bucket.items.push({ eq, fecha: iso });
+          }
+        }
+        iter.setDate(iter.getDate() + freq);
+      }
+    }
+    return { anio, meses };
+  }, [resumen?.equipos]);
+
+  return (
                     <tr key={eq.id} className="hover:bg-page">
                       <td className="px-4 py-3">
                         <p className="font-semibold text-heading">{eq.nombre_equipo}</p>

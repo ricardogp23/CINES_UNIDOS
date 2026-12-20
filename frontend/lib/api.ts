@@ -59,6 +59,7 @@ import type {
   IncidenciaEstadoCreatePayload,
   IncidenciaEstadoUpdatePayload,
   IncidenciaUpdatePayload,
+  IncidenciaVinculable,
   IngestaPOSResponse,
   InsumoControl,
   KardexMovimiento,
@@ -109,6 +110,7 @@ import type {
   TipoOperacionInventario,
   TipoReclamo,
   TipoTurnoChecklist,
+  Traslado303Resultado,
   Turno,
   TurnoCreatePayload,
   TurnoLoteResultado,
@@ -1509,8 +1511,14 @@ export const api = {
     return request<ReclamoCaso[]>(`/reclamos/casos${s ? `?${s}` : ""}`);
   },
 
+  listarIncidenciasParaReclamo(cineId?: number | null): Promise<IncidenciaVinculable[]> {
+    const qs = cineId ? `?cine_id=${cineId}` : "";
+    return request<IncidenciaVinculable[]>(`/reclamos/incidencias-disponibles${qs}`);
+  },
+
   crearCasoReclamo(payload: {
     cine_id: number;
+    incidencia_id?: number | null;
     tipo: TipoReclamo;
     motivo: MotivoReclamo;
     pelicula_titulo?: string | null;
@@ -1611,6 +1619,16 @@ export const api = {
 
   actualizarEstadoOrdenCompra(ordenId: number, payload: { estado: EstadoOC; observacion?: string | null }): Promise<OrdenCompra> {
     return request<OrdenCompra>(`/compras/ordenes/${ordenId}/estado`, { method: "PATCH", body: payload });
+  },
+
+  dispararTraslado303(payload: {
+    producto_origen_id: number;
+    cine_origen_id: number;
+    cine_destino_id: number;
+    cantidad: number;
+    motivo?: string | null;
+  }): Promise<Traslado303Resultado> {
+    return request<Traslado303Resultado>("/compras/traslado-303", { method: "POST", body: payload });
   },
 
   // --- Módulo 08: Bitácora Eléctrica, Seguridad y Circulares ---

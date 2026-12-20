@@ -40,6 +40,14 @@ class ReclamoEstadoUpdate(BaseModel):
     observacion: str | None = Field(default=None, max_length=600)
 
 
+class IncidenciaVinculableOut(BaseModel):
+    id: int
+    titulo: str
+    sede_nombre: str
+    estado: str
+    prioridad: str
+
+
 class ReclamoOut(BaseModel):
     id: int
     codigo: str

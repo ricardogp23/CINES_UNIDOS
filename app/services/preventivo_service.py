@@ -247,6 +247,33 @@ class PreventivoService:
         assert refreshed is not None
         return self._to_out(refreshed)
 
+    def _disparar_ot_preventiva(
+        self, eq: HorometroEquipo, *, actor: Empleado, automatico: bool = False
+    ) -> int | None:
+        activo_id = eq.activo_id
+        if activo_id is None:
+            activo = self.db.scalar(select(Activo).order_by(Activo.id.asc()).limit(1))
+            if activo is not None:
+                activo_id = activo.id
+        if activo_id is None:
+            return None
+        prefijo = "AUTO-UMBRAL" if automatico else "PREVENTIVO"
+        desgaste = float((eq.horas_actuales / eq.horas_vida_util) * Decimal("100")) if eq.horas_vida_util > 0 else 0.0
+        ot = OrdenDeTrabajo(
+            activo_id=activo_id,
+            descripcion=(
+                f"[{prefijo} {eq.codigo}] {eq.nombre_equipo} — "
+                f"{float(eq.horas_actuales):.1f}/{float(eq.horas_vida_util):.0f} h ({desgaste:.1f}%) "
+                f"(umbral {float(eq.umbral_alerta_pct):.0f}% · registrado por {actor.nombre})."
+            ),
+            estado=EstadoOrdenTrabajo.PENDIENTE,
+            fecha_programada=datetime.now(TZ_VE) + timedelta(hours=12),
+        )
+        self.db.add(ot)
+        self.db.flush()
+        eq.ultima_orden_id = ot.id
+        return ot.id
+
     def registrar_lectura(
         self, equipo_id: int, payload: LecturaHorometroCreate, *, actor: Empleado
     ) -> HorometroEquipoOut:
@@ -257,6 +284,7 @@ class PreventivoService:
             raise ValueError(f"Equipo #{equipo_id} no encontrado.")
         hoy = _hoy_ve()
         delta = _d1(max(Decimal("0.0"), payload.horas_registradas - eq.horas_actuales))
+        obs_final = payload.observacion.strip() if payload.observacion else None
 
         if payload.reiniciar_horometro or payload.tipo_evento in ("cambio_lampara", "mantenimiento_preventivo"):
             if payload.tipo_evento == "cambio_lampara" or payload.reiniciar_horometro:
@@ -268,7 +296,16 @@ class PreventivoService:
             eq.estado_salud = _calcular_salud(eq.horas_actuales, eq.horas_vida_util, eq.umbral_alerta_pct, eq.fecha_proximo_preventivo)
         else:
             eq.horas_actuales = _d1(payload.horas_registradas)
-            eq.estado_salud = _calcular_salud(eq.horas_actuales, eq.horas_vida_util, eq.umbral_alerta_pct, eq.fecha_proximo_preventivo)
+            nueva_salud = _calcular_salud(eq.horas_actuales, eq.horas_vida_util, eq.umbral_alerta_pct, eq.fecha_proximo_preventivo)
+            desgaste_pct = (eq.horas_actuales / eq.horas_vida_util) * Decimal("100") if eq.horas_vida_util > 0 else Decimal("0")
+            # Automatización Fase 2: al alcanzar el umbral de alerta, crear OT preventiva en CMMS automáticamente
+            if desgaste_pct >= eq.umbral_alerta_pct and eq.estado_salud != "en_mantenimiento":
+                ot_id = self._disparar_ot_preventiva(eq, actor=actor, automatico=True)
+                eq.estado_salud = "critico" if desgaste_pct >= Decimal("92") else "preventivo_proximo"
+                auto_note = f"[OT Preventiva CMMS #{ot_id} creada automáticamente al alcanzar umbral {float(eq.umbral_alerta_pct):.0f}%]" if ot_id else ""
+                obs_final = f"{obs_final} {auto_note}".strip() if obs_final else (auto_note or None)
+            else:
+                eq.estado_salud = nueva_salud
 
         self.db.add(
             LecturaHorometro(
@@ -277,7 +314,7 @@ class PreventivoService:
                 horas_registradas=eq.horas_actuales,
                 horas_delta=delta,
                 tipo_evento=payload.tipo_evento,
-                observacion=payload.observacion.strip() if payload.observacion else None,
+                observacion=obs_final,
                 registrado_por_nombre=actor.nombre,
             )
         )
@@ -292,28 +329,7 @@ class PreventivoService:
         if eq is None:
             raise ValueError(f"Equipo #{equipo_id} no encontrado.")
 
-        # Vincula al activo real si existe, o al primer activo disponible en CMMS
-        activo_id = eq.activo_id
-        if activo_id is None:
-            activo = self.db.scalar(select(Activo).order_by(Activo.id.asc()).limit(1))
-            if activo is not None:
-                activo_id = activo.id
-
-        if activo_id is not None:
-            ot = OrdenDeTrabajo(
-                activo_id=activo_id,
-                descripcion=(
-                    f"[PREVENTIVO {eq.codigo}] {eq.nombre_equipo} — "
-                    f"{float(eq.horas_actuales):.1f}/{float(eq.horas_vida_util):.0f} h "
-                    f"(solicitado por {actor.nombre})."
-                ),
-                estado=EstadoOrdenTrabajo.PENDIENTE,
-                fecha_programada=datetime.now(TZ_VE) + timedelta(hours=12),
-            )
-            self.db.add(ot)
-            self.db.flush()
-            eq.ultima_orden_id = ot.id
-
+        self._disparar_ot_preventiva(eq, actor=actor, automatico=False)
         eq.estado_salud = "en_mantenimiento"
         self.db.add(
             LecturaHorometro(

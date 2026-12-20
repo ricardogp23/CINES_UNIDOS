@@ -13,6 +13,8 @@ from app.schemas.compras import (
     OrdenCompraOut,
     ProveedorCreate,
     ProveedorOut,
+    Traslado303Create,
+    Traslado303Out,
 )
 from app.services.compras_service import ComprasService
 
@@ -68,6 +70,18 @@ def actualizar_estado_orden(
         return service.actualizar_estado_orden(orden_id, payload, actor=current_user)
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+
+
+@router.post("/traslado-303", response_model=Traslado303Out, status_code=status.HTTP_201_CREATED)
+def disparar_traslado_303(
+    payload: Traslado303Create,
+    current_user: Empleado = Depends(get_current_user),
+    service: ComprasService = Depends(get_compras_service),
+) -> Traslado303Out:
+    try:
+        return service.generar_traslado_303(payload, actor=current_user)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
 
 @router.get("/reportes/pdf")

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from "react";
 
 import { AnimatedNumber } from "@/components/AnimatedNumber";
@@ -13,6 +14,7 @@ import type {
   CanalNPS,
   EncuestaNPSItem,
   EstadoReclamo,
+  IncidenciaVinculable,
   MotivoReclamo,
   ReclamoCaso,
   ReclamosResumen,
@@ -81,6 +83,8 @@ export default function ReclamosPage() {
   // Modal nuevo caso
   const [modalCaso, setModalCaso] = useState(false);
   const [cineId, setCineId] = useState(0);
+  const [incidenciaId, setIncidenciaId] = useState<string>("");
+  const [incidenciasDisp, setIncidenciasDisp] = useState<IncidenciaVinculable[]>([]);
   const [tipo, setTipo] = useState<TipoReclamo>("cortesia");
   const [motivo, setMotivo] = useState<MotivoReclamo>("falla_proyeccion");
   const [cliente, setCliente] = useState("");
@@ -137,14 +141,39 @@ export default function ReclamosPage() {
     void cargar();
   }, [cargar]);
 
+  useEffect(() => {
+    if (!modalCaso) return;
+    let cancelled = false;
+    void api
+      .listarIncidenciasParaReclamo(cineId || sedeActivaId)
+      .then((list) => {
+        if (cancelled) return;
+        setIncidenciasDisp(list);
+        if (list[0] && !incidenciaId) {
+          setIncidenciaId(String(list[0].id));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setIncidenciasDisp([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [modalCaso, cineId, sedeActivaId, incidenciaId]);
+
   async function handleCrearCaso(e: FormEvent) {
     e.preventDefault();
     if (!cineId || !cliente.trim()) return;
+    if (tipo === "cortesia" && !incidenciaId) {
+      setError("Política antifraude: toda cortesía exige motivo, aprobador y un ticket de incidencia vinculado.");
+      return;
+    }
     setGuardandoCaso(true);
     setError(null);
     try {
       const created = await api.crearCasoReclamo({
         cine_id: cineId,
+        incidencia_id: incidenciaId ? Number(incidenciaId) : null,
         tipo,
         motivo,
         cliente_nombre: cliente.trim(),
@@ -492,12 +521,25 @@ export default function ReclamosPage() {
               <tbody className="divide-y divide-subtle tabular-nums">
                 {casos.map((c) => (
                   <tr key={c.id} className="hover:bg-page">
-                    <td className="px-4 py-2.5 font-mono text-[12px] font-bold text-primary-ink">{c.codigo}</td>
+                    <td className="px-4 py-2.5">
+                      <div className="font-mono text-[12px] font-bold text-primary-ink">{c.codigo}</div>
+                      {c.incidencia_id && (
+                        <Link
+                          href={`/incidencias/${c.incidencia_id}`}
+                          className="mt-0.5 inline-block text-[11px] font-semibold text-primary hover:underline"
+                        >
+                          Ticket #{c.incidencia_id}
+                        </Link>
+                      )}
+                    </td>
                     <td className="px-3 py-2.5 text-muted">{fmtFecha(c.fecha_evento)}</td>
                     <td className="px-3 py-2.5 font-semibold text-heading">{c.sede_nombre}</td>
                     <td className="px-3 py-2.5">
                       <span className="font-semibold text-heading">{TIPO_LABEL[c.tipo]}</span> ·{" "}
                       <span className="text-muted">{c.motivo_label}</span>
+                      {c.aprobado_por_nombre && (
+                        <div className="text-[11px] text-muted">Aprobado: {c.aprobado_por_nombre}</div>
+                      )}
                     </td>
                     <td className="px-3 py-2.5 text-body">{c.cliente_nombre}</td>
                     <td className="px-3 py-2.5 text-right font-semibold text-heading">
@@ -577,6 +619,31 @@ export default function ReclamosPage() {
             <select value={motivo} onChange={(e) => setMotivo(e.target.value as MotivoReclamo)} className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] text-heading">
               {Object.entries(MOTIVO_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
+          </div>
+          <div>
+            <label className="mb-1 block text-[12px] font-semibold text-heading">
+              Ticket de Incidencia vinculado {tipo === "cortesia" ? "* (Obligatorio Antifraude)" : "(Opcional)"}
+            </label>
+            <select
+              required={tipo === "cortesia"}
+              value={incidenciaId}
+              onChange={(e) => setIncidenciaId(e.target.value)}
+              className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] text-heading"
+            >
+              <option value="">
+                {tipo === "cortesia" ? "Seleccione ticket de incidencia obligatorio…" : "Sin ticket vinculado"}
+              </option>
+              {incidenciasDisp.map((inc) => (
+                <option key={inc.id} value={inc.id}>
+                  #{inc.id} · {inc.sede_nombre} — {inc.titulo} ({inc.estado})
+                </option>
+              ))}
+            </select>
+            {tipo === "cortesia" && (
+              <p className="mt-1 text-[11px] text-muted">
+                Control antifraude activo: toda cortesía exige motivo, aprobador automático (usuario actual) y ticket de incidencia.
+              </p>
+            )}
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>

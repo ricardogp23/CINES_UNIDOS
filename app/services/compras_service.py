@@ -13,7 +13,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.models.compras import OrdenCompra, OrdenCompraItem, ProveedorCRM
-from app.models.inventario import Producto
+from app.models.enums import TipoAlmacen, TipoOperacionInventario
+from app.models.inventario import Almacen, DocumentoInventario, Producto, StockAlmacen
 from app.models.operaciones import Cine
 from app.models.personal import Empleado
 from app.schemas.compras import (
@@ -25,8 +26,12 @@ from app.schemas.compras import (
     ProveedorCreate,
     ProveedorOut,
     SugerenciaReposicionItem,
+    Traslado303Create,
+    Traslado303Out,
 )
+from app.schemas.inventario_erp import DocumentoInventarioCreate, DocumentoLineaCreate
 from app.services.bcv_service import get_tasa_bcv_from_db
+from app.services.inventario_erp_service import InventarioERPService
 from app.services.reportes.pdf_builder import CinesPdfBuilder
 
 TZ_VE = timezone(timedelta(hours=-4))
@@ -190,7 +195,7 @@ class ComprasService:
             activo=p.activo,
         )
 
-    def _oc_out(self, oc: OrdenCompra) -> OrdenCompraOut:
+    def _oc_out(self, oc: OrdenCompra, doc_erp_codigo: str | None = None) -> OrdenCompraOut:
         return OrdenCompraOut(
             id=oc.id,
             codigo=oc.codigo,
@@ -212,6 +217,7 @@ class ComprasService:
             observacion=oc.observacion,
             creado_por_nombre=oc.creado_por_nombre,
             aprobado_por_nombre=oc.aprobado_por_nombre,
+            documento_erp_codigo=doc_erp_codigo,
             items=[
                 OrdenCompraItemOut(
                     id=it.id,
@@ -228,6 +234,23 @@ class ComprasService:
             created_at=oc.created_at,
         )
 
+    def _erp_docs_by_oc(self, codigos: list[str]) -> dict[str, str]:
+        if not codigos:
+            return {}
+        rows = self.db.execute(
+            select(DocumentoInventario.referencia_externa, DocumentoInventario.correlativo)
+            .where(
+                DocumentoInventario.tipo_operacion == TipoOperacionInventario.RECEPCION,
+                DocumentoInventario.referencia_externa.in_(codigos),
+            )
+            .order_by(DocumentoInventario.id.desc())
+        ).all()
+        mapping: dict[str, str] = {}
+        for ref, corr in rows:
+            if ref and ref not in mapping:
+                mapping[ref] = corr
+        return mapping
+
     def obtener_resumen(self, *, cine_id: int | None = None, estado: str | None = None) -> ComprasResumenOut:
         self.ensure_seeded()
         tasa = self._get_tasa_bcv()
@@ -243,7 +266,8 @@ class ComprasService:
             stmt = stmt.where(OrdenCompra.estado == estado)
         stmt = stmt.order_by(OrdenCompra.fecha_emision.desc(), OrdenCompra.id.desc())
         ocs = list(self.db.execute(stmt).unique().scalars().all())
-        ocs_out = [self._oc_out(o) for o in ocs]
+        erp_map = self._erp_docs_by_oc([o.codigo for o in ocs])
+        ocs_out = [self._oc_out(o, erp_map.get(o.codigo)) for o in ocs]
 
         provs = list(self.db.execute(select(ProveedorCRM).order_by(ProveedorCRM.razon_social.asc())).scalars().all())
         provs_out = [self._prov_out(p) for p in provs]
@@ -266,19 +290,59 @@ class ComprasService:
             )
             or 0
         )
-        sugerencias = [
-            SugerenciaReposicionItem(
-                producto_id=pr.id,
-                sede_nombre=pr.cine.nombre if pr.cine else "Circuito",
-                producto_nombre=pr.nombre,
-                categoria=pr.categoria.value if hasattr(pr.categoria, "value") else str(pr.categoria),
-                stock_actual=pr.stock_actual,
-                stock_minimo=pr.stock_minimo,
-                deficit_unidades=max(1, pr.stock_minimo * 2 - pr.stock_actual),
-                precio_ref_usd=_d2(pr.precio),
+
+        # Detectar sedes con excedente en Depósito Principal para sugerir Traslado Interno 303
+        nombres_criticos = list({pr.nombre for pr in bajo_stock})
+        excedentes_map: dict[str, list[tuple[int, str, int, int]]] = {}
+        if nombres_criticos:
+            exc_rows = self.db.execute(
+                select(
+                    Producto.nombre,
+                    Producto.cine_id,
+                    Cine.nombre.label("sede_nombre"),
+                    Producto.id.label("prod_id"),
+                    func.coalesce(func.sum(StockAlmacen.cantidad_disponible), 0).label("stock_dep"),
+                    Producto.stock_minimo,
+                )
+                .join(Cine, Producto.cine_id == Cine.id)
+                .join(StockAlmacen, StockAlmacen.producto_id == Producto.id)
+                .join(Almacen, StockAlmacen.almacen_id == Almacen.id)
+                .where(
+                    Producto.nombre.in_(nombres_criticos),
+                    Almacen.tipo == TipoAlmacen.DEPOSITO,
+                    Almacen.activo.is_(True),
+                    StockAlmacen.cantidad_disponible > 0,
+                )
+                .group_by(Producto.nombre, Producto.cine_id, Cine.nombre, Producto.id, Producto.stock_minimo)
+            ).all()
+            for r in exc_rows:
+                stk = int(r.stock_dep or 0)
+                if stk >= max(10, int(r.stock_minimo or 0)):
+                    excedentes_map.setdefault(r.nombre, []).append((int(r.cine_id), str(r.sede_nombre), int(r.prod_id), stk))
+            for k in excedentes_map:
+                excedentes_map[k].sort(key=lambda x: -x[3])
+
+        sugerencias: list[SugerenciaReposicionItem] = []
+        for pr in bajo_stock:
+            cand = next((c for c in excedentes_map.get(pr.nombre, []) if c[0] != pr.cine_id), None)
+            sugerencias.append(
+                SugerenciaReposicionItem(
+                    producto_id=pr.id,
+                    cine_id=pr.cine_id,
+                    sede_nombre=pr.cine.nombre if pr.cine else "Circuito",
+                    producto_nombre=pr.nombre,
+                    categoria=pr.categoria.value if hasattr(pr.categoria, "value") else str(pr.categoria),
+                    estado_stock="agotado" if pr.stock_actual <= 0 else "critico",
+                    stock_actual=pr.stock_actual,
+                    stock_minimo=pr.stock_minimo,
+                    deficit_unidades=max(1, pr.stock_minimo * 2 - pr.stock_actual),
+                    precio_ref_usd=_d2(pr.precio),
+                    sede_excedente_id=cand[0] if cand else None,
+                    sede_excedente_nombre=cand[1] if cand else None,
+                    producto_excedente_id=cand[2] if cand else None,
+                    stock_excedente=cand[3] if cand else 0,
+                )
             )
-            for pr in bajo_stock
-        ]
 
         activas = [o for o in ocs_out if o.estado in ("borrador", "aprobada", "enviada")]
         recibidas = [o for o in ocs_out if o.estado == "recibida"]
@@ -384,6 +448,142 @@ class ComprasService:
         assert refreshed is not None
         return self._oc_out(refreshed)
 
+    def _vincular_recepcion_erp_101(self, oc: OrdenCompra, *, actor: Empleado) -> str | None:
+        """Cierre de ciclo Fase 3: genera Recepción ERP 101 real en Depósito Principal."""
+        existente = self.db.scalar(
+            select(DocumentoInventario.correlativo).where(
+                DocumentoInventario.tipo_operacion == TipoOperacionInventario.RECEPCION,
+                DocumentoInventario.referencia_externa == oc.codigo,
+            )
+        )
+        if existente:
+            return existente
+
+        alm_stmt = select(Almacen).where(Almacen.tipo == TipoAlmacen.DEPOSITO, Almacen.activo.is_(True))
+        if oc.cine_id is not None:
+            alm_stmt = alm_stmt.where(Almacen.cine_id == oc.cine_id)
+        deposito = self.db.scalar(alm_stmt.order_by(Almacen.id.asc()).limit(1))
+        if deposito is None:
+            return None
+
+        target_cine_id = deposito.cine_id
+        prods_sede = list(
+            self.db.execute(
+                select(Producto).where(Producto.cine_id == target_cine_id).order_by(Producto.id.asc())
+            ).scalars().all()
+        )
+        if not prods_sede:
+            return None
+
+        lineas: list[DocumentoLineaCreate] = []
+        for it in oc.items:
+            desc_l = it.descripcion.lower()
+            match_prod = next(
+                (p for p in prods_sede if p.nombre.lower() in desc_l or desc_l.split("(")[0].strip() in p.nombre.lower()),
+                prods_sede[0],
+            )
+            cant_int = max(1, int(round(float(it.cantidad_solicitada))))
+            lineas.append(
+                DocumentoLineaCreate(
+                    producto_id=match_prod.id,
+                    cantidad=cant_int,
+                    lote=f"OC-{oc.codigo.split('-')[-1]}",
+                    costo_unitario_usd=_d4(it.costo_unitario_usd) if it.costo_unitario_usd > 0 else _d4(match_prod.precio),
+                    notas=f"Recepción automática desde {oc.codigo}: {it.descripcion}",
+                )
+            )
+        if not lineas:
+            return None
+
+        erp = InventarioERPService(self.db)
+        doc = erp.crear_documento(
+            DocumentoInventarioCreate(
+                tipo_operacion=TipoOperacionInventario.RECEPCION,
+                almacen_destino_id=deposito.id,
+                referencia_externa=oc.codigo,
+                motivo=f"Recepción ERP 101 automática vinculada a {oc.codigo} ({oc.proveedor.razon_social if oc.proveedor else 'Proveedor'})",
+                validar_inmediatamente=True,
+                lineas=lineas,
+            ),
+            actor=actor,
+        )
+        return doc.correlativo
+
+    def generar_traslado_303(self, payload: Traslado303Create, *, actor: Empleado) -> Traslado303Out:
+        """Dispara Traslado Interno entre Sedes (Mov. 303 en tránsito) desde sede con excedente."""
+        if payload.cine_origen_id == payload.cine_destino_id:
+            raise ValueError("La sede con excedente y la sede destino deben ser distintas.")
+        alm_ori = self.db.scalar(
+            select(Almacen).where(
+                Almacen.cine_id == payload.cine_origen_id,
+                Almacen.tipo == TipoAlmacen.DEPOSITO,
+                Almacen.activo.is_(True),
+            )
+        )
+        alm_dst = self.db.scalar(
+            select(Almacen).where(
+                Almacen.cine_id == payload.cine_destino_id,
+                Almacen.tipo == TipoAlmacen.DEPOSITO,
+                Almacen.activo.is_(True),
+            )
+        )
+        if alm_ori is None or alm_dst is None:
+            raise ValueError("No se encontraron los Depósitos Principales de origen/destino para el traslado 303.")
+
+        prod_ori = self.db.get(Producto, payload.producto_origen_id)
+        if prod_ori is None:
+            raise ValueError(f"Producto origen #{payload.producto_origen_id} no encontrado.")
+
+        stock_lote = self.db.scalar(
+            select(StockAlmacen)
+            .where(
+                StockAlmacen.almacen_id == alm_ori.id,
+                StockAlmacen.producto_id == prod_ori.id,
+                StockAlmacen.cantidad_disponible > 0,
+            )
+            .order_by(StockAlmacen.cantidad_disponible.desc())
+            .limit(1)
+        )
+        if stock_lote is None or stock_lote.cantidad_disponible <= 0:
+            raise ValueError("El Depósito Principal de la sede origen no posee existencias disponibles para trasladar.")
+        cant_final = min(payload.cantidad, int(stock_lote.cantidad_disponible))
+        lote_real = stock_lote.lote or "GEN"
+
+        erp = InventarioERPService(self.db)
+        doc = erp.crear_documento(
+            DocumentoInventarioCreate(
+                tipo_operacion=TipoOperacionInventario.TRANSFERENCIA_SEDE,
+                almacen_origen_id=alm_ori.id,
+                almacen_destino_id=alm_dst.id,
+                usar_transito=True,
+                referencia_externa=f"REAB-303-{payload.cine_destino_id}",
+                motivo=payload.motivo
+                or f"Reabastecimiento automático por quiebre de stock ({prod_ori.nombre})",
+                validar_inmediatamente=True,
+                lineas=[
+                    DocumentoLineaCreate(
+                        producto_id=prod_ori.id,
+                        cantidad=cant_final,
+                        lote=lote_real,
+                        notas="Traslado 303 disparado desde Módulo 07 Compras y Reabastecimiento",
+                    )
+                ],
+            ),
+            actor=actor,
+        )
+        sede_ori = self.db.get(Cine, payload.cine_origen_id)
+        sede_dst = self.db.get(Cine, payload.cine_destino_id)
+        return Traslado303Out(
+            documento_id=doc.id,
+            correlativo=doc.correlativo,
+            codigo_sap=doc.codigo_sap,
+            estado=doc.estado.value if hasattr(doc.estado, "value") else str(doc.estado),
+            sede_origen=sede_ori.nombre if sede_ori else f"Sede #{payload.cine_origen_id}",
+            sede_destino=sede_dst.nombre if sede_dst else f"Sede #{payload.cine_destino_id}",
+            producto_nombre=prod_ori.nombre,
+            cantidad=cant_final,
+        )
+
     def actualizar_estado_orden(
         self, orden_id: int, payload: OrdenCompraEstadoUpdate, *, actor: Empleado
     ) -> OrdenCompraOut:
@@ -397,17 +597,24 @@ class ComprasService:
         oc.estado = payload.estado
         if payload.estado == "aprobada" and not oc.aprobado_por_nombre:
             oc.aprobado_por_nombre = actor.nombre
+        doc_erp_cod: str | None = None
         if payload.estado == "recibida":
             hoy = _hoy_ve()
             oc.fecha_recepcion_real = hoy
             oc.lead_time_real_dias = max(0, (hoy - oc.fecha_emision).days)
             for it in oc.items:
                 it.cantidad_recibida = it.cantidad_solicitada
+            doc_erp_cod = self._vincular_recepcion_erp_101(oc, actor=actor)
+            if doc_erp_cod and (not oc.observacion or doc_erp_cod not in oc.observacion):
+                tag = f"[Recepción ERP 101: {doc_erp_cod}]"
+                oc.observacion = f"{oc.observacion} {tag}".strip() if oc.observacion else tag
         if payload.observacion:
             oc.observacion = payload.observacion.strip()
         self.db.commit()
         self.db.refresh(oc)
-        return self._oc_out(oc)
+        if not doc_erp_cod:
+            doc_erp_cod = self._erp_docs_by_oc([oc.codigo]).get(oc.codigo)
+        return self._oc_out(oc, doc_erp_cod)
 
     def exportar_pdf(self, *, cine_id: int | None = None, actor: Empleado | None = None) -> tuple[bytes, str, str]:
         res = self.obtener_resumen(cine_id=cine_id)

@@ -89,19 +89,45 @@ class OrdenCompraOut(BaseModel):
     observacion: str | None = None
     creado_por_nombre: str | None = None
     aprobado_por_nombre: str | None = None
+    documento_erp_codigo: str | None = None
     items: list[OrdenCompraItemOut]
     created_at: datetime
 
 
 class SugerenciaReposicionItem(BaseModel):
     producto_id: int
+    cine_id: int
     sede_nombre: str
     producto_nombre: str
     categoria: str
+    estado_stock: str = "critico"
     stock_actual: int
     stock_minimo: int
     deficit_unidades: int
     precio_ref_usd: Decimal
+    sede_excedente_id: int | None = None
+    sede_excedente_nombre: str | None = None
+    producto_excedente_id: int | None = None
+    stock_excedente: int = 0
+
+
+class Traslado303Create(BaseModel):
+    producto_origen_id: int = Field(..., gt=0)
+    cine_origen_id: int = Field(..., gt=0)
+    cine_destino_id: int = Field(..., gt=0)
+    cantidad: int = Field(..., gt=0, le=50000)
+    motivo: str | None = Field(default=None, max_length=400)
+
+
+class Traslado303Out(BaseModel):
+    documento_id: int
+    correlativo: str
+    codigo_sap: str
+    estado: str
+    sede_origen: str
+    sede_destino: str
+    producto_nombre: str
+    cantidad: int
 
 
 class ComprasResumenOut(BaseModel):

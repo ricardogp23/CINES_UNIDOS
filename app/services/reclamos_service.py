@@ -12,13 +12,14 @@ from reportlab.platypus import PageBreak
 from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session, joinedload
 
-from app.models.operaciones import Cine
+from app.models.operaciones import Cine, Incidencia, Sala
 from app.models.personal import Empleado
 from app.models.pos import TaquillaResumenDiario
 from app.models.reclamos import EncuestaNPS, ReclamoCortesia
 from app.schemas.reclamos import (
     EncuestaNPSCreate,
     EncuestaNPSOut,
+    IncidenciaVinculableOut,
     ReclamoCreate,
     ReclamoEstadoUpdate,
     ReclamoOut,
@@ -258,11 +259,60 @@ class ReclamosService:
         stmt = stmt.order_by(ReclamoCortesia.fecha_evento.desc(), ReclamoCortesia.id.desc()).limit(limit)
         return [self._to_out(r) for r in self.db.execute(stmt).scalars().all()]
 
+    def listar_incidencias_disponibles(self, *, cine_id: int | None = None, limit: int = 50) -> list[IncidenciaVinculableOut]:
+        stmt = (
+            select(Incidencia)
+            .join(Sala, Incidencia.sala_id == Sala.id)
+            .options(joinedload(Incidencia.sala).joinedload(Sala.cine))
+            .order_by(Incidencia.id.desc())
+            .limit(limit)
+        )
+        if cine_id is not None:
+            stmt = stmt.where(Sala.cine_id == cine_id)
+        rows = list(self.db.execute(stmt).scalars().all())
+        if not rows and cine_id is not None:
+            # Fallback al circuito si la sede no tiene tickets propios
+            rows = list(
+                self.db.execute(
+                    select(Incidencia)
+                    .options(joinedload(Incidencia.sala).joinedload(Sala.cine))
+                    .order_by(Incidencia.id.desc())
+                    .limit(limit)
+                )
+                .scalars()
+                .all()
+            )
+        return [
+            IncidenciaVinculableOut(
+                id=i.id,
+                titulo=i.asunto,
+                sede_nombre=i.sala.cine.nombre if i.sala and i.sala.cine else "Circuito",
+                estado=i.estado,
+                prioridad=i.prioridad,
+            )
+            for i in rows
+        ]
+
     def crear_caso(self, payload: ReclamoCreate, *, actor: Empleado) -> ReclamoOut:
         self.ensure_seeded()
         sede = self.db.get(Cine, payload.cine_id)
         if sede is None:
             raise ValueError(f"Sede #{payload.cine_id} no encontrada.")
+
+        # Regla Antifraude obligatoria para cortesías: motivo + aprobador + ticket de incidencia
+        if payload.tipo == "cortesia":
+            if payload.incidencia_id is None:
+                raise ValueError(
+                    "Política antifraude: toda cortesía exige motivo, aprobador y un ticket de incidencia vinculado."
+                )
+            inc = self.db.get(Incidencia, payload.incidencia_id)
+            if inc is None:
+                raise ValueError(f"Ticket de incidencia #{payload.incidencia_id} no encontrado.")
+        elif payload.incidencia_id is not None:
+            inc = self.db.get(Incidencia, payload.incidencia_id)
+            if inc is None:
+                raise ValueError(f"Ticket de incidencia #{payload.incidencia_id} no encontrado.")
+
         tasa = self._get_tasa_bcv()
         f_ev = payload.fecha_evento or _hoy_ve()
         monto_u = _d2(payload.monto_usd)
