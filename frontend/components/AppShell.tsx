@@ -369,7 +369,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           id="main-content"
           className="flex-1 overflow-y-auto px-3 py-4 sm:px-5 sm:py-5 lg:px-6"
         >
-          <div key={pathname} className="route-enter mx-auto w-full max-w-[1680px]">
+          <div key={pathname} className="module-stage mx-auto w-full max-w-[1680px]">
             {children}
           </div>
         </main>

@@ -219,8 +219,92 @@ html.dark .btn-primary-dark {
 }
 
 .route-enter {
-  animation: route-stage-enter 240ms var(--ease-out) backwards;
+  animation: route-stage-enter 280ms var(--ease-out) backwards;
 }
+
+/* ==========================================================================
+   Coreografía en cascada al entrar a cualquier módulo (estilo Operate)
+   Cada bloque principal, tarjeta KPI y fila de tabla se revela secuencialmente
+   tanto al cambiar de ruta como en el instante en que los datos se montan.
+   Se usa `backwards` para liberar `transform` al finalizar (no afecta sticky/modal).
+   ========================================================================== */
+@keyframes module-block-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes module-card-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes module-row-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 7px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Bloques de primer nivel dentro de cualquier página del CRM */
+.module-stage > div > :not([role="dialog"]):not(.fixed) {
+  animation: module-block-in 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.module-stage > div > :nth-child(1) { animation-delay: 0ms; }
+.module-stage > div > :nth-child(2) { animation-delay: 65ms; }
+.module-stage > div > :nth-child(3) { animation-delay: 135ms; }
+.module-stage > div > :nth-child(4) { animation-delay: 205ms; }
+.module-stage > div > :nth-child(5) { animation-delay: 270ms; }
+.module-stage > div > :nth-child(n + 6) { animation-delay: 320ms; }
+
+/* Tarjetas KPI y paneles en grillas (entrada escalonada izquierda -> derecha) */
+.module-stage > div > .grid > :not([role="dialog"]):not(.fixed),
+.module-stage section > .grid > :not([role="dialog"]):not(.fixed) {
+  animation: module-card-in 400ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.module-stage > div > .grid > :nth-child(1),
+.module-stage section > .grid > :nth-child(1) { animation-delay: 55ms; }
+.module-stage > div > .grid > :nth-child(2),
+.module-stage section > .grid > :nth-child(2) { animation-delay: 110ms; }
+.module-stage > div > .grid > :nth-child(3),
+.module-stage section > .grid > :nth-child(3) { animation-delay: 165ms; }
+.module-stage > div > .grid > :nth-child(4),
+.module-stage section > .grid > :nth-child(4) { animation-delay: 220ms; }
+.module-stage > div > .grid > :nth-child(5),
+.module-stage section > .grid > :nth-child(5) { animation-delay: 270ms; }
+.module-stage > div > .grid > :nth-child(n + 6),
+.module-stage section > .grid > :nth-child(n + 6) { animation-delay: 310ms; }
+
+/* Filas de tablas entrando progresivamente de arriba hacia abajo */
+.module-stage tbody > tr {
+  animation: module-row-in 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.module-stage tbody > tr:nth-child(1) { animation-delay: 40ms; }
+.module-stage tbody > tr:nth-child(2) { animation-delay: 68ms; }
+.module-stage tbody > tr:nth-child(3) { animation-delay: 96ms; }
+.module-stage tbody > tr:nth-child(4) { animation-delay: 124ms; }
+.module-stage tbody > tr:nth-child(5) { animation-delay: 152ms; }
+.module-stage tbody > tr:nth-child(6) { animation-delay: 180ms; }
+.module-stage tbody > tr:nth-child(7) { animation-delay: 206ms; }
+.module-stage tbody > tr:nth-child(8) { animation-delay: 230ms; }
+.module-stage tbody > tr:nth-child(9) { animation-delay: 252ms; }
+.module-stage tbody > tr:nth-child(10) { animation-delay: 274ms; }
+.module-stage tbody > tr:nth-child(n + 11) { animation-delay: 295ms; }
 
 .breadcrumb-enter {
   animation: breadcrumb-enter 180ms var(--ease-out) backwards;
@@ -548,9 +632,16 @@ html.dark .btn-primary-dark {
   .breadcrumb-enter,
   .panel-stagger,
   .drawer-enter,
-  .backdrop-enter {
+  .backdrop-enter,
+  .module-stage > div > :not([role="dialog"]):not(.fixed),
+  .module-stage > div > .grid > :not([role="dialog"]):not(.fixed),
+  .module-stage section > .grid > :not([role="dialog"]):not(.fixed),
+  .module-stage tbody > tr {
     animation: cinema-fade 160ms ease both;
     animation-delay: 0ms !important;
+  }
+  .sidebar-active-pill {
+    transition: none !important;
   }
   .press-tactile:active:not(:disabled),
   .press-text-action:active:not(:disabled) {

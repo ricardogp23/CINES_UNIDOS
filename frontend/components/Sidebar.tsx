@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { useAuth } from "@/context/AuthContext";
 import { ROLES_GESTIONAR_TURNOS } from "@/lib/format";
@@ -302,6 +302,9 @@ interface SidebarProps {
   onCloseMobile: () => void;
 }
 
+// Persiste la posición anterior de la píldora activa entre layouts por módulo
+let lastSidebarPill: { top: number; height: number } | null = null;
+
 export function Sidebar({
   isCollapsed,
   onToggleCollapse,
@@ -310,6 +313,12 @@ export function Sidebar({
 }: SidebarProps) {
   const { hasRole, hasPermission } = useAuth();
   const pathname = usePathname();
+  const desktopNavRef = useRef<HTMLElement | null>(null);
+  const [pillRect, setPillRect] = useState<{ top: number; height: number; ready: boolean }>(() =>
+    lastSidebarPill
+      ? { top: lastSidebarPill.top, height: lastSidebarPill.height, ready: true }
+      : { top: 0, height: 36, ready: false },
+  );
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -319,6 +328,32 @@ export function Sidebar({
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [mobileOpen, onCloseMobile]);
+
+  useLayoutEffect(() => {
+    const nav = desktopNavRef.current;
+    if (!nav) return;
+    const activeEl = nav.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!activeEl) {
+      setPillRect((prev) => ({ ...prev, ready: false }));
+      return;
+    }
+    const navRect = nav.getBoundingClientRect();
+    const elRect = activeEl.getBoundingClientRect();
+    const nextTop = elRect.top - navRect.top + nav.scrollTop;
+    const nextHeight = elRect.height;
+
+    if (lastSidebarPill && Math.abs(lastSidebarPill.top - nextTop) > 1) {
+      // Pintar frame inicial en posición anterior y luego deslizar hacia el nuevo módulo
+      const raf = requestAnimationFrame(() => {
+        lastSidebarPill = { top: nextTop, height: nextHeight };
+        setPillRect({ top: nextTop, height: nextHeight, ready: true });
+      });
+      return () => cancelAnimationFrame(raf);
+    }
+
+    lastSidebarPill = { top: nextTop, height: nextHeight };
+    setPillRect({ top: nextTop, height: nextHeight, ready: true });
+  }, [pathname, isCollapsed]);
 
   const visibleGroups = NAV_GROUPS.map((group) => ({
     ...group,
@@ -330,7 +365,7 @@ export function Sidebar({
     }),
   })).filter((group) => group.items.length > 0);
 
-  const sidebarContent = (collapsed: boolean) => (
+  const sidebarContent = (collapsed: boolean, isDesktop: boolean) => (
     <div className="flex h-full flex-col bg-shell text-shell-text transition-colors duration-150">
       {/* Cabecera de marca adaptada a modo claro/oscuro */}
       <div
@@ -406,17 +441,28 @@ export function Sidebar({
         )}
       </div>
 
-      {/* Navegación corrida con scroll leve y soporte modo claro/oscuro */}
+      {/* Navegación corrida con indicador deslizante animado (estilo Operate) */}
       <nav
+        ref={isDesktop ? desktopNavRef : undefined}
         aria-label="Navegación principal"
-        className={`flex-1 px-2.5 py-3 ${
+        className={`relative flex-1 px-2.5 py-3 ${
           collapsed ? "overflow-visible" : "sidebar-scroll"
         }`}
       >
+        {isDesktop && pillRect.ready && (
+          <div
+            aria-hidden="true"
+            style={{
+              transform: `translate3d(0, ${pillRect.top}px, 0)`,
+              height: `${pillRect.height}px`,
+            }}
+            className="sidebar-active-pill pointer-events-none absolute left-2.5 right-2.5 top-0 z-0 rounded-sm bg-primary transition-[transform,height] duration-[280ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
+          />
+        )}
         {visibleGroups.map((group, groupIdx) => (
           <div
             key={group.id}
-            className={groupIdx > 0 ? "mt-3 border-t border-shell-border/70 pt-3" : ""}
+            className={`relative z-10 ${groupIdx > 0 ? "mt-3 border-t border-shell-border/70 pt-3" : ""}`}
           >
             {!collapsed && (
               <p className="mb-1.5 px-2.5 text-small font-semibold text-shell-muted">
@@ -436,7 +482,9 @@ export function Sidebar({
                         collapsed ? "justify-center px-2" : ""
                       } ${
                         activo
-                          ? "bg-primary font-semibold text-inverse"
+                          ? isDesktop && pillRect.ready
+                            ? "font-semibold text-inverse"
+                            : "bg-primary font-semibold text-inverse"
                           : "text-shell-muted hover:bg-shell-hover hover:text-shell-text"
                       }`}
                     >
@@ -472,7 +520,7 @@ export function Sidebar({
           isCollapsed ? "w-[68px]" : "w-60"
         }`}
       >
-        {sidebarContent(isCollapsed)}
+        {sidebarContent(isCollapsed, true)}
       </aside>
 
       {mobileOpen && (
@@ -488,7 +536,7 @@ export function Sidebar({
             aria-hidden="true"
           />
           <aside className="drawer-enter relative z-10 h-full w-60 border-r border-shell-border bg-shell">
-            {sidebarContent(false)}
+            {sidebarContent(false, false)}
           </aside>
         </div>
       )}

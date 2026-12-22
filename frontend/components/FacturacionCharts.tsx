@@ -203,8 +203,14 @@ export function HourlyBillingChart({
   useEffect(() => {
     setEntered(false);
     setExpandedHora(null);
-    const id = requestAnimationFrame(() => setEntered(true));
-    return () => cancelAnimationFrame(id);
+    let inner = 0;
+    const outer = requestAnimationFrame(() => {
+      inner = requestAnimationFrame(() => setEntered(true));
+    });
+    return () => {
+      cancelAnimationFrame(outer);
+      cancelAnimationFrame(inner);
+    };
   }, [horarios]);
 
   // Quitar horas vacías en los extremos (ej. 23h en $0) para que el gráfico llene el 100% del ancho útil
@@ -268,11 +274,31 @@ export function HourlyBillingChart({
     () => (activeSlot ? visibleHorarios.findIndex((h) => h.hora === activeSlot.hora) : -1),
     [visibleHorarios, activeSlot],
   );
-  const tooltipLeftPct = useMemo(() => {
-    if (activeIndex < 0 || visibleHorarios.length === 0) return 50;
-    const raw = ((activeIndex + 0.5) / visibleHorarios.length) * 100;
-    return Math.max(18, Math.min(82, raw));
-  }, [activeIndex, visibleHorarios.length]);
+  // Geometría SVG (se define aquí para calcular la posición exacta del tooltip sin cubrir la barra activa)
+  const vbW = 720;
+  const vbH = 210;
+  const padL = 54;
+  const padR = 14;
+  const padT = 24;
+  const padB = 28;
+  const plotW = vbW - padL - padR;
+  const plotH = vbH - padT - padB;
+  const count = Math.max(visibleHorarios.length, 1);
+  const step = plotW / count;
+  const barW = Math.min(34, Math.max(16, step * 0.58));
+
+  const tooltipAnchor = useMemo(() => {
+    if (activeIndex < 0 || visibleHorarios.length === 0) {
+      return { leftPct: 50, alignRightOfBar: true };
+    }
+    const barCenterPx = padL + activeIndex * step + step / 2;
+    const barCenterPct = (barCenterPx / vbW) * 100;
+    const alignRightOfBar = activeIndex < Math.ceil(visibleHorarios.length / 2);
+    const leftPct = alignRightOfBar
+      ? Math.min(54, Math.max(12, barCenterPct + 3.2))
+      : Math.max(46, Math.min(88, barCenterPct - 3.2));
+    return { leftPct, alignRightOfBar };
+  }, [activeIndex, visibleHorarios.length, step]);
 
   const topDesgloseHora = useMemo(() => {
     if (!activeSlot || desgloseItems.length === 0) return [];
@@ -285,19 +311,6 @@ export function HourlyBillingChart({
       ratio: Math.max(0.12, d.sharePct / maxShare),
     }));
   }, [activeSlot, desgloseItems]);
-
-  // Geometría SVG
-  const vbW = 720;
-  const vbH = 210;
-  const padL = 54;
-  const padR = 14;
-  const padT = 24;
-  const padB = 28;
-  const plotW = vbW - padL - padR;
-  const plotH = vbH - padT - padB;
-  const count = Math.max(visibleHorarios.length, 1);
-  const step = plotW / count;
-  const barW = Math.min(34, Math.max(16, step * 0.58));
 
   const yTicks = [0, 0.5, 1];
   const avgY = avgUsd > 0 ? padT + plotH - (avgUsd / maxUsd) * plotH : null;
@@ -369,114 +382,155 @@ export function HourlyBillingChart({
 
       {/* Gráfico SVG: barras + curva + Tooltip flotante expandible con morphing (estilo Operate) */}
       <div
-        className="relative mt-3 w-full overflow-x-auto"
+        className="relative mt-3 w-full"
         onMouseLeave={() => {
           setHoveredHora(null);
         }}
       >
-        {/* Tooltip interactivo con morphing (hover compacto -> click expandido con Top 4) */}
-        {activeSlot && Number(activeSlot.total_con_iva_usd) > 0 && (hoveredHora !== null || expandedHora !== null) && (
-          <div
-            style={{
-              left: `${tooltipLeftPct}%`,
-              transform: "translate3d(-50%, 0, 0)",
-            }}
-            className={`absolute top-1 z-20 rounded-[10px] border border-subtle bg-surface p-3 shadow-lg transition-[width,left,opacity] duration-[240ms] ease-[cubic-bezier(0.23,1,0.32,1)] ${
-              expandedHora !== null ? "w-[270px] sm:w-[295px]" : "pointer-events-none w-[210px]"
-            }`}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11.5px] font-semibold text-heading">
-                Franja {activeSlot.etiqueta}
-              </span>
-              {expandedHora !== null ? (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setExpandedHora(null);
-                  }}
-                  className="rounded-[4px] px-1.5 py-0.5 text-[11px] font-semibold text-muted hover:bg-page hover:text-heading"
-                >
-                  ✕
-                </button>
-              ) : (
-                <span className="text-[10.5px] font-medium text-muted">Clic p/ detalle</span>
-              )}
-            </div>
-
-            <div className="mt-1.5 space-y-1 text-[12px] tabular-nums">
-              <div className="flex items-center justify-between">
-                <span className="text-muted">● Facturado USD</span>
-                <strong className="font-semibold text-heading">
-                  {fmtUsd(activeSlot.total_con_iva_usd)}
-                </strong>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-muted">● Participación</span>
-                <span className="font-semibold text-primary-ink">
-                  {Number(activeSlot.porcentaje).toFixed(1)}% · {activeSlot.volumen.toLocaleString("es-VE")} {unidadLabel}
+        {/* Tooltip interactivo con morphing: hover compacto (una línea por dato) -> click expandido suave */}
+        {activeSlot && Number(activeSlot.total_con_iva_usd) > 0 && (hoveredHora !== null || expandedHora !== null) && (() => {
+          const isExpanded = expandedHora !== null;
+          const deltaVsAvg =
+            avgUsd > 0 ? ((Number(activeSlot.total_con_iva_usd) - avgUsd) / avgUsd) * 100 : null;
+          return (
+            <div
+              style={{
+                left: `${tooltipAnchor.leftPct}%`,
+                transform: tooltipAnchor.alignRightOfBar
+                  ? "translate3d(0, 0, 0)"
+                  : "translate3d(-100%, 0, 0)",
+                boxShadow: "0 14px 32px -12px rgb(15 23 42 / 0.22)",
+              }}
+              className={`absolute top-1.5 z-30 rounded-[10px] border border-subtle bg-surface p-3.5 text-left transition-[width,left,transform,opacity] duration-[260ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                isExpanded
+                  ? "w-[288px] sm:w-[308px]"
+                  : "pointer-events-none w-[246px]"
+              }`}
+            >
+              {/* Encabezado en una sola línea limpia */}
+              <div className="flex items-center justify-between gap-2 border-b border-subtle pb-2">
+                <span className="whitespace-nowrap text-[12px] font-semibold tracking-[-0.01em] text-heading">
+                  {activeSlot.etiqueta}
                 </span>
-              </div>
-              {avgUsd > 0 && (
-                <div className="flex items-center justify-between text-[11px]">
-                  <span className="text-muted">vs. promedio horario</span>
-                  <span
-                    className="font-semibold"
-                    style={{
-                      color:
-                        Number(activeSlot.total_con_iva_usd) >= avgUsd
-                          ? "var(--color-success)"
-                          : "var(--color-warning)",
+                {isExpanded ? (
+                  <button
+                    type="button"
+                    aria-label="Cerrar detalle de franja"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setExpandedHora(null);
                     }}
+                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[4px] text-[11px] font-semibold text-muted transition-colors hover:bg-page hover:text-heading"
                   >
-                    {Number(activeSlot.total_con_iva_usd) >= avgUsd ? "+" : ""}
-                    {(((Number(activeSlot.total_con_iva_usd) - avgUsd) / avgUsd) * 100).toFixed(0)}%
+                    ✕
+                  </button>
+                ) : (
+                  <span className="whitespace-nowrap rounded-[4px] border border-subtle bg-page px-1.5 py-0.5 text-[10px] font-medium text-muted">
+                    Clic · desglose
+                  </span>
+                )}
+              </div>
+
+              {/* Métricas principales alineadas en filas limpias sin saltos */}
+              <div className="mt-2 space-y-1.5 text-[12px] tabular-nums">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="flex items-center gap-1.5 whitespace-nowrap text-muted">
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />
+                    Facturado
+                  </span>
+                  <strong className="whitespace-nowrap text-[12.5px] font-semibold text-heading">
+                    {fmtUsd(activeSlot.total_con_iva_usd)}
+                  </strong>
+                </div>
+
+                <div className="flex items-center justify-between gap-3">
+                  <span className="flex items-center gap-1.5 whitespace-nowrap text-muted">
+                    <span
+                      className="h-1.5 w-1.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: "var(--text-heading)", opacity: 0.55 }}
+                      aria-hidden="true"
+                    />
+                    <span className="capitalize">{unidadLabel}</span>
+                  </span>
+                  <span className="flex items-baseline gap-1.5 whitespace-nowrap">
+                    <strong className="font-semibold text-heading">
+                      {activeSlot.volumen.toLocaleString("es-VE")}
+                    </strong>
+                    <span className="text-[11px] font-semibold text-primary-ink">
+                      {Number(activeSlot.porcentaje).toFixed(1)}%
+                    </span>
                   </span>
                 </div>
-              )}
-            </div>
 
-            {/* Sección expandible (morphing suave) con Top 4 sedes/ítems */}
-            {expandedHora !== null && topDesgloseHora.length > 0 && (
-              <div className="mt-2.5 border-t border-subtle pt-2.5">
-                <p className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-wide text-muted">
-                  {desgloseTitulo}
-                </p>
-                <div className="space-y-1.5">
-                  {topDesgloseHora.map((it, idx) => (
-                    <div key={it.label} className="space-y-0.5 text-[11.5px] tabular-nums">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="truncate font-medium text-heading">{it.label}</span>
-                        <span className="shrink-0 font-semibold text-heading">
-                          {fmtUsd(it.usd)}
-                        </span>
-                      </div>
-                      <div className="h-1.5 w-full overflow-hidden rounded-sm bg-page">
-                        <div
-                          style={{
-                            width: `${Math.round(it.ratio * 100)}%`,
-                            backgroundColor: idx === 0 ? "var(--color-primary)" : "var(--text-heading)",
-                            opacity: idx === 0 ? 0.92 : 0.4,
-                          }}
-                          className="h-full transition-[width] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]"
-                        />
+                {deltaVsAvg !== null && (
+                  <div className="flex items-center justify-between gap-3 text-[11.5px]">
+                    <span className="whitespace-nowrap text-muted">vs. promedio</span>
+                    <span
+                      className="whitespace-nowrap font-semibold"
+                      style={{
+                        color: deltaVsAvg >= 0 ? "var(--color-success)" : "var(--color-warning)",
+                      }}
+                    >
+                      {deltaVsAvg >= 0 ? "▲ +" : "▼ "}
+                      {Math.abs(deltaVsAvg).toFixed(0)}%
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {/* Sección expandible animada con CSS Grid (morphing real 0fr -> 1fr) */}
+              {topDesgloseHora.length > 0 && (
+                <div
+                  className={`grid transition-[grid-template-rows,opacity,margin] duration-[280ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    isExpanded ? "mt-2.5 grid-rows-[1fr] opacity-100" : "mt-0 grid-rows-[0fr] opacity-0"
+                  }`}
+                >
+                  <div className="overflow-hidden">
+                    <div className="border-t border-subtle pt-2.5">
+                      <p className="mb-2 text-[10.5px] font-semibold tracking-wide text-muted">
+                        {desgloseTitulo}
+                      </p>
+                      <div className="space-y-2">
+                        {topDesgloseHora.map((it, idx) => (
+                          <div key={it.label} className="space-y-1 text-[11.5px] tabular-nums">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="truncate font-medium text-heading" title={it.label}>
+                                {it.label}
+                              </span>
+                              <span className="shrink-0 whitespace-nowrap font-semibold text-heading">
+                                {fmtUsd(it.usd)}
+                              </span>
+                            </div>
+                            <div className="h-1.5 w-full overflow-hidden rounded-[2px] bg-page">
+                              <div
+                                style={{
+                                  width: isExpanded ? `${Math.round(it.ratio * 100)}%` : "0%",
+                                  backgroundColor: idx === 0 ? "var(--color-primary)" : "var(--text-heading)",
+                                  opacity: idx === 0 ? 0.92 : 0.36,
+                                  transitionDelay: `${idx * 45}ms`,
+                                }}
+                                className="h-full transition-[width] duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
+                              />
+                            </div>
+                          </div>
+                        ))}
                       </div>
                     </div>
-                  ))}
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
-        )}
+              )}
+            </div>
+          );
+        })()}
 
-        <div className="min-w-[460px] sm:min-w-0">
-          <svg
-            viewBox={`0 0 ${vbW} ${vbH}`}
-            className="h-[210px] w-full select-none overflow-visible"
-            role="img"
-            aria-label={titulo}
-          >
+        <div className="w-full overflow-x-auto">
+          <div className="min-w-[460px] sm:min-w-0">
+            <svg
+              viewBox={`0 0 ${vbW} ${vbH}`}
+              className="h-[210px] w-full select-none overflow-visible"
+              role="img"
+              aria-label={titulo}
+            >
           {/* Rejilla horizontal + eje Y */}
           {yTicks.map((t) => {
             const y = padT + plotH * (1 - t);
@@ -670,7 +724,8 @@ export function HourlyBillingChart({
               />
             );
           })}
-          </svg>
+            </svg>
+          </div>
         </div>
       </div>
 
