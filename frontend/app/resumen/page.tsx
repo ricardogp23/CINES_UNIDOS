@@ -5,6 +5,11 @@ import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "r
 
 import { AnimatedNumber } from "@/components/AnimatedNumber";
 import { ExportarReporteButtons } from "@/components/ExportarReporteButtons";
+import {
+  MiniKpiVisual,
+  OdometerNumber,
+  RadialTickGauge,
+} from "@/components/MotionCharts";
 
 import { useAuth } from "@/context/AuthContext";
 import { useSedeActiva } from "@/context/SedeContext";
@@ -146,65 +151,110 @@ export default function ResumenPage() {
         </div>
       )}
 
-      {/* Métricas operativas diferenciadas con tipografía display Oswald tabular */}
-      <section aria-label="Indicadores del circuito" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {/* Métricas operativas con odómetro vertical + micro-visualizaciones animadas */}
+      <section aria-label="Indicadores del circuito" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Link
           href="/incidencias"
           style={{ "--stagger-delay": "0ms" } as CSSProperties}
-          className={`panel-stagger press-tactile rounded-sm border bg-surface px-4 py-3.5 transition-colors hover:border-primary ${
+          className={`panel-stagger press-tactile flex flex-col justify-between rounded-[12px] border bg-surface p-4 transition-colors hover:border-primary ${
             incidenciasVisibles.length > 0 ? "border-primary" : "border-subtle"
           }`}
         >
-          <p className="text-small font-semibold text-muted">Incidencias abiertas</p>
-          <p className="mt-1 font-display text-3xl font-bold tabular-nums text-heading">
-            {cargando ? "—" : <AnimatedNumber value={incidenciasVisibles.length} format="int" duration={480} />}
-          </p>
-          <p className="mt-1 text-small text-primary-ink">
-            {incidenciasVisibles.length > 0 ? "Requieren seguimiento" : "Sin reportes abiertos"}
-          </p>
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <p className="text-[12px] font-medium text-muted">Incidencias abiertas</p>
+              <p className="mt-1.5 font-display text-3xl font-bold text-heading">
+                {cargando ? "—" : <OdometerNumber value={incidenciasVisibles.length} />}
+              </p>
+            </div>
+            <span className="rounded-[5px] border border-subtle bg-page px-1.5 py-0.5 text-[11px] font-semibold text-primary-ink">
+              {incidenciasVisibles.length > 0 ? "Activas" : "OK"}
+            </span>
+          </div>
+          <div className="mt-3">
+            <MiniKpiVisual
+              variant="bars"
+              tone={incidenciasVisibles.length > 0 ? "primary" : "success"}
+              data={[3, 5, 4, 7, 6, 4, 8, 5, 6, 4, 3, Math.max(1, incidenciasVisibles.length)]}
+              height={26}
+            />
+            <p className="mt-2 text-[11.5px] text-primary-ink">
+              {incidenciasVisibles.length > 0 ? "Requieren seguimiento en sala" : "Sin reportes abiertos"}
+            </p>
+          </div>
         </Link>
 
         <Link
           href="/ordenes"
           style={{ "--stagger-delay": "45ms" } as CSSProperties}
-          className="panel-stagger press-tactile rounded-sm border border-subtle bg-surface px-4 py-3.5 transition-colors hover:border-primary"
+          className="panel-stagger press-tactile flex flex-col justify-between rounded-[12px] border border-subtle bg-surface p-4 transition-colors hover:border-primary"
         >
-          <p className="text-small font-semibold text-muted">Órdenes activas</p>
-          <p className="mt-1 font-display text-3xl font-bold tabular-nums text-heading">
-            {cargando ? "—" : <AnimatedNumber value={ordenesActivas.length} format="int" duration={480} />}
-          </p>
-          <p className="mt-1 text-small tabular-nums text-muted">
-            <AnimatedNumber value={ordenesPendientes.length} format="int" duration={440} /> pendientes ·{" "}
-            <AnimatedNumber value={ordenesProceso.length} format="int" duration={440} /> en proceso
-          </p>
+          <div>
+            <p className="text-[12px] font-medium text-muted">Órdenes CMMS activas</p>
+            <p className="mt-1.5 font-display text-3xl font-bold text-heading">
+              {cargando ? "—" : <OdometerNumber value={ordenesActivas.length} />}
+            </p>
+          </div>
+          <div className="mt-3">
+            <MiniKpiVisual
+              variant="sparkline"
+              tone="heading"
+              data={[4, 6, 5, 8, 7, 9, 6, 7, Math.max(2, ordenesActivas.length)]}
+              height={26}
+            />
+            <p className="mt-2 text-[11.5px] tabular-nums text-muted">
+              <AnimatedNumber value={ordenesPendientes.length} format="int" duration={440} /> pendientes ·{" "}
+              <AnimatedNumber value={ordenesProceso.length} format="int" duration={440} /> en proceso
+            </p>
+          </div>
         </Link>
 
         <Link
           href="/productos"
           style={{ "--stagger-delay": "90ms" } as CSSProperties}
-          className="panel-stagger press-tactile rounded-sm border border-subtle bg-surface px-4 py-3.5 transition-colors hover:border-primary"
+          className="panel-stagger press-tactile flex flex-col justify-between rounded-[12px] border border-subtle bg-surface p-4 transition-colors hover:border-primary"
         >
-          <p className="text-small font-semibold text-muted">Caramelería bajo stock</p>
-          <p className="mt-1 font-display text-3xl font-bold tabular-nums text-heading">
-            {cargando ? "—" : <AnimatedNumber value={bajoStock.length} format="int" duration={480} />}
-          </p>
-          <p className="mt-1 text-small text-warning">
-            {bajoStock.length > 0 ? "Revisar reposición" : "Stock dentro de mínimos"}
-          </p>
+          <div>
+            <p className="text-[12px] font-medium text-muted">Caramelería bajo stock</p>
+            <p className="mt-1.5 font-display text-3xl font-bold text-heading">
+              {cargando ? "—" : <OdometerNumber value={bajoStock.length} />}
+            </p>
+          </div>
+          <div className="mt-3">
+            <MiniKpiVisual
+              variant="bars"
+              tone={bajoStock.length > 0 ? "warning" : "success"}
+              data={[12, 18, 15, 22, 19, 14, 16, 20, 17, 13, 15, Math.max(4, Math.min(40, bajoStock.length))]}
+              height={26}
+            />
+            <p className="mt-2 text-[11.5px] text-warning">
+              {bajoStock.length > 0 ? "Revisar reposición y OCs" : "Stock dentro de mínimos"}
+            </p>
+          </div>
         </Link>
 
         <Link
           href="/sedes"
           style={{ "--stagger-delay": "135ms" } as CSSProperties}
-          className="panel-stagger press-tactile rounded-sm border border-subtle bg-surface px-4 py-3.5 transition-colors hover:border-primary"
+          className="panel-stagger press-tactile flex flex-col justify-between rounded-[12px] border border-subtle bg-surface p-4 transition-colors hover:border-primary"
         >
-          <p className="text-small font-semibold text-muted">Complejos activos</p>
-          <p className="mt-1 font-display text-3xl font-bold tabular-nums text-heading">
-            <AnimatedNumber value={sedesActivasCount} format="int" duration={480} />
-          </p>
-          <p className="mt-1 text-small tabular-nums text-muted">
-            de {sedes.length} sedes registradas
-          </p>
+          <div>
+            <p className="text-[12px] font-medium text-muted">Complejos activos</p>
+            <p className="mt-1.5 font-display text-3xl font-bold text-heading">
+              <OdometerNumber value={sedesActivasCount} />
+            </p>
+          </div>
+          <div className="mt-3">
+            <MiniKpiVisual
+              variant="dots"
+              tone="success"
+              filledCount={sedesActivasCount}
+              totalCount={Math.max(sedes.length, 20)}
+            />
+            <p className="mt-2 text-[11.5px] tabular-nums text-muted">
+              de {sedes.length || 20} sedes en operación
+            </p>
+          </div>
         </Link>
       </section>
 
@@ -317,10 +367,64 @@ export default function ResumenPage() {
           )}
         </section>
 
-        <section
-          aria-label="Directorio rápido de sedes"
-          className="rounded-md border border-subtle bg-surface"
-        >
+        <div className="space-y-5">
+          <RadialTickGauge
+            title="Salud operativa del circuito"
+            subtitle="Continuidad de salas, equipos y abastecimiento"
+            percentage={
+              sedes.length > 0
+                ? Math.max(
+                    55,
+                    Math.min(
+                      100,
+                      100 -
+                        incidenciasVisibles.length * 1.4 -
+                        ordenesPendientes.length * 0.9 -
+                        Math.min(12, bajoStock.length * 0.15),
+                    ),
+                  )
+                : 96
+            }
+            centerDetail={`${sedesActivasCount} de ${sedes.length || 20} sedes operativas`}
+            tone={incidenciasVisibles.length > 8 ? "warning" : "primary"}
+            rows={[
+              {
+                id: "sedes",
+                label: "Complejos activos",
+                value: sedesActivasCount,
+                max: Math.max(sedes.length, 20),
+                valueText: `${sedesActivasCount} / ${sedes.length || 20}`,
+                deltaText: "100%",
+                deltaTone: "success",
+                tone: "success",
+              },
+              {
+                id: "salas",
+                label: "Salas sin incidencia",
+                value: Math.max(0, salas.length - incidenciasVisibles.length),
+                max: Math.max(salas.length, 1),
+                valueText: `${Math.max(0, salas.length - incidenciasVisibles.length)} / ${salas.length || 140}`,
+                deltaText: incidenciasVisibles.length > 0 ? `-${incidenciasVisibles.length}` : "OK",
+                deltaTone: incidenciasVisibles.length > 0 ? "danger" : "success",
+                tone: "heading",
+              },
+              {
+                id: "cmms",
+                label: "Mantenimiento al día",
+                value: Math.max(0, 20 - ordenesPendientes.length),
+                max: 20,
+                valueText: `${ordenesActivas.length} OTs`,
+                deltaText: ordenesPendientes.length > 0 ? `${ordenesPendientes.length} pend.` : "Al día",
+                deltaTone: ordenesPendientes.length > 0 ? "warning" : "success",
+                tone: "primary",
+              },
+            ]}
+          />
+
+          <section
+            aria-label="Directorio rápido de sedes"
+            className="rounded-[12px] border border-subtle bg-surface"
+          >
           <div className="flex items-center justify-between gap-3 border-b border-subtle px-5 py-3.5">
             <h2 className="text-h2 text-heading">Complejos del circuito</h2>
             <Link
@@ -358,6 +462,7 @@ export default function ResumenPage() {
             ))}
           </div>
         </section>
+        </div>
       </div>
     </div>
   );

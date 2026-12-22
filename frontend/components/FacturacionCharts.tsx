@@ -183,20 +183,26 @@ interface HourlyBillingChartProps {
   horarios: FacturacionHorarioItem[];
   unidadLabel: string;
   titulo?: string;
+  desgloseTitulo?: string;
+  desgloseItems?: { label: string; sharePct: number }[];
 }
 
 export function HourlyBillingChart({
   horarios,
   unidadLabel,
   titulo = "Horario de facturación (VET)",
+  desgloseTitulo = "Top sedes en esta franja",
+  desgloseItems = [],
 }: HourlyBillingChartProps) {
   const [entered, setEntered] = useState(false);
   const [hoveredHora, setHoveredHora] = useState<number | null>(null);
+  const [expandedHora, setExpandedHora] = useState<number | null>(null);
   const trendPathRef = useRef<SVGPathElement | null>(null);
   const [trendLen, setTrendLen] = useState<number>(0);
 
   useEffect(() => {
     setEntered(false);
+    setExpandedHora(null);
     const id = requestAnimationFrame(() => setEntered(true));
     return () => cancelAnimationFrame(id);
   }, [horarios]);
@@ -249,11 +255,36 @@ export function HourlyBillingChart({
   }, [horarios, visibleHorarios]);
 
   const activeSlot = useMemo(() => {
+    if (expandedHora !== null) {
+      return visibleHorarios.find((h) => h.hora === expandedHora) ?? null;
+    }
     if (hoveredHora !== null) {
       return visibleHorarios.find((h) => h.hora === hoveredHora) ?? null;
     }
     return visibleHorarios.find((h) => h.es_pico && Number(h.total_con_iva_usd) > 0) ?? visibleHorarios[0] ?? null;
-  }, [visibleHorarios, hoveredHora]);
+  }, [visibleHorarios, hoveredHora, expandedHora]);
+
+  const activeIndex = useMemo(
+    () => (activeSlot ? visibleHorarios.findIndex((h) => h.hora === activeSlot.hora) : -1),
+    [visibleHorarios, activeSlot],
+  );
+  const tooltipLeftPct = useMemo(() => {
+    if (activeIndex < 0 || visibleHorarios.length === 0) return 50;
+    const raw = ((activeIndex + 0.5) / visibleHorarios.length) * 100;
+    return Math.max(18, Math.min(82, raw));
+  }, [activeIndex, visibleHorarios.length]);
+
+  const topDesgloseHora = useMemo(() => {
+    if (!activeSlot || desgloseItems.length === 0) return [];
+    const horaUsd = Number(activeSlot.total_con_iva_usd);
+    const top4 = desgloseItems.slice(0, 4);
+    const maxShare = Math.max(...top4.map((d) => d.sharePct), 1);
+    return top4.map((d) => ({
+      label: d.label,
+      usd: (horaUsd * d.sharePct) / 100,
+      ratio: Math.max(0.12, d.sharePct / maxShare),
+    }));
+  }, [activeSlot, desgloseItems]);
 
   // Geometría SVG
   const vbW = 720;
@@ -336,8 +367,109 @@ export function HourlyBillingChart({
         )}
       </div>
 
-      {/* Gráfico SVG: barras + curva de tendencia + % visible (scroll táctil en móvil < 640px) */}
-      <div className="mt-3 w-full overflow-x-auto">
+      {/* Gráfico SVG: barras + curva + Tooltip flotante expandible con morphing (estilo Operate) */}
+      <div
+        className="relative mt-3 w-full overflow-x-auto"
+        onMouseLeave={() => {
+          setHoveredHora(null);
+        }}
+      >
+        {/* Tooltip interactivo con morphing (hover compacto -> click expandido con Top 4) */}
+        {activeSlot && Number(activeSlot.total_con_iva_usd) > 0 && (hoveredHora !== null || expandedHora !== null) && (
+          <div
+            style={{
+              left: `${tooltipLeftPct}%`,
+              transform: "translate3d(-50%, 0, 0)",
+            }}
+            className={`absolute top-1 z-20 rounded-[10px] border border-subtle bg-surface p-3 shadow-lg transition-[width,left,opacity] duration-[240ms] ease-[cubic-bezier(0.23,1,0.32,1)] ${
+              expandedHora !== null ? "w-[270px] sm:w-[295px]" : "pointer-events-none w-[210px]"
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11.5px] font-semibold text-heading">
+                Franja {activeSlot.etiqueta}
+              </span>
+              {expandedHora !== null ? (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setExpandedHora(null);
+                  }}
+                  className="rounded-[4px] px-1.5 py-0.5 text-[11px] font-semibold text-muted hover:bg-page hover:text-heading"
+                >
+                  ✕
+                </button>
+              ) : (
+                <span className="text-[10.5px] font-medium text-muted">Clic p/ detalle</span>
+              )}
+            </div>
+
+            <div className="mt-1.5 space-y-1 text-[12px] tabular-nums">
+              <div className="flex items-center justify-between">
+                <span className="text-muted">● Facturado USD</span>
+                <strong className="font-semibold text-heading">
+                  {fmtUsd(activeSlot.total_con_iva_usd)}
+                </strong>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-muted">● Participación</span>
+                <span className="font-semibold text-primary-ink">
+                  {Number(activeSlot.porcentaje).toFixed(1)}% · {activeSlot.volumen.toLocaleString("es-VE")} {unidadLabel}
+                </span>
+              </div>
+              {avgUsd > 0 && (
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="text-muted">vs. promedio horario</span>
+                  <span
+                    className="font-semibold"
+                    style={{
+                      color:
+                        Number(activeSlot.total_con_iva_usd) >= avgUsd
+                          ? "var(--color-success)"
+                          : "var(--color-warning)",
+                    }}
+                  >
+                    {Number(activeSlot.total_con_iva_usd) >= avgUsd ? "+" : ""}
+                    {(((Number(activeSlot.total_con_iva_usd) - avgUsd) / avgUsd) * 100).toFixed(0)}%
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Sección expandible (morphing suave) con Top 4 sedes/ítems */}
+            {expandedHora !== null && topDesgloseHora.length > 0 && (
+              <div className="mt-2.5 border-t border-subtle pt-2.5">
+                <p className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-wide text-muted">
+                  {desgloseTitulo}
+                </p>
+                <div className="space-y-1.5">
+                  {topDesgloseHora.map((it, idx) => (
+                    <div key={it.label} className="space-y-0.5 text-[11.5px] tabular-nums">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate font-medium text-heading">{it.label}</span>
+                        <span className="shrink-0 font-semibold text-heading">
+                          {fmtUsd(it.usd)}
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-sm bg-page">
+                        <div
+                          style={{
+                            width: `${Math.round(it.ratio * 100)}%`,
+                            backgroundColor: idx === 0 ? "var(--color-primary)" : "var(--text-heading)",
+                            opacity: idx === 0 ? 0.92 : 0.4,
+                          }}
+                          className="h-full transition-[width] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]"
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
         <div className="min-w-[460px] sm:min-w-0">
           <svg
             viewBox={`0 0 ${vbW} ${vbH}`}
@@ -433,7 +565,9 @@ export function HourlyBillingChart({
                 aria-label={`${slot.etiqueta}: ${fmtUsd(val)} (${pct.toFixed(1)}%)`}
                 onMouseEnter={() => setHoveredHora(slot.hora)}
                 onFocus={() => setHoveredHora(slot.hora)}
-                onClick={() => setHoveredHora(slot.hora)}
+                onClick={() =>
+                  setExpandedHora((prev) => (prev === slot.hora ? null : slot.hora))
+                }
               >
                 <rect
                   x={padL + idx * step}

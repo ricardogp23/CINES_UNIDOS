@@ -575,6 +575,9 @@ html.dark .btn-primary-dark {
   .cines-text-rise {
     animation: none !important;
   }
+  .odometer-ribbon {
+    transition: none !important;
+  }
 }
 
 /* Scrollbar leve y estilizado para el sidebar (respeta modo claro y oscuro) */

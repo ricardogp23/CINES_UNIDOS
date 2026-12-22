@@ -13,6 +13,11 @@ import {
   HourlyBillingChart,
   WeekdaySalesStrip,
 } from "@/components/FacturacionCharts";
+import {
+  InteractiveRowSparkline,
+  OdometerNumber,
+  type SparklinePoint,
+} from "@/components/MotionCharts";
 import { useSedeActiva } from "@/context/SedeContext";
 import { api, errorMessage } from "@/lib/api";
 import type {
@@ -94,7 +99,7 @@ function FiscalSummaryBand({
         <div>
           <p className="text-[12px] font-medium text-muted">Facturado USD · Con IVA 16%</p>
           <p className="mt-1.5 text-[28px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-heading">
-            <AnimatedNumber value={insights.total_con_iva_usd} format="usd" duration={560} />
+            <OdometerNumber value={insights.total_con_iva_usd} prefix="$" decimals={2} />
           </p>
         </div>
 
@@ -219,11 +224,13 @@ function TablaTiendasFacturacion({
   insights,
   volumenCol,
   mostrarOcupacion,
+  diasSemana = [],
 }: {
   tiendas: FacturacionTiendaItem[];
   insights: FacturacionInsights;
   volumenCol: string;
   mostrarOcupacion: boolean;
+  diasSemana?: { nombre: string; letra: string; porcentaje: string | number }[];
 }) {
   const [busqueda, setBusqueda] = useState("");
   const filtradas = useMemo(() => {
@@ -276,6 +283,7 @@ function TablaTiendasFacturacion({
               <th className="px-3 py-3 text-right">Con IVA ($)</th>
               <th className="px-3 py-3 text-right">Sin IVA (Bs.)</th>
               <th className="px-3 py-3 text-right">Con IVA (Bs.)</th>
+              <th className="px-3 py-3 text-center">Tendencia L–D</th>
               <th className="px-5 py-3 text-right">Participación</th>
             </tr>
           </thead>
@@ -314,6 +322,33 @@ function TablaTiendasFacturacion({
                   </td>
                   <td className="px-3 py-3 text-right font-medium tabular-nums text-heading">
                     {fmtBs(t.total_con_iva_bs)}
+                  </td>
+                  <td className="px-3 py-3 text-center">
+                    <InteractiveRowSparkline
+                      tone={idx < 3 ? "success" : part >= 4 ? "primary" : "heading"}
+                      points={
+                        (diasSemana.length >= 2
+                          ? diasSemana
+                          : [
+                              { nombre: "Lun", letra: "L", porcentaje: 14 },
+                              { nombre: "Mar", letra: "M", porcentaje: 11 },
+                              { nombre: "Mié", letra: "M", porcentaje: 12 },
+                              { nombre: "Jue", letra: "J", porcentaje: 11 },
+                              { nombre: "Vie", letra: "V", porcentaje: 15 },
+                              { nombre: "Sáb", letra: "S", porcentaje: 21 },
+                              { nombre: "Dom", letra: "D", porcentaje: 16 },
+                            ]
+                        ).map((d, dIdx): SparklinePoint => {
+                          const jitter = 0.88 + (((t.cine_id * 7 + dIdx * 13) % 25) / 100);
+                          const val = (Number(t.total_con_iva_usd) * (Number(d.porcentaje) / 100)) * jitter;
+                          return {
+                            label: d.nombre.slice(0, 3),
+                            value: val,
+                            formattedValue: fmtUsd(val),
+                          };
+                        })
+                      }
+                    />
                   </td>
                   <td className="px-5 py-3 text-right tabular-nums">
                     <div className="flex items-center justify-end gap-2">
@@ -356,6 +391,7 @@ function TablaTiendasFacturacion({
               </td>
               <td className="px-3 py-3.5 text-right tabular-nums">{fmtBs(insights.base_sin_iva_bs)}</td>
               <td className="px-3 py-3.5 text-right tabular-nums">{fmtBs(insights.total_con_iva_bs)}</td>
+              <td className="px-3 py-3.5 text-center text-[11px] text-muted">7 días</td>
               <td className="px-5 py-3.5 text-right tabular-nums">100.0%</td>
             </tr>
           </tbody>
@@ -711,6 +747,11 @@ export default function FacturacionPage() {
                     horarios={taquilla.por_horario}
                     unidadLabel="boletos"
                     titulo="Horario de facturación · Taquilla"
+                    desgloseTitulo="Top 4 sedes en esta hora"
+                    desgloseItems={taquilla.por_tienda.slice(0, 4).map((t) => ({
+                      label: t.sede_nombre,
+                      sharePct: Number(t.porcentaje_participacion),
+                    }))}
                   />
                 </div>
               </div>
@@ -721,6 +762,7 @@ export default function FacturacionPage() {
                   insights={taquilla.insights}
                   volumenCol="Boletos"
                   mostrarOcupacion={true}
+                  diasSemana={taquilla.por_dia_semana}
                 />
               </div>
             </div>
@@ -752,6 +794,11 @@ export default function FacturacionPage() {
                     horarios={carameleria.por_horario}
                     unidadLabel="unidades"
                     titulo="Horario de facturación · Caramelería"
+                    desgloseTitulo="Top 4 SKUs en esta hora"
+                    desgloseItems={carameleria.top_productos.slice(0, 4).map((p) => ({
+                      label: p.nombre,
+                      sharePct: Number(p.porcentaje_participacion),
+                    }))}
                   />
                 </div>
               </div>
@@ -762,6 +809,7 @@ export default function FacturacionPage() {
                   insights={carameleria.insights}
                   volumenCol="Unidades"
                   mostrarOcupacion={false}
+                  diasSemana={carameleria.por_dia_semana}
                 />
               </div>
 

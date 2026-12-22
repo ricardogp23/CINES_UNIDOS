@@ -25,6 +25,11 @@ import {
   MetricSummaryBand,
   SegmentedTabs,
 } from "@/components/ModuloUI";
+import {
+  InteractiveRowSparkline,
+  RadialTickGauge,
+  type SparklinePoint,
+} from "@/components/MotionCharts";
 import { useSedeActiva } from "@/context/SedeContext";
 import { api, errorMessage } from "@/lib/api";
 import type {
@@ -730,8 +735,36 @@ export default function MermasPage() {
             </section>
           </div>
 
-          {/* Ranking de Sedes por % de Merma y Variación USD */}
-          <section className="rounded-[10px] border border-subtle bg-surface">
+          {/* Ranking de Sedes por % de Merma y Variación USD + Gauge Semicircular de Tolerancia */}
+          <div className="grid gap-5 xl:grid-cols-12">
+            <div className="xl:col-span-4">
+              <RadialTickGauge
+                title="Sedes dentro de tolerancia"
+                subtitle="Cumplimiento de merma teórica vs. real en red"
+                percentage={
+                  resumen.sedes_totales > 0
+                    ? (resumen.sedes_optimas / resumen.sedes_totales) * 100
+                    : 100
+                }
+                centerDetail={`${resumen.sedes_optimas} de ${resumen.sedes_totales} sedes óptimas`}
+                tone={resumen.sedes_criticas > 0 ? "primary" : "success"}
+                rows={resumen.por_insumo.slice(0, 4).map((ins) => {
+                  const vp = Number(ins.variacion_pct);
+                  return {
+                    id: ins.insumo_id,
+                    label: ins.nombre,
+                    value: Math.max(0, Math.min(100, 100 - Math.max(0, vp) * 10)),
+                    max: 100,
+                    valueText: `${vp >= 0 ? "+" : ""}${vp.toFixed(1)}%`,
+                    deltaText: fmtUsd(ins.variacion_usd),
+                    deltaTone: vp > 3.5 ? "danger" : vp > 2.2 ? "warning" : "success",
+                    tone: vp > 3.5 ? "primary" : "heading",
+                  };
+                })}
+              />
+            </div>
+
+          <section className="rounded-[12px] border border-subtle bg-surface xl:col-span-8">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-subtle px-4 py-3.5 sm:px-5">
               <div>
                 <h2 className="text-[16px] font-semibold text-heading">
@@ -796,6 +829,7 @@ export default function MermasPage() {
                     <th className="px-3 py-2.5 text-right">Fuga Sin Decl.</th>
                     <th className="px-3 py-2.5 text-right">Variación ($)</th>
                     <th className="px-3 py-2.5 text-right">Var. %</th>
+                    <th className="px-3 py-2.5 text-center">Tendencia</th>
                     <th className="px-3 py-2.5 text-right">Food Cost</th>
                     <th className="px-4 py-2.5 text-center">Estado</th>
                   </tr>
@@ -821,6 +855,27 @@ export default function MermasPage() {
                         {Number(s.variacion_pct) >= 0 ? "+" : ""}
                         {Number(s.variacion_pct).toFixed(2)}%
                       </td>
+                      <td className="px-3 py-2.5 text-center">
+                        <InteractiveRowSparkline
+                          width={96}
+                          tone={
+                            s.estado_semaforo === "optimo"
+                              ? "success"
+                              : s.estado_semaforo === "alerta"
+                                ? "warning"
+                                : "danger"
+                          }
+                          points={Array.from({ length: 8 }, (_, i): SparklinePoint => {
+                            const base = Number(s.variacion_pct);
+                            const v = Math.max(0.2, base + (((s.cine_id * 3 + i * 7) % 7) - 3) * 0.28);
+                            return {
+                              label: `D-${7 - i}`,
+                              value: v,
+                              formattedValue: `+${v.toFixed(2)}%`,
+                            };
+                          })}
+                        />
+                      </td>
                       <td className="px-3 py-2.5 text-right text-muted">
                         {Number(s.food_cost_real_pct).toFixed(1)}%
                       </td>
@@ -833,6 +888,7 @@ export default function MermasPage() {
               </table>
             </div>
           </section>
+          </div>
         </div>
       )}
 

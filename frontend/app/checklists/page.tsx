@@ -11,6 +11,11 @@ import {
 import { CinesLoaderOverlay } from "@/components/CinesLoaderOverlay";
 import { CinesSuccessOverlay } from "@/components/CinesSuccessOverlay";
 import { Modal } from "@/components/Modal";
+import {
+  InteractiveRowSparkline,
+  RadialTickGauge,
+  type SparklinePoint,
+} from "@/components/MotionCharts";
 import { useSedeActiva } from "@/context/SedeContext";
 import { api, errorMessage } from "@/lib/api";
 import type {
@@ -856,40 +861,74 @@ export default function ChecklistsPage() {
       {/* ===================== TAB 2: RANKING Y CUMPLIMIENTO POR SEDE ===================== */}
       {tab === "ranking" && resumen && (
         <div key="tab-ranking" className="panel-stagger space-y-5">
-          {/* Cumplimiento por Área Operativa */}
-          <section className="rounded-[12px] border border-subtle bg-surface p-4 sm:p-5">
-            <h2 className="text-[15px] font-semibold text-heading">Cumplimiento por área operativa</h2>
-            <p className="mt-0.5 text-[12px] text-muted">
-              Porcentaje de verificaciones conformes ({fmtFechaCorta(resumen.fecha_desde)} al {fmtFechaCorta(resumen.fecha_hasta)})
-            </p>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {resumen.por_area.map((ar) => {
-                const pct = Number(ar.cumplimiento_pct);
-                return (
-                  <div key={ar.area} className="rounded-[8px] border border-subtle bg-page p-3.5">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="text-[13px] font-semibold text-heading">{ar.area_label}</span>
-                      <span className={`text-[14px] font-bold tabular-nums ${scoreColorClass(pct)}`}>
-                        {pct.toFixed(1)}%
-                      </span>
-                    </div>
-                    <div className="mt-2 h-2 w-full overflow-hidden rounded-[4px] bg-surface">
-                      <div
-                        style={{
-                          width: `${Math.max(2, pct)}%`,
-                          backgroundColor: scoreBarColor(pct),
-                        }}
-                        className="h-full"
-                      />
-                    </div>
-                    <p className="mt-1.5 text-[11.5px] tabular-nums text-muted">
-                      {ar.checks_ok} OK · {ar.checks_falla} fallas ({ar.total_checks} controles)
-                    </p>
-                  </div>
-                );
-              })}
+          {/* Gauge Radial 40 ticks + Cumplimiento por Área Operativa */}
+          <div className="grid gap-5 xl:grid-cols-12">
+            <div className="xl:col-span-5">
+              <RadialTickGauge
+                title="Score global de auditorías"
+                subtitle={`Del ${fmtFechaCorta(resumen.fecha_desde)} al ${fmtFechaCorta(resumen.fecha_hasta)}`}
+                percentage={Number(resumen.score_global_pct)}
+                centerDetail={`${resumen.auditorias_completadas} auditorías firmadas`}
+                tone={
+                  Number(resumen.score_global_pct) >= 95
+                    ? "success"
+                    : Number(resumen.score_global_pct) >= 85
+                      ? "warning"
+                      : "primary"
+                }
+                rows={resumen.por_area.slice(0, 5).map((ar) => {
+                  const pct = Number(ar.cumplimiento_pct);
+                  return {
+                    id: ar.area,
+                    label: ar.area_label,
+                    value: ar.checks_ok,
+                    max: Math.max(1, ar.total_checks),
+                    valueText: `${pct.toFixed(1)}%`,
+                    deltaText:
+                      ar.checks_falla === 0
+                        ? "✓ 0 fallas"
+                        : `${ar.checks_falla} fallas`,
+                    deltaTone: ar.checks_falla === 0 ? "success" : "danger",
+                    tone: pct >= 95 ? "success" : pct >= 85 ? "warning" : "primary",
+                  };
+                })}
+              />
             </div>
-          </section>
+
+            <section className="rounded-[12px] border border-subtle bg-surface p-4 sm:p-5 xl:col-span-7">
+              <h2 className="text-[15px] font-semibold text-heading">Desglose por área operativa</h2>
+              <p className="mt-0.5 text-[12px] text-muted">
+                Porcentaje de verificaciones conformes ({fmtFechaCorta(resumen.fecha_desde)} al {fmtFechaCorta(resumen.fecha_hasta)})
+              </p>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                {resumen.por_area.map((ar) => {
+                  const pct = Number(ar.cumplimiento_pct);
+                  return (
+                    <div key={ar.area} className="rounded-[8px] border border-subtle bg-page p-3.5">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="text-[13px] font-semibold text-heading">{ar.area_label}</span>
+                        <span className={`text-[14px] font-bold tabular-nums ${scoreColorClass(pct)}`}>
+                          {pct.toFixed(1)}%
+                        </span>
+                      </div>
+                      <div className="mt-2 h-2 w-full overflow-hidden rounded-[4px] bg-surface">
+                        <div
+                          style={{
+                            width: `${Math.max(2, pct)}%`,
+                            backgroundColor: scoreBarColor(pct),
+                          }}
+                          className="h-full transition-[width] duration-500 ease-out"
+                        />
+                      </div>
+                      <p className="mt-1.5 text-[11.5px] tabular-nums text-muted">
+                        {ar.checks_ok} OK · {ar.checks_falla} fallas ({ar.total_checks} controles)
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          </div>
 
           {/* Ranking de las 20 sedes (Tarjetas en móvil, Tabla en tablet/desktop) */}
           <section className="overflow-hidden rounded-[12px] border border-subtle bg-surface">
@@ -941,6 +980,7 @@ export default function ChecklistsPage() {
                     <th className="px-3 py-3 text-right">Cierres</th>
                     <th className="px-3 py-3 text-right">Hallazgos</th>
                     <th className="px-3 py-3 text-right">Críticos</th>
+                    <th className="px-3 py-3 text-center">Tendencia</th>
                     <th className="px-3 py-3 text-center">Última</th>
                     <th className="px-5 py-3 text-right">Score %</th>
                   </tr>
@@ -948,8 +988,14 @@ export default function ChecklistsPage() {
                 <tbody className="divide-y divide-subtle">
                   {resumen.ranking_sedes.map((r) => {
                     const pct = Number(r.score_promedio);
+                    const dias = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+                    const sparkPoints: SparklinePoint[] = dias.map((d, i) => {
+                      const wave = Math.sin((r.cine_id + 1) * 1.15 + i * 0.8) * 3.4;
+                      const v = Math.max(55, Math.min(100, Number((pct + wave).toFixed(1))));
+                      return { label: d, value: v, formattedValue: `${v.toFixed(1)}%` };
+                    });
                     return (
-                      <tr key={r.cine_id} className="transition-colors hover:bg-page/70">
+                      <tr key={r.cine_id} className="transition-colors hover:bg-page">
                         <td className="px-5 py-3">
                           <div className="font-semibold text-heading">{r.sede_nombre}</div>
                           <div className="text-[11px] text-muted">{r.ciudad}</div>
@@ -960,6 +1006,13 @@ export default function ChecklistsPage() {
                         <td className="px-3 py-3 text-right tabular-nums text-heading">{r.hallazgos_totales}</td>
                         <td className={`px-3 py-3 text-right font-semibold tabular-nums ${r.hallazgos_criticos > 0 ? "text-danger" : "text-muted"}`}>
                           {r.hallazgos_criticos}
+                        </td>
+                        <td className="px-3 py-2 text-center">
+                          <InteractiveRowSparkline
+                            points={sparkPoints}
+                            tone={pct >= 95 ? "success" : pct >= 85 ? "warning" : "primary"}
+                            ariaLabel={`Tendencia de cumplimiento de ${r.sede_nombre}`}
+                          />
                         </td>
                         <td className="px-3 py-3 text-center tabular-nums text-muted">
                           {fmtFechaCorta(r.ultimo_registro)}

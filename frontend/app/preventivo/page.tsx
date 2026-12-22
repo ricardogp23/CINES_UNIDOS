@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
 
-import { AnimatedNumber } from "@/components/AnimatedNumber";
 import { CinesLoaderOverlay } from "@/components/CinesLoaderOverlay";
 import { CinesSuccessOverlay } from "@/components/CinesSuccessOverlay";
 import { Modal } from "@/components/Modal";
@@ -12,6 +11,10 @@ import {
   MetricSummaryBand,
   SegmentedTabs,
 } from "@/components/ModuloUI";
+import {
+  OdometerNumber,
+  RadialTickGauge,
+} from "@/components/MotionCharts";
 import { useSedeActiva } from "@/context/SedeContext";
 import { api, errorMessage } from "@/lib/api";
 import type {
@@ -237,6 +240,23 @@ export default function PreventivoPage() {
     return { anio, meses };
   }, [resumen?.equipos]);
 
+  const saludPorTipo = useMemo(() => {
+    const groups = new Map<string, { label: string; optimos: number; total: number; criticos: number }>();
+    for (const eq of resumen?.equipos ?? []) {
+      const cur = groups.get(eq.tipo_equipo) ?? {
+        label: eq.tipo_label,
+        optimos: 0,
+        total: 0,
+        criticos: 0,
+      };
+      cur.total += 1;
+      if (eq.estado_salud === "optimo") cur.optimos += 1;
+      if (eq.estado_salud === "critico") cur.criticos += 1;
+      groups.set(eq.tipo_equipo, cur);
+    }
+    return Array.from(groups.entries()).map(([id, g]) => ({ id, ...g }));
+  }, [resumen?.equipos]);
+
   return (
     <div className="space-y-6">
       <CinesLoaderOverlay visible={cargando && !resumen} label="Consultando horómetros y calendario preventivo…" />
@@ -273,33 +293,73 @@ export default function PreventivoPage() {
       {error && <InlineAlertBanner message={error} />}
 
       {resumen && (
-        <MetricSummaryBand
-          ariaLabel="Indicadores de mantenimiento preventivo"
-          items={[
-            {
-              label: "% Cumplimiento Preventivo",
-              value: <AnimatedNumber value={Number(resumen.cumplimiento_preventivo_pct)} format="percent1" duration={520} />,
-              subLeft: `${resumen.equipos_vencidos_calendario} vencido(s) en calendario`,
-              tone: Number(resumen.cumplimiento_preventivo_pct) >= 90 ? "success" : "warning",
-            },
-            {
-              label: "Uptime Promedio Sala",
-              value: <AnimatedNumber value={Number(resumen.uptime_promedio_pct)} format="percent1" duration={520} />,
-              subLeft: "Continuidad en franja Estelar",
-            },
-            {
-              label: "Equipos Críticos (>=92%)",
-              value: <AnimatedNumber value={resumen.equipos_criticos} format="int" duration={500} />,
-              subLeft: `${resumen.equipos_alerta} próximos a preventivo`,
-              tone: resumen.equipos_criticos > 0 ? "primary" : "success",
-            },
-            {
-              label: "Parque Monitoreado",
-              value: <AnimatedNumber value={resumen.total_equipos} format="int" duration={500} />,
-              subLeft: `${resumen.equipos_optimos} óptimos · ${resumen.equipos_en_mantenimiento} en OT`,
-            },
-          ]}
-        />
+        <div className="grid gap-5 xl:grid-cols-12">
+          <div className="xl:col-span-4">
+            <RadialTickGauge
+              title="Cumplimiento preventivo"
+              subtitle="Salud del parque de proyección, HVAC y energía"
+              percentage={Number(resumen.cumplimiento_preventivo_pct)}
+              centerDetail={`${resumen.total_equipos - resumen.equipos_vencidos_calendario} de ${resumen.total_equipos} al día`}
+              tone={Number(resumen.cumplimiento_preventivo_pct) >= 90 ? "success" : "primary"}
+              rows={saludPorTipo.slice(0, 4).map((g) => ({
+                id: g.id,
+                label: g.label,
+                value: g.optimos,
+                max: Math.max(1, g.total),
+                valueText: `${g.optimos}/${g.total}`,
+                deltaText: g.criticos > 0 ? `${g.criticos} crít.` : "OK",
+                deltaTone: g.criticos > 0 ? "danger" : "success",
+                tone: g.criticos > 0 ? "primary" : "success",
+              }))}
+            />
+          </div>
+          <div className="flex flex-col justify-between gap-4 xl:col-span-8">
+            <MetricSummaryBand
+              ariaLabel="Indicadores de mantenimiento preventivo"
+              items={[
+                {
+                  label: "% Cumplimiento Preventivo",
+                  value: <OdometerNumber value={Number(resumen.cumplimiento_preventivo_pct)} decimals={1} suffix="%" />,
+                  subLeft: `${resumen.equipos_vencidos_calendario} vencido(s) en calendario`,
+                  tone: Number(resumen.cumplimiento_preventivo_pct) >= 90 ? "success" : "warning",
+                },
+                {
+                  label: "Uptime Promedio Sala",
+                  value: <OdometerNumber value={Number(resumen.uptime_promedio_pct)} decimals={1} suffix="%" />,
+                  subLeft: "Continuidad en franja Estelar",
+                },
+                {
+                  label: "Equipos Críticos (>=92%)",
+                  value: <OdometerNumber value={resumen.equipos_criticos} />,
+                  subLeft: `${resumen.equipos_alerta} próximos a preventivo`,
+                  tone: resumen.equipos_criticos > 0 ? "primary" : "success",
+                },
+                {
+                  label: "Parque Monitoreado",
+                  value: <OdometerNumber value={resumen.total_equipos} />,
+                  subLeft: `${resumen.equipos_optimos} óptimos · ${resumen.equipos_en_mantenimiento} en OT`,
+                },
+              ]}
+            />
+            <div className="flex flex-col gap-3 rounded-[12px] border border-subtle bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-[13px] font-semibold text-heading">
+                  Automatización CMMS al umbral de horómetro
+                </p>
+                <p className="mt-0.5 text-[12px] text-muted">
+                  Al registrar una lectura que supera el umbral de desgaste (≥80%), el sistema dispara automáticamente una Orden de Trabajo preventiva en CMMS.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setVista(vista === "equipos" ? "calendario" : "equipos")}
+                className="press-tactile shrink-0 rounded-[8px] border border-subtle bg-page px-3.5 py-2 text-[12.5px] font-semibold text-heading hover:border-primary"
+              >
+                {vista === "equipos" ? `Ver Calendario ${calendarioAnual.anio}` : "Ver Horómetros"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       <div className="flex flex-col gap-3 border-b border-subtle pb-3 xl:flex-row xl:items-center xl:justify-between">
