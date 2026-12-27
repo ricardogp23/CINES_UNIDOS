@@ -39,6 +39,7 @@ from app.schemas.inventario_erp import (
     RecepcionLineaInput,
     RecepcionTransitoRequest,
 )
+from app.services.facturacion_seeder import asegurar_facturacion_dia
 from app.services.inventario_erp_service import InventarioERPService
 
 logger = logging.getLogger("cines_unidos.simulacion_erp")
@@ -448,6 +449,17 @@ def ejecutar_simulacion_operativa_diaria(db: Session) -> dict[str, Any]:
         except Exception as exc:
             db.rollback()
             resumen["errores_menores"].append(f"trf_303:{sede_orig.nombre}->{sede_dest.nombre}:{exc}")
+
+    # ------------------------------------------------------------------
+    # 7. ASEGURAR FACTURACIÓN DEL DÍA (TAQUILLA + CARAMELERÍA)
+    #    Evita que el reporte ejecutivo de las 06:00 AM llegue en $0.00 en fechas sin carga VISTA
+    # ------------------------------------------------------------------
+    try:
+        fac_res = asegurar_facturacion_dia(db, now_ve.date())
+        resumen["facturacion_diaria"] = fac_res
+    except Exception as exc:
+        db.rollback()
+        resumen["errores_menores"].append(f"facturacion_diaria:{exc}")
 
     resumen["total_documentos_creados"] = (
         len(resumen["recepciones_101"])
