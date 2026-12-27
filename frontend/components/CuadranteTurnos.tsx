@@ -193,7 +193,7 @@ export function CuadranteTurnos({
                 key={areaKey}
                 className="rounded-sm border border-subtle bg-surface px-3 py-2"
               >
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-body">
+                <p className="text-[11px] font-semibold text-body">
                   {AREA_TURNO_LABEL[areaKey]}
                 </p>
                 <p className="mt-0.5 text-h2 font-bold tabular-nums text-heading">
@@ -380,7 +380,7 @@ export function CuadranteTurnos({
                     <p className="text-small text-body">{ROL_LABEL[emp.rol]}</p>
                   </div>
                   <div className="shrink-0 text-right">
-                    <span className="block text-[10px] font-semibold uppercase tracking-wide text-body">
+                    <span className="block text-[10px] font-semibold text-body">
                       Total Horas
                     </span>
                     <span
@@ -455,7 +455,7 @@ export function CuadranteTurnos({
           </colgroup>
 
           <thead>
-            <tr className="bg-secondary text-inverse">
+            <tr className="bg-thead text-thead-text">
               <th className="sticky left-0 z-10 border-r border-white/15 bg-secondary px-3.5 py-2.5 text-small font-semibold whitespace-nowrap">
                 Empleado / Rol
               </th>

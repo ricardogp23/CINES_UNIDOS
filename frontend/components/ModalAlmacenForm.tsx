@@ -172,7 +172,7 @@ export function ModalAlmacenForm({
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className="reveal-panel max-h-[calc(100dvh-4rem)] w-full max-w-lg overflow-y-auto rounded-md border border-subtle bg-surface shadow-2xl"
+          className="reveal-panel max-h-[calc(100dvh-4rem)] w-full max-w-lg overflow-y-auto rounded-md border border-subtle bg-surface shadow-float"
         >
         <div className="flex items-start justify-between gap-4 border-b border-subtle px-5 py-4">
           <div>

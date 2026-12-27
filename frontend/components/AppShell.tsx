@@ -141,8 +141,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <BcvFilmstripRibbon />
 
-        <header className="flex h-14 flex-shrink-0 items-center justify-between gap-3 border-b border-subtle bg-surface px-3 sm:px-6">
-          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+        <header className="flex h-14 flex-shrink-0 items-center justify-between gap-3 border-b border-subtle bg-surface px-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
@@ -171,7 +171,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 onClick={handleGoBack}
                 title="Volver"
                 aria-label="Volver a la vista anterior"
-                className="flex h-9 items-center gap-1.5 rounded-sm border border-subtle bg-surface px-2.5 text-small font-semibold text-heading transition-colors hover:border-primary hover:text-primary-ink"
+                className="flex h-9 items-center gap-2 rounded-sm border border-subtle bg-surface px-3 text-small font-semibold text-heading transition-colors hover:border-primary hover:text-primary-ink"
               >
                 <svg
                   width="15"
@@ -191,7 +191,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </button>
             )}
 
-            <nav aria-label="Ruta actual" className="flex min-w-0 items-center gap-1.5 text-small">
+            <nav aria-label="Ruta actual" className="flex min-w-0 items-center gap-2 text-small">
               <Link
                 href="/resumen"
                 className="hidden font-medium text-muted transition-colors hover:text-heading md:inline"
@@ -205,14 +205,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                 {modulo}
               </span>
               {IS_QA && (
-                <span className="ml-1 inline-flex items-center rounded-sm border border-warning bg-page px-1.5 py-0.5 text-small font-bold text-warning">
+                <span className="ml-1 inline-flex items-center rounded-sm border border-warning bg-page px-2 py-0.5 text-small font-semibold text-warning">
                   QA
                 </span>
               )}
             </nav>
           </div>
 
-          <div className="flex flex-shrink-0 items-center gap-2 sm:gap-2.5">
+          <div className="flex flex-shrink-0 items-center gap-2">
             {sedes.length > 0 && (
               <div className="hidden items-center sm:flex">
                 <label htmlFor="sede-activa-global" className="sr-only">
@@ -224,7 +224,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   onChange={(event) =>
                     setSedeActivaId(event.target.value ? Number(event.target.value) : null)
                   }
-                  className="h-9 max-w-48 rounded-sm border border-subtle bg-page px-2.5 text-small font-medium text-heading"
+                  className="h-9 max-w-48 rounded-sm border border-subtle bg-page px-3 text-small font-medium text-heading"
                 >
                   <option value="">Todas las sedes ({sedes.length})</option>
                   {sedes.map((s) => (
@@ -239,7 +239,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {sinRed && (
               <span
                 role="alert"
-                className="inline-flex h-9 items-center gap-1.5 rounded-sm border border-danger bg-surface px-2.5 text-small font-semibold text-danger"
+                className="inline-flex h-9 items-center gap-2 rounded-sm border border-danger bg-surface px-3 text-small font-semibold text-danger"
               >
                 <span aria-hidden="true">⚠</span>
                 Sin conexión
@@ -251,7 +251,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               onClick={toggleTheme}
               aria-label={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
               title={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
-              className="inline-flex h-9 items-center gap-1.5 rounded-sm border border-subtle bg-page px-2.5 text-small font-semibold text-heading transition-colors hover:border-primary hover:text-primary-ink"
+              className="inline-flex h-9 items-center gap-2 rounded-sm border border-subtle bg-page px-3 text-small font-semibold text-heading transition-colors hover:border-primary hover:text-primary-ink"
             >
               {isDark ? (
                 <svg
@@ -295,11 +295,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 
             {/* Usuario activo + Cerrar sesión arriba a la derecha */}
             {user && (
-              <div className="flex items-center gap-2 border-l border-subtle pl-2.5 sm:gap-2.5 sm:pl-3">
+              <div className="flex items-center gap-2 border-l border-subtle pl-3">
                 <div className="flex items-center gap-2">
                   <span
                     aria-hidden="true"
-                    className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-sm bg-primary text-small font-bold text-inverse"
+                    className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-sm bg-primary text-small font-semibold text-inverse"
                   >
                     {initials}
                   </span>
@@ -316,7 +316,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   onClick={handleLogout}
                   title="Cerrar sesión"
                   aria-label="Cerrar sesión"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-sm border border-subtle bg-surface px-2.5 text-small font-semibold text-heading transition-colors hover:border-primary hover:bg-primary hover:text-inverse"
+                  className="inline-flex h-9 items-center gap-2 rounded-sm border border-subtle bg-surface px-3 text-small font-semibold text-heading transition-colors hover:border-primary hover:bg-primary hover:text-inverse"
                 >
                   <svg
                     width="15"
@@ -342,8 +342,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         {/* Barra móvil de selección de sede (visible en celulares < 640px) */}
         {sedes.length > 0 && (
-          <div className="flex flex-shrink-0 items-center gap-2 border-b border-subtle bg-surface px-3 py-2 sm:hidden">
-            <label htmlFor="sede-activa-mobile" className="shrink-0 text-[12px] font-semibold text-muted">
+          <div className="flex flex-shrink-0 items-center gap-2 border-b border-subtle bg-surface px-4 py-2 sm:hidden">
+            <label htmlFor="sede-activa-mobile" className="shrink-0 text-small font-medium text-muted">
               Sede:
             </label>
             <select
@@ -352,7 +352,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               onChange={(event) =>
                 setSedeActivaId(event.target.value ? Number(event.target.value) : null)
               }
-              className="h-9 min-w-0 flex-1 rounded-sm border border-subtle bg-page px-2.5 text-[13px] font-medium text-heading"
+              className="h-9 min-w-0 flex-1 rounded-sm border border-subtle bg-page px-3 text-control font-medium text-heading"
             >
               <option value="">Todas las sedes ({sedes.length})</option>
               {sedes.map((s) => (
@@ -367,9 +367,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main
           ref={mainRef}
           id="main-content"
-          className="flex-1 overflow-y-auto px-3 py-4 sm:px-5 sm:py-5 lg:px-6"
+          className="flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8"
         >
-          <div key={pathname} className="module-stage mx-auto w-full max-w-[1680px]">
+          <div key={pathname} className="module-stage mx-auto w-full max-w-[1560px]">
             {children}
           </div>
         </main>

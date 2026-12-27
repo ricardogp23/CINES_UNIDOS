@@ -1,12 +1,32 @@
 "use client";
 
+import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 
 /* ============================================================================
- * Primitivas de diseño unificadas (Estándar Operate — Cines Unidos CRM)
- * Alineadas con /facturacion: banda de métricas con divisores hairline,
- * segmented control con cápsula limpia y par de exportación SVG consistente.
+ * Primitivas de diseño unificadas (Cines Unidos CRM)
+ * Escala de espaciado 4px, tipografía cerrada y tokens CSS de marca.
  * ============================================================================ */
+
+export function PageHeader({
+  title,
+  subtitle,
+  actions,
+}: {
+  title: string;
+  subtitle?: ReactNode;
+  actions?: ReactNode;
+}) {
+  return (
+    <header className="flex flex-col gap-4 border-b border-subtle pb-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="min-w-0">
+        <h1 className="text-h1 text-heading">{title}</h1>
+        {subtitle && <p className="mt-1 max-w-prose text-body text-muted">{subtitle}</p>}
+      </div>
+      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+    </header>
+  );
+}
 
 export interface MetricBandCell {
   label: string;
@@ -14,6 +34,7 @@ export interface MetricBandCell {
   subLeft?: ReactNode;
   subRight?: ReactNode;
   tone?: "default" | "primary" | "success" | "warning" | "danger";
+  href?: string;
 }
 
 const TONE_COLOR: Record<NonNullable<MetricBandCell["tone"]>, string> = {
@@ -31,42 +52,85 @@ export function MetricSummaryBand({
   items: MetricBandCell[];
   ariaLabel?: string;
 }) {
+  const colsClass =
+    items.length === 3
+      ? "sm:grid-cols-2 lg:grid-cols-3"
+      : items.length === 2
+        ? "sm:grid-cols-2"
+        : "sm:grid-cols-2 lg:grid-cols-4";
+
   return (
     <section
       aria-label={ariaLabel}
-      className="grid overflow-hidden rounded-[12px] border border-subtle bg-surface sm:grid-cols-2 lg:grid-cols-4"
+      className={`grid overflow-hidden rounded-lg border border-subtle bg-surface ${colsClass}`}
     >
       {items.map((item, idx) => {
         const isLast = idx === items.length - 1;
-        const borderClasses = [
-          !isLast ? "border-b border-subtle lg:border-b-0 lg:border-r" : "",
-          idx === 0 || idx === 2 ? "sm:border-r" : "",
-          idx < 2 ? "sm:border-b lg:border-b-0" : "sm:border-b-0",
-        ]
-          .filter(Boolean)
-          .join(" ");
+        const borderClasses =
+          items.length === 3
+            ? [
+                !isLast ? "border-b border-subtle lg:border-b-0 lg:border-r" : "",
+                idx === 0 ? "sm:border-r" : "",
+                idx < 2 ? "sm:border-b lg:border-b-0" : "sm:border-b-0",
+              ]
+                .filter(Boolean)
+                .join(" ")
+            : items.length === 2
+              ? !isLast
+                ? "border-b border-subtle sm:border-b-0 sm:border-r"
+                : ""
+              : [
+                  !isLast ? "border-b border-subtle lg:border-b-0 lg:border-r" : "",
+                  idx === 0 || idx === 2 ? "sm:border-r" : "",
+                  idx < 2 ? "sm:border-b lg:border-b-0" : "sm:border-b-0",
+                ]
+                  .filter(Boolean)
+                  .join(" ");
 
-        return (
-          <div
-            key={item.label}
-            style={{ "--stagger-delay": `${idx * 45}ms` } as CSSProperties}
-            className={`panel-stagger flex flex-col justify-between p-4 sm:p-5 ${borderClasses}`}
-          >
+        const content = (
+          <>
             <div>
-              <p className="text-[12px] font-medium text-muted">{item.label}</p>
+              <p className="text-small font-medium text-muted">{item.label}</p>
               <div
                 style={{ color: TONE_COLOR[item.tone ?? "default"] }}
-                className="mt-1.5 text-[24px] font-semibold leading-none tracking-[-0.02em] tabular-nums sm:text-[26px]"
+                className="mt-2 text-[28px] font-semibold leading-none tabular-nums"
               >
                 {item.value}
               </div>
             </div>
             {(item.subLeft || item.subRight) && (
-              <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-subtle pt-2.5 text-[11.5px] tabular-nums text-muted">
+              <div className="mt-4 flex items-center justify-between gap-2 border-t border-subtle pt-3 text-small tabular-nums text-muted">
                 <span className="truncate">{item.subLeft}</span>
-                {item.subRight && <span className="shrink-0 font-medium">{item.subRight}</span>}
+                {item.subRight && (
+                  <span className="shrink-0 font-mono font-medium">{item.subRight}</span>
+                )}
               </div>
             )}
+          </>
+        );
+
+        const cellClass = `panel-stagger flex flex-col justify-between p-4 sm:p-5 ${borderClasses}`;
+
+        if (item.href) {
+          return (
+            <Link
+              key={item.label}
+              href={item.href}
+              style={{ "--stagger-delay": `${idx * 45}ms` } as CSSProperties}
+              className={`${cellClass} transition-colors duration-150 hover:bg-page/60`}
+            >
+              {content}
+            </Link>
+          );
+        }
+
+        return (
+          <div
+            key={item.label}
+            style={{ "--stagger-delay": `${idx * 45}ms` } as CSSProperties}
+            className={cellClass}
+          >
+            {content}
           </div>
         );
       })}
@@ -94,7 +158,7 @@ export function SegmentedTabs<T extends string>({
   return (
     <nav
       aria-label={ariaLabel}
-      className="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-[10px] border border-subtle bg-page p-1"
+      className="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-md border border-subtle bg-page p-1"
     >
       {items.map((item) => {
         const active = item.id === value;
@@ -104,7 +168,7 @@ export function SegmentedTabs<T extends string>({
             type="button"
             aria-current={active ? "page" : undefined}
             onClick={() => onChange(item.id)}
-            className={`press-tactile inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[7px] px-3.5 py-1.5 text-[13px] transition-colors duration-150 ${
+            className={`press-tactile inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-sm px-3 py-2 text-control transition-colors duration-150 ${
               active
                 ? "bg-surface font-semibold text-heading ring-1 ring-inset ring-subtle"
                 : "font-medium text-muted hover:text-heading"
@@ -113,7 +177,7 @@ export function SegmentedTabs<T extends string>({
             <span>{item.label}</span>
             {item.count !== undefined && (
               <span
-                className={`rounded-[5px] px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${
+                className={`rounded-sm px-2 py-0.5 font-mono text-small font-medium tabular-nums ${
                   active ? "bg-page text-primary-ink" : "bg-surface text-muted"
                 }`}
               >
@@ -135,20 +199,20 @@ export function ExportPairButtons({
   onExport: (formato: "pdf" | "excel") => void;
 }) {
   return (
-    <div className="inline-flex h-10 shrink-0 overflow-hidden rounded-[8px] border border-subtle bg-surface">
+    <div className="inline-flex h-10 shrink-0 overflow-hidden rounded-sm border border-subtle bg-surface">
       <button
         type="button"
         disabled={exportando !== null}
         onClick={() => onExport("excel")}
-        className="press-tactile inline-flex items-center gap-1.5 px-3 text-[13px] font-semibold text-heading transition-colors duration-150 hover:bg-page disabled:opacity-60"
+        className="press-tactile inline-flex items-center gap-2 px-3 text-control font-semibold text-heading transition-colors duration-150 hover:bg-page disabled:opacity-60"
       >
         <svg
-          width="14"
-          height="14"
+          width="15"
+          height="15"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.8"
+          strokeWidth="1.6"
           strokeLinecap="round"
           strokeLinejoin="round"
           aria-hidden="true"
@@ -164,15 +228,15 @@ export function ExportPairButtons({
         type="button"
         disabled={exportando !== null}
         onClick={() => onExport("pdf")}
-        className="press-tactile inline-flex items-center gap-1.5 border-l border-subtle px-3 text-[13px] font-semibold text-heading transition-colors duration-150 hover:bg-page disabled:opacity-60"
+        className="press-tactile inline-flex items-center gap-2 border-l border-subtle px-3 text-control font-semibold text-heading transition-colors duration-150 hover:bg-page disabled:opacity-60"
       >
         <svg
-          width="14"
-          height="14"
+          width="15"
+          height="15"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.8"
+          strokeWidth="1.6"
           strokeLinecap="round"
           strokeLinejoin="round"
           aria-hidden="true"
@@ -196,7 +260,7 @@ export function InlineAlertBanner({ message }: { message: string }) {
         backgroundColor: "color-mix(in srgb, var(--color-danger) 8%, transparent)",
         color: "var(--color-danger)",
       }}
-      className="flex items-center gap-2.5 rounded-[10px] border px-4 py-3 text-[13px] font-medium"
+      className="flex items-center gap-2 rounded-md border px-4 py-3 text-control font-medium"
     >
       <svg
         width="16"
@@ -204,7 +268,7 @@ export function InlineAlertBanner({ message }: { message: string }) {
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.8"
+        strokeWidth="1.6"
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden="true"

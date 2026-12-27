@@ -78,8 +78,8 @@ export function CinesLoaderOverlay({
           </div>
 
           <div className="text-center">
-            <p className="text-[13.5px] font-semibold tracking-[-0.01em] text-heading">{label}</p>
-            <p className="mt-1 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-muted">
+            <p className="text-control font-semibold text-heading">{label}</p>
+            <p className="mt-1 text-small font-medium text-muted">
               Cines Unidos · Operaciones
             </p>
           </div>

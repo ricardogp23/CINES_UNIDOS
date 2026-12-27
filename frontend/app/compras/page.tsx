@@ -492,7 +492,7 @@ export default function ComprasPage() {
         <section className="overflow-hidden rounded-[12px] border border-subtle bg-surface">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[860px] border-collapse text-left text-[12.5px]">
-              <thead className="border-b border-subtle bg-secondary text-[11px] font-semibold uppercase tracking-wide text-inverse">
+              <thead className="border-b border-subtle bg-thead text-small font-medium text-thead-text">
                 <tr>
                   <th className="px-4 py-2.5">Código OC</th>
                   <th className="px-3.5 py-2.5">Proveedor</th>
@@ -636,7 +636,7 @@ export default function ComprasPage() {
           </div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] border-collapse text-left text-[12.5px]">
-              <thead className="border-b border-subtle bg-secondary text-[11px] font-semibold uppercase tracking-wide text-inverse">
+              <thead className="border-b border-subtle bg-thead text-small font-medium text-thead-text">
                 <tr>
                   <th className="px-4 py-2.5">Sede</th>
                   <th className="px-3.5 py-2.5">Producto</th>
@@ -738,7 +738,7 @@ export default function ComprasPage() {
         <section className="overflow-hidden rounded-[12px] border border-subtle bg-surface">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] border-collapse text-left text-[12.5px]">
-              <thead className="border-b border-subtle bg-secondary text-[11px] font-semibold uppercase tracking-wide text-inverse">
+              <thead className="border-b border-subtle bg-thead text-small font-medium text-thead-text">
                 <tr>
                   <th className="px-4 py-2.5">Código</th>
                   <th className="px-3.5 py-2.5">Razón Social / RIF</th>
@@ -835,7 +835,7 @@ export default function ComprasPage() {
 
             <div className="overflow-x-auto rounded-[8px] border border-subtle">
               <table className="w-full border-collapse text-left text-[12.5px]">
-                <thead className="bg-secondary text-[11px] font-semibold uppercase tracking-wide text-inverse">
+                <thead className="bg-thead text-small font-medium text-thead-text">
                   <tr>
                     <th className="px-3 py-2.5">SKU</th>
                     <th className="px-3 py-2.5">Descripción</th>

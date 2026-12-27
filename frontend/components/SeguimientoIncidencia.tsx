@@ -256,7 +256,7 @@ export function SeguimientoIncidencia({
     >
       {/* Cabecera */}
       <div className="flex items-center justify-between gap-3 px-5 pb-3 pt-5">
-        <h2 className="text-[16px] font-bold tracking-tight text-heading">
+        <h2 className="text-section font-semibold text-heading">
           Seguimiento Operativo ({eventos.length})
         </h2>
         <span className="text-small text-muted">Historial cronológico</span>
@@ -308,7 +308,7 @@ export function SeguimientoIncidencia({
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                   <span className="text-small text-muted">Por: {evento.autor_nombre}</span>
                   {hayTransicion && (
-                    <span className="rounded-sm border border-subtle bg-page px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-muted dark:bg-surface">
+                    <span className="rounded-sm border border-subtle bg-page px-2.5 py-0.5 text-[11px] font-semibold text-muted dark:bg-surface">
                       {estadoAntLabel} → {estadoNuevoLabel}
                     </span>
                   )}

@@ -88,7 +88,7 @@ export function RecibirTransitoModal({
         aria-labelledby="modal-recibo-title"
         className="backdrop-enter fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-overlay px-3 pb-6 pt-5 backdrop-blur-[2px] sm:px-5 sm:pt-8"
       >
-        <div className="reveal-panel flex max-h-[calc(100dvh-3.5rem)] w-full max-w-3xl flex-col overflow-hidden rounded-md border border-subtle bg-surface shadow-2xl">
+        <div className="reveal-panel flex max-h-[calc(100dvh-3.5rem)] w-full max-w-3xl flex-col overflow-hidden rounded-md border border-subtle bg-surface shadow-float">
         <div className="flex items-center justify-between border-b border-subtle px-5 py-4">
           <div>
             <h2 id="modal-recibo-title" className="text-h2 text-heading">
@@ -128,7 +128,7 @@ export function RecibirTransitoModal({
 
             <div className="overflow-x-auto rounded-sm border border-subtle">
               <table className="w-full text-left text-small">
-                <thead className="border-b border-subtle bg-page text-[11px] font-semibold uppercase tracking-wide text-muted">
+                <thead className="border-b border-subtle bg-page text-[11px] font-semibold text-muted">
                   <tr>
                     <th className="px-3 py-2.5">Producto / Lote</th>
                     <th className="px-3 py-2.5 text-right">Pendiente</th>

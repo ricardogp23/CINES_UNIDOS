@@ -23,13 +23,10 @@ import {
   ExportPairButtons,
   InlineAlertBanner,
   MetricSummaryBand,
+  PageHeader,
   SegmentedTabs,
 } from "@/components/ModuloUI";
-import {
-  InteractiveRowSparkline,
-  RadialTickGauge,
-  type SparklinePoint,
-} from "@/components/MotionCharts";
+import { RadialTickGauge } from "@/components/MotionCharts";
 import { useSedeActiva } from "@/context/SedeContext";
 import { api, errorMessage } from "@/lib/api";
 import type {
@@ -487,41 +484,35 @@ export default function MermasPage() {
         onComplete={() => setExitoOverlay(null)}
       />
 
-      {/* Cabecera ejecutiva Operate */}
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-[26px] font-semibold leading-[1.15] tracking-[-0.02em] text-heading sm:text-[28px]">
-            Control de Mermas y Costo Teórico vs. Real
-          </h1>
-          <p className="mt-1.5 text-[13.5px] text-muted">
-            Rentabilidad de Caramelería · {sedeLabel} · Recetas estándar vs. mermas 551 y conteos 701/702
-          </p>
-        </div>
-
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <ExportPairButtons exportando={exportando} onExport={(f) => void handleExportar(f)} />
-          <button
-            type="button"
-            onClick={() => {
-              setErrorModalCierre(null);
-              setModalCierre(true);
-            }}
-            className="press-tactile h-10 rounded-[8px] border border-subtle bg-surface px-3.5 text-[13px] font-semibold text-heading transition-colors duration-150 hover:border-primary-ink hover:bg-page"
-          >
-            + Cierre Físico
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setErrorModalMerma(null);
-              setModalMerma(true);
-            }}
-            className="press-tactile h-10 rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-inverse transition-colors duration-150 hover:bg-secondary"
-          >
-            + Registrar Merma
-          </button>
-        </div>
-      </header>
+      <PageHeader
+        title="Control de Mermas y Costo Teórico vs. Real"
+        subtitle={`Rentabilidad de Caramelería · ${sedeLabel} · Recetas estándar vs. mermas 551 y conteos 701/702`}
+        actions={
+          <>
+            <ExportPairButtons exportando={exportando} onExport={(f) => void handleExportar(f)} />
+            <button
+              type="button"
+              onClick={() => {
+                setErrorModalCierre(null);
+                setModalCierre(true);
+              }}
+              className="press-tactile h-10 rounded-sm border border-subtle bg-surface px-4 text-control font-semibold text-heading transition-colors duration-150 hover:border-primary-ink hover:bg-page"
+            >
+              + Cierre Físico
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setErrorModalMerma(null);
+                setModalMerma(true);
+              }}
+              className="press-tactile h-10 rounded-sm bg-primary px-4 text-control font-semibold text-inverse transition-colors duration-150 hover:bg-secondary"
+            >
+              + Registrar Merma
+            </button>
+          </>
+        }
+      />
 
       {/* Alertas limpias (borde 1px semántico) */}
       {error && <InlineAlertBanner message={error} />}
@@ -621,41 +612,41 @@ export default function MermasPage() {
 
       {/* ===================== TAB 1: ANÁLISIS TEÓRICO VS REAL ===================== */}
       {tab === "analisis" && resumen && (
-        <div className="space-y-5">
-          {/* Composición visual asimétrica: Insumos (56%) + Pareto de Causas (44%) */}
-          <div className="grid gap-4 lg:grid-cols-[1.28fr_1fr]">
-            <section className="rounded-[10px] border border-subtle bg-surface p-4 sm:p-5">
+        <div className="space-y-6">
+          {/* Fila 1 equilibrada: Insumos críticos (7 cols) + Gauge de tolerancia (5 cols), alineados arriba */}
+          <div className="grid items-start gap-6 xl:grid-cols-12">
+            <section className="rounded-lg border border-subtle bg-surface p-5 xl:col-span-7">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-subtle pb-3">
                 <div>
-                  <h2 className="text-[16px] font-semibold text-heading">
+                  <h2 className="text-section font-semibold text-heading">
                     Desvío Teórico vs. Real por Insumo Crítico
                   </h2>
-                  <p className="text-[12px] text-muted">
+                  <p className="mt-1 text-small text-muted">
                     Barra superior: consumo teórico por receta · Barra inferior: consumo real físico
                   </p>
                 </div>
-                <span className="text-[11.5px] font-semibold tabular-nums text-muted">
-                  ERP vinculados: {resumen.movimientos_erp_551_count} mermas 551 · {resumen.movimientos_erp_701_702_count} conteos 701/702
+                <span className="font-mono text-small font-medium tabular-nums text-muted">
+                  ERP: {resumen.movimientos_erp_551_count} mermas 551 · {resumen.movimientos_erp_701_702_count} conteos
                 </span>
               </div>
 
-              <div className="mt-4 space-y-3.5">
+              <div className="mt-4 space-y-4">
                 {resumen.por_insumo.slice(0, 8).map((ins) => {
                   const teoW = Math.max(4, (Number(ins.consumo_teorico_usd) / maxInsumoUsd) * 100);
                   const realW = Math.max(4, (Number(ins.consumo_real_usd) / maxInsumoUsd) * 100);
                   const barColor = SEMAFORO_META[ins.estado_semaforo]?.colorVar ?? "var(--color-primary)";
                   return (
                     <div key={ins.insumo_id} className="space-y-1">
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-control">
                         <div className="flex items-center gap-2">
                           <span className="font-semibold text-heading">{ins.nombre}</span>
-                          <span className="font-mono text-[11px] text-muted">{ins.codigo}</span>
+                          <span className="font-mono text-small text-muted">{ins.codigo}</span>
                         </div>
                         <div className="flex items-center gap-2 tabular-nums">
-                          <span className="text-[12px] text-muted">
+                          <span className="text-small text-muted">
                             {fmtUsd(ins.consumo_teorico_usd)} → <strong className="text-heading">{fmtUsd(ins.consumo_real_usd)}</strong>
                           </span>
-                          <span style={{ color: barColor }} className="text-[12px] font-bold">
+                          <span style={{ color: barColor }} className="text-small font-semibold">
                             +{fmtUsd(ins.variacion_usd)} ({Number(ins.variacion_pct) >= 0 ? "+" : ""}
                             {Number(ins.variacion_pct).toFixed(1)}%)
                           </span>
@@ -665,13 +656,13 @@ export default function MermasPage() {
                         <div className="h-1.5 w-full overflow-hidden rounded-sm bg-page">
                           <div
                             style={{ width: `${teoW}%`, backgroundColor: "var(--text-muted)" }}
-                            className="h-full opacity-60 transition-all duration-300"
+                            className="h-full opacity-60 transition-[width] duration-300"
                           />
                         </div>
                         <div className="h-2 w-full overflow-hidden rounded-sm bg-page">
                           <div
                             style={{ width: `${realW}%`, backgroundColor: barColor }}
-                            className="h-full transition-all duration-300"
+                            className="h-full transition-[width] duration-300"
                           />
                         </div>
                       </div>
@@ -681,63 +672,7 @@ export default function MermasPage() {
               </div>
             </section>
 
-            <section className="rounded-[10px] border border-subtle bg-surface p-4 sm:p-5">
-              <div className="border-b border-subtle pb-3">
-                <h2 className="text-[16px] font-semibold text-heading">
-                  Pareto de Causas de Merma Declarada
-                </h2>
-                <p className="text-[12px] text-muted">
-                  Concentración en USD por causa raíz ({resumen.registros_merma_totales} registros)
-                </p>
-              </div>
-
-              {resumen.pareto_causas.length === 0 ? (
-                <p className="py-8 text-center text-[13px] text-muted">
-                  Sin mermas declaradas en el periodo seleccionado.
-                </p>
-              ) : (
-                <div className="mt-4 space-y-3.5">
-                  {resumen.pareto_causas.map((c, idx) => {
-                    const pctW = Math.max(4, (Number(c.valor_usd) / maxCausaUsd) * 100);
-                    return (
-                      <div key={c.causa} className="space-y-1.5">
-                        <div className="flex items-center justify-between gap-2 text-[12.5px]">
-                          <span className="truncate font-semibold text-heading">
-                            {idx + 1}. {c.causa_label}
-                          </span>
-                          <span className="shrink-0 tabular-nums font-bold text-heading">
-                            {fmtUsd(c.valor_usd)}{" "}
-                            <span className="font-normal text-muted">({Number(c.porcentaje).toFixed(1)}%)</span>
-                          </span>
-                        </div>
-                        <div className="h-2.5 w-full overflow-hidden rounded-sm bg-page">
-                          <div
-                            style={{
-                              width: `${pctW}%`,
-                              backgroundColor:
-                                idx === 0
-                                  ? "var(--color-primary)"
-                                  : idx === 1
-                                    ? "var(--color-secondary)"
-                                    : "var(--text-muted)",
-                            }}
-                            className="h-full transition-all duration-300"
-                          />
-                        </div>
-                        <p className="text-[11px] tabular-nums text-muted">
-                          {c.registros} evento(s) · {fmtBs(c.valor_bs)}
-                        </p>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </section>
-          </div>
-
-          {/* Ranking de Sedes por % de Merma y Variación USD + Gauge Semicircular de Tolerancia */}
-          <div className="grid gap-5 xl:grid-cols-12">
-            <div className="xl:col-span-4">
+            <div className="xl:col-span-5">
               <RadialTickGauge
                 title="Sedes dentro de tolerancia"
                 subtitle="Cumplimiento de merma teórica vs. real en red"
@@ -763,18 +698,76 @@ export default function MermasPage() {
                 })}
               />
             </div>
+          </div>
 
-          <section className="rounded-[12px] border border-subtle bg-surface xl:col-span-8">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-subtle px-4 py-3.5 sm:px-5">
+          {/* Fila 2: Pareto de causas en grilla horizontal limpia */}
+          <section className="rounded-lg border border-subtle bg-surface p-5">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-subtle pb-3">
               <div>
-                <h2 className="text-[16px] font-semibold text-heading">
+                <h2 className="text-section font-semibold text-heading">
+                  Pareto de Causas de Merma Declarada
+                </h2>
+                <p className="mt-1 text-small text-muted">
+                  Concentración en USD por causa raíz ({resumen.registros_merma_totales} registros)
+                </p>
+              </div>
+            </div>
+
+            {resumen.pareto_causas.length === 0 ? (
+              <p className="py-6 text-center text-control text-muted">
+                Sin mermas declaradas en el periodo seleccionado.
+              </p>
+            ) : (
+              <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {resumen.pareto_causas.map((c, idx) => {
+                  const pctW = Math.max(4, (Number(c.valor_usd) / maxCausaUsd) * 100);
+                  return (
+                    <div key={c.causa} className="space-y-2 rounded-sm border border-subtle bg-page p-4">
+                      <div className="flex items-center justify-between gap-2 text-control">
+                        <span className="truncate font-semibold text-heading">
+                          {idx + 1}. {c.causa_label}
+                        </span>
+                        <span className="shrink-0 tabular-nums font-semibold text-heading">
+                          {fmtUsd(c.valor_usd)}
+                        </span>
+                      </div>
+                      <div className="h-2 w-full overflow-hidden rounded-sm bg-surface">
+                        <div
+                          style={{
+                            width: `${pctW}%`,
+                            backgroundColor:
+                              idx === 0
+                                ? "var(--color-primary)"
+                                : idx === 1
+                                  ? "var(--color-secondary)"
+                                  : "var(--text-muted)",
+                          }}
+                          className="h-full transition-[width] duration-300"
+                        />
+                      </div>
+                      <p className="flex items-center justify-between text-small tabular-nums text-muted">
+                        <span>{c.registros} evento(s) · {Number(c.porcentaje).toFixed(1)}%</span>
+                        <span>{fmtBs(c.valor_bs)}</span>
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          {/* Fila 3: Ranking de 20 sedes a ancho completo sin columnas cortadas */}
+          <section className="overflow-hidden rounded-lg border border-subtle bg-surface">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-subtle px-5 py-4">
+              <div>
+                <h2 className="text-section font-semibold text-heading">
                   Ranking de Sedes por Variación y Merma ({resumen.ranking_sedes.length} complejos)
                 </h2>
-                <p className="text-[12px] text-muted">
+                <p className="mt-1 text-small text-muted">
                   Ordenado de mayor a menor desvío % para priorizar auditoría en barra y porcionamiento
                 </p>
               </div>
-              <span className="text-[11.5px] font-semibold tabular-nums text-muted">
+              <span className="font-mono text-small font-medium tabular-nums text-muted">
                 Tasa BCV: Bs. {Number(resumen.tasa_bcv_vigente).toFixed(4)}/USD
               </span>
             </div>
@@ -786,11 +779,11 @@ export default function MermasPage() {
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <p className="font-semibold text-heading">{s.sede_nombre}</p>
-                      <p className="text-[11.5px] text-muted">{s.ciudad}</p>
+                      <p className="text-small text-muted">{s.ciudad}</p>
                     </div>
                     <SemaforoBadge estado={s.estado_semaforo} />
                   </div>
-                  <div className="grid grid-cols-3 gap-2 rounded-[6px] bg-page p-2.5 text-[11.5px] tabular-nums">
+                  <div className="grid grid-cols-3 gap-2 rounded-sm bg-page p-3 text-small tabular-nums">
                     <div>
                       <span className="block text-muted">Teórico</span>
                       <strong className="text-heading">{fmtUsd(s.costo_teorico_usd)}</strong>
@@ -806,7 +799,7 @@ export default function MermasPage() {
                       </strong>
                     </div>
                   </div>
-                  <div className="flex items-center justify-between text-[11.5px] tabular-nums text-muted">
+                  <div className="flex items-center justify-between text-small tabular-nums text-muted">
                     <span>Merma decl.: {fmtUsd(s.merma_declarada_usd)}</span>
                     <span>
                       Fuga: <strong className="text-danger">{fmtUsd(s.fuga_no_explicada_usd)}</strong>
@@ -816,70 +809,48 @@ export default function MermasPage() {
               ))}
             </div>
 
-            {/* Vista escritorio tabla densa */}
+            {/* Vista escritorio tabla densa a ancho completo */}
             <div className="hidden overflow-x-auto md:block">
-              <table className="w-full text-left text-[12.5px]">
+              <table className="w-full text-left text-control">
                 <thead>
-                  <tr className="border-b border-subtle bg-secondary text-[11px] font-semibold uppercase tracking-wide text-inverse">
-                    <th className="px-4 py-2.5">Sede</th>
-                    <th className="px-3 py-2.5 text-right">Venta POS</th>
-                    <th className="px-3 py-2.5 text-right">Teórico ($)</th>
-                    <th className="px-3 py-2.5 text-right">Real ($)</th>
-                    <th className="px-3 py-2.5 text-right">Merma Decl.</th>
-                    <th className="px-3 py-2.5 text-right">Fuga Sin Decl.</th>
-                    <th className="px-3 py-2.5 text-right">Variación ($)</th>
-                    <th className="px-3 py-2.5 text-right">Var. %</th>
-                    <th className="px-3 py-2.5 text-center">Tendencia</th>
-                    <th className="px-3 py-2.5 text-right">Food Cost</th>
-                    <th className="px-4 py-2.5 text-center">Estado</th>
+                  <tr className="border-b border-subtle bg-thead text-small font-medium text-thead-text">
+                    <th className="whitespace-nowrap px-4 py-3">Sede</th>
+                    <th className="whitespace-nowrap px-3 py-3 text-right">Venta POS</th>
+                    <th className="whitespace-nowrap px-3 py-3 text-right">Teórico ($)</th>
+                    <th className="whitespace-nowrap px-3 py-3 text-right">Real ($)</th>
+                    <th className="whitespace-nowrap px-3 py-3 text-right">Merma Decl.</th>
+                    <th className="whitespace-nowrap px-3 py-3 text-right">Fuga Sin Decl.</th>
+                    <th className="whitespace-nowrap px-3 py-3 text-right">Variación ($)</th>
+                    <th className="whitespace-nowrap px-3 py-3 text-right">Var. %</th>
+                    <th className="whitespace-nowrap px-3 py-3 text-right">Food Cost</th>
+                    <th className="whitespace-nowrap px-4 py-3 text-center">Estado</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-subtle tabular-nums">
                   {resumen.ranking_sedes.map((s) => (
                     <tr key={s.cine_id} className="transition-colors hover:bg-page">
-                      <td className="px-4 py-2.5">
+                      <td className="px-4 py-3">
                         <span className="font-semibold text-heading">{s.sede_nombre}</span>
-                        <span className="ml-1.5 text-[11px] text-muted">{s.ciudad}</span>
+                        <span className="ml-2 text-small text-muted">{s.ciudad}</span>
                       </td>
-                      <td className="px-3 py-2.5 text-right text-muted">{fmtUsd(s.ventas_pos_usd)}</td>
-                      <td className="px-3 py-2.5 text-right text-body">{fmtUsd(s.costo_teorico_usd)}</td>
-                      <td className="px-3 py-2.5 text-right font-semibold text-heading">{fmtUsd(s.costo_real_usd)}</td>
-                      <td className="px-3 py-2.5 text-right text-body">{fmtUsd(s.merma_declarada_usd)}</td>
-                      <td className="px-3 py-2.5 text-right font-semibold text-danger">
+                      <td className="whitespace-nowrap px-3 py-3 text-right text-muted">{fmtUsd(s.ventas_pos_usd)}</td>
+                      <td className="whitespace-nowrap px-3 py-3 text-right text-body">{fmtUsd(s.costo_teorico_usd)}</td>
+                      <td className="whitespace-nowrap px-3 py-3 text-right font-semibold text-heading">{fmtUsd(s.costo_real_usd)}</td>
+                      <td className="whitespace-nowrap px-3 py-3 text-right text-body">{fmtUsd(s.merma_declarada_usd)}</td>
+                      <td className="whitespace-nowrap px-3 py-3 text-right font-semibold text-danger">
                         {fmtUsd(s.fuga_no_explicada_usd)}
                       </td>
-                      <td className="px-3 py-2.5 text-right font-bold text-primary-ink">
+                      <td className="whitespace-nowrap px-3 py-3 text-right font-semibold text-primary-ink">
                         {fmtUsd(s.variacion_usd)}
                       </td>
-                      <td className="px-3 py-2.5 text-right font-bold text-heading">
+                      <td className="whitespace-nowrap px-3 py-3 text-right font-semibold text-heading">
                         {Number(s.variacion_pct) >= 0 ? "+" : ""}
                         {Number(s.variacion_pct).toFixed(2)}%
                       </td>
-                      <td className="px-3 py-2.5 text-center">
-                        <InteractiveRowSparkline
-                          width={96}
-                          tone={
-                            s.estado_semaforo === "optimo"
-                              ? "success"
-                              : s.estado_semaforo === "alerta"
-                                ? "warning"
-                                : "danger"
-                          }
-                          points={Array.from({ length: 8 }, (_, i): SparklinePoint => {
-                            const base = Number(s.variacion_pct);
-                            const v = Math.max(0.2, base + (((s.cine_id * 3 + i * 7) % 7) - 3) * 0.28);
-                            return {
-                              label: `D-${7 - i}`,
-                              value: v,
-                              formattedValue: `+${v.toFixed(2)}%`,
-                            };
-                          })}
-                        />
-                      </td>
-                      <td className="px-3 py-2.5 text-right text-muted">
+                      <td className="whitespace-nowrap px-3 py-3 text-right text-muted">
                         {Number(s.food_cost_real_pct).toFixed(1)}%
                       </td>
-                      <td className="px-4 py-2.5 text-center">
+                      <td className="whitespace-nowrap px-4 py-3 text-center">
                         <SemaforoBadge estado={s.estado_semaforo} />
                       </td>
                     </tr>
@@ -888,7 +859,6 @@ export default function MermasPage() {
               </table>
             </div>
           </section>
-          </div>
         </div>
       )}
 
@@ -966,7 +936,7 @@ export default function MermasPage() {
               <div className="hidden overflow-x-auto md:block">
                 <table className="w-full text-left text-[12.5px]">
                   <thead>
-                    <tr className="border-b border-subtle bg-secondary text-[11px] font-semibold uppercase tracking-wide text-inverse">
+                    <tr className="border-b border-subtle bg-thead text-small font-medium text-thead-text">
                       <th className="px-4 py-2.5">Código</th>
                       <th className="px-3 py-2.5">Fecha</th>
                       <th className="px-3 py-2.5">Turno</th>
@@ -1035,7 +1005,7 @@ export default function MermasPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[12.5px]">
               <thead>
-                <tr className="border-b border-subtle bg-secondary text-[11px] font-semibold uppercase tracking-wide text-inverse">
+                <tr className="border-b border-subtle bg-thead text-small font-medium text-thead-text">
                   <th className="px-4 py-2.5">Corte</th>
                   <th className="px-3 py-2.5">Sede</th>
                   <th className="px-3 py-2.5">Insumo</th>

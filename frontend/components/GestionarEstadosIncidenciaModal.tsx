@@ -117,7 +117,7 @@ export function GestionarEstadosIncidenciaModal({
         <div className="overflow-hidden rounded-md border border-subtle">
           <table className="w-full border-collapse text-left text-small">
             <thead>
-              <tr className="border-b border-subtle bg-secondary text-inverse">
+              <tr className="border-b border-subtle bg-thead text-thead-text">
                 <th className="px-3 py-2 font-semibold">Orden</th>
                 <th className="px-3 py-2 font-semibold">Estatus</th>
                 <th className="px-3 py-2 font-semibold">Código</th>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { ModalDetalleSede } from "@/components/ModalDetalleSede";
+import { MetricSummaryBand, PageHeader } from "@/components/ModuloUI";
 import { SedeCard } from "@/components/SedeCard";
 import { api, errorMessage } from "@/lib/api";
 import type { Sede } from "@/types";
@@ -69,68 +70,46 @@ export default function SedesPage() {
 
   return (
     <div className="space-y-6">
-      {/* Cabecera */}
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-subtle pb-4">
-        <div>
-          <h1 className="text-h1 text-heading">Sedes Cines Unidos</h1>
-          <p className="mt-1 max-w-prose text-body">
-            Consulta informativa de complejos del circuito nacional. Haz clic en cualquier sede para ver su ficha completa, salas y accesos a caramelería y turnos.
-          </p>
-        </div>
+      <PageHeader
+        title="Sedes Cines Unidos"
+        subtitle="Consulta informativa de complejos del circuito nacional. Haz clic en cualquier sede para ver su ficha completa, salas y accesos a caramelería y turnos."
+        actions={
+          <div className="inline-flex rounded-sm border border-subtle bg-surface p-1">
+            <button
+              type="button"
+              onClick={() => setVista("cards")}
+              className={`rounded-sm px-3 py-1 text-small font-semibold ${
+                vista === "cards"
+                  ? "bg-secondary text-inverse"
+                  : "text-body hover:text-heading"
+              }`}
+            >
+              Tarjetas
+            </button>
+            <button
+              type="button"
+              onClick={() => setVista("table")}
+              className={`rounded-sm px-3 py-1 text-small font-semibold ${
+                vista === "table"
+                  ? "bg-secondary text-inverse"
+                  : "text-body hover:text-heading"
+              }`}
+            >
+              Tabla
+            </button>
+          </div>
+        }
+      />
 
-        <div className="inline-flex rounded-sm border border-subtle bg-surface p-0.5">
-          <button
-            type="button"
-            onClick={() => setVista("cards")}
-            className={`rounded-sm px-3 py-1.5 text-small font-semibold ${
-              vista === "cards"
-                ? "bg-secondary text-inverse"
-                : "text-body hover:text-heading"
-            }`}
-          >
-            Tarjetas
-          </button>
-          <button
-            type="button"
-            onClick={() => setVista("table")}
-            className={`rounded-sm px-3 py-1.5 text-small font-semibold ${
-              vista === "table"
-                ? "bg-secondary text-inverse"
-                : "text-body hover:text-heading"
-            }`}
-          >
-            Tabla
-          </button>
-        </div>
-      </div>
-
-      {/* KPIs ejecutivos */}
-      <div className="grid gap-3 sm:grid-cols-4">
-        <div className="rounded-sm border border-subtle bg-surface px-4 py-3">
-          <p className="text-small font-semibold uppercase tracking-wide text-body">
-            Sedes registradas
-          </p>
-          <p className="mt-1 text-h1 font-bold tabular-nums text-heading">{sedes.length}</p>
-        </div>
-        <div className="rounded-sm border border-subtle bg-surface px-4 py-3">
-          <p className="text-small font-semibold uppercase tracking-wide text-body">
-            Sedes activas
-          </p>
-          <p className="mt-1 text-h1 font-bold tabular-nums text-success">{sedesActivas}</p>
-        </div>
-        <div className="rounded-sm border border-subtle bg-surface px-4 py-3">
-          <p className="text-small font-semibold uppercase tracking-wide text-body">
-            Total salas activas
-          </p>
-          <p className="mt-1 text-h1 font-bold tabular-nums text-heading">{totalSalas}</p>
-        </div>
-        <div className="rounded-sm border border-subtle bg-surface px-4 py-3">
-          <p className="text-small font-semibold uppercase tracking-wide text-body">
-            Ciudades
-          </p>
-          <p className="mt-1 text-h1 font-bold tabular-nums text-heading">{ciudades.length}</p>
-        </div>
-      </div>
+      <MetricSummaryBand
+        ariaLabel="Indicadores de sedes del circuito"
+        items={[
+          { label: "Sedes registradas", value: sedes.length },
+          { label: "Sedes activas", value: sedesActivas, tone: "success" },
+          { label: "Total salas activas", value: totalSalas },
+          { label: "Ciudades", value: ciudades.length },
+        ]}
+      />
 
       {/* Búsqueda y filtro por ciudad */}
       <div className="grid gap-3 rounded-md border border-subtle bg-surface p-4 sm:grid-cols-3">
@@ -214,9 +193,9 @@ export default function SedesPage() {
       )}
 
       {!cargando && !error && visibles.length > 0 && vista === "table" && (
-        <div className="overflow-x-auto rounded-md border border-subtle bg-surface">
+        <div className="overflow-x-auto rounded-lg border border-subtle bg-surface">
           <table className="w-full border-collapse text-left text-body">
-            <thead className="bg-secondary text-small font-semibold text-inverse">
+            <thead className="bg-thead text-small font-medium text-thead-text">
               <tr>
                 <th className="px-4 py-3">Sede</th>
                 <th className="px-4 py-3">Ciudad</th>

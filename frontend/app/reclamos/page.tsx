@@ -351,8 +351,8 @@ export default function ReclamosPage() {
       </div>
 
       {tab === "resumen" && resumen && (
-        <div className="space-y-4">
-          <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
+        <div className="space-y-6">
+          <div className="grid items-start gap-6 lg:grid-cols-[1.2fr_1fr]">
             <section className="rounded-[10px] border border-subtle bg-surface p-4 sm:p-5">
               <h2 className="border-b border-subtle pb-3 text-[16px] font-semibold text-heading">
                 Distribución NPS del Invitado
@@ -411,7 +411,7 @@ export default function ReclamosPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-[12.5px]">
                 <thead>
-                  <tr className="border-b border-subtle bg-secondary text-[11px] font-semibold uppercase tracking-wide text-inverse">
+                  <tr className="border-b border-subtle bg-thead text-small font-medium text-thead-text">
                     <th className="px-4 py-2.5">Sede</th>
                     <th className="px-3 py-2.5 text-right">Boletos Vend.</th>
                     <th className="px-3 py-2.5 text-right">Reemb.</th>
@@ -472,7 +472,7 @@ export default function ReclamosPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[12.5px]">
               <thead>
-                <tr className="border-b border-subtle bg-secondary text-[11px] font-semibold uppercase tracking-wide text-inverse">
+                <tr className="border-b border-subtle bg-thead text-small font-medium text-thead-text">
                   <th className="px-4 py-2.5">Código</th>
                   <th className="px-3 py-2.5">Fecha</th>
                   <th className="px-3 py-2.5">Sede</th>

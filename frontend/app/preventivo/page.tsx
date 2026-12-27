@@ -9,6 +9,7 @@ import {
   ExportPairButtons,
   InlineAlertBanner,
   MetricSummaryBand,
+  PageHeader,
   SegmentedTabs,
 } from "@/components/ModuloUI";
 import {
@@ -268,98 +269,139 @@ export default function PreventivoPage() {
         onComplete={() => setExito(null)}
       />
 
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-[26px] font-semibold leading-[1.15] tracking-[-0.02em] text-heading sm:text-[28px]">
-            Preventivo y Horas de Lámpara / Láser
-          </h1>
-          <p className="mt-1.5 text-[13.5px] text-muted">
-            Horómetros, vida útil de proyectores y HVAC, calendario anual y OT preventiva automática en CMMS ·{" "}
-            {sedeActiva ? sedeActiva.nombre : `Circuito (${sedes.length || 20} sedes)`}
-          </p>
-        </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <ExportPairButtons exportando={exportando} onExport={(f) => void handleExport(f)} />
-          <button
-            type="button"
-            onClick={() => setModalNuevo(true)}
-            className="press-tactile inline-flex h-10 items-center gap-1.5 rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-inverse transition-colors duration-150 hover:bg-secondary"
-          >
-            + Registrar Equipo
-          </button>
-        </div>
-      </header>
+      <PageHeader
+        title="Preventivo y Horas de Lámpara / Láser"
+        subtitle={`Horómetros, vida útil de proyectores y HVAC, calendario anual y OT preventiva automática en CMMS · ${
+          sedeActiva ? sedeActiva.nombre : `Circuito (${sedes.length || 20} sedes)`
+        }`}
+        actions={
+          <>
+            <ExportPairButtons exportando={exportando} onExport={(f) => void handleExport(f)} />
+            <button
+              type="button"
+              onClick={() => setModalNuevo(true)}
+              className="press-tactile inline-flex h-10 items-center gap-2 rounded-sm bg-primary px-4 text-control font-semibold text-inverse transition-colors duration-150 hover:bg-secondary"
+            >
+              + Registrar Equipo
+            </button>
+          </>
+        }
+      />
 
       {error && <InlineAlertBanner message={error} />}
 
       {resumen && (
-        <div className="grid gap-5 xl:grid-cols-12">
-          <div className="xl:col-span-4">
-            <RadialTickGauge
-              title="Cumplimiento preventivo"
-              subtitle="Salud del parque de proyección, HVAC y energía"
-              percentage={Number(resumen.cumplimiento_preventivo_pct)}
-              centerDetail={`${resumen.total_equipos - resumen.equipos_vencidos_calendario} de ${resumen.total_equipos} al día`}
-              tone={Number(resumen.cumplimiento_preventivo_pct) >= 90 ? "success" : "primary"}
-              rows={saludPorTipo.slice(0, 4).map((g) => ({
-                id: g.id,
-                label: g.label,
-                value: g.optimos,
-                max: Math.max(1, g.total),
-                valueText: `${g.optimos}/${g.total}`,
-                deltaText: g.criticos > 0 ? `${g.criticos} crít.` : "OK",
-                deltaTone: g.criticos > 0 ? "danger" : "success",
-                tone: g.criticos > 0 ? "primary" : "success",
-              }))}
-            />
-          </div>
-          <div className="flex flex-col justify-between gap-4 xl:col-span-8">
-            <MetricSummaryBand
-              ariaLabel="Indicadores de mantenimiento preventivo"
-              items={[
-                {
-                  label: "% Cumplimiento Preventivo",
-                  value: <OdometerNumber value={Number(resumen.cumplimiento_preventivo_pct)} decimals={1} suffix="%" />,
-                  subLeft: `${resumen.equipos_vencidos_calendario} vencido(s) en calendario`,
-                  tone: Number(resumen.cumplimiento_preventivo_pct) >= 90 ? "success" : "warning",
-                },
-                {
-                  label: "Uptime Promedio Sala",
-                  value: <OdometerNumber value={Number(resumen.uptime_promedio_pct)} decimals={1} suffix="%" />,
-                  subLeft: "Continuidad en franja Estelar",
-                },
-                {
-                  label: "Equipos Críticos (>=92%)",
-                  value: <OdometerNumber value={resumen.equipos_criticos} />,
-                  subLeft: `${resumen.equipos_alerta} próximos a preventivo`,
-                  tone: resumen.equipos_criticos > 0 ? "primary" : "success",
-                },
-                {
-                  label: "Parque Monitoreado",
-                  value: <OdometerNumber value={resumen.total_equipos} />,
-                  subLeft: `${resumen.equipos_optimos} óptimos · ${resumen.equipos_en_mantenimiento} en OT`,
-                },
-              ]}
-            />
-            <div className="flex flex-col gap-3 rounded-[12px] border border-subtle bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-[13px] font-semibold text-heading">
-                  Automatización CMMS al umbral de horómetro
-                </p>
-                <p className="mt-0.5 text-[12px] text-muted">
-                  Al registrar una lectura que supera el umbral de desgaste (≥80%), el sistema dispara automáticamente una Orden de Trabajo preventiva en CMMS.
-                </p>
+        <>
+          <MetricSummaryBand
+            ariaLabel="Indicadores de mantenimiento preventivo"
+            items={[
+              {
+                label: "% Cumplimiento Preventivo",
+                value: <OdometerNumber value={Number(resumen.cumplimiento_preventivo_pct)} decimals={1} suffix="%" />,
+                subLeft: `${resumen.equipos_vencidos_calendario} vencido(s) en calendario`,
+                tone: Number(resumen.cumplimiento_preventivo_pct) >= 90 ? "success" : "warning",
+              },
+              {
+                label: "Uptime Promedio Sala",
+                value: <OdometerNumber value={Number(resumen.uptime_promedio_pct)} decimals={1} suffix="%" />,
+                subLeft: "Continuidad en franja Estelar",
+              },
+              {
+                label: "Equipos Críticos (>=92%)",
+                value: <OdometerNumber value={resumen.equipos_criticos} />,
+                subLeft: `${resumen.equipos_alerta} próximos a preventivo`,
+                tone: resumen.equipos_criticos > 0 ? "primary" : "success",
+              },
+              {
+                label: "Parque Monitoreado",
+                value: <OdometerNumber value={resumen.total_equipos} />,
+                subLeft: `${resumen.equipos_optimos} óptimos · ${resumen.equipos_en_mantenimiento} en OT`,
+              },
+            ]}
+          />
+
+          <div className="grid items-start gap-6 xl:grid-cols-12">
+            <div className="xl:col-span-5">
+              <RadialTickGauge
+                title="Cumplimiento preventivo"
+                subtitle="Salud del parque de proyección, HVAC y energía"
+                percentage={Number(resumen.cumplimiento_preventivo_pct)}
+                centerDetail={`${resumen.total_equipos - resumen.equipos_vencidos_calendario} de ${resumen.total_equipos} al día`}
+                tone={Number(resumen.cumplimiento_preventivo_pct) >= 90 ? "success" : "primary"}
+                rows={saludPorTipo.slice(0, 4).map((g) => ({
+                  id: g.id,
+                  label: g.label,
+                  value: g.optimos,
+                  max: Math.max(1, g.total),
+                  valueText: `${g.optimos}/${g.total}`,
+                  deltaText: g.criticos > 0 ? `${g.criticos} crít.` : "OK",
+                  deltaTone: g.criticos > 0 ? "danger" : "success",
+                  tone: g.criticos > 0 ? "primary" : "success",
+                }))}
+              />
+            </div>
+
+            <div className="space-y-4 xl:col-span-7">
+              <section className="rounded-lg border border-subtle bg-surface p-5">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-subtle pb-3">
+                  <div>
+                    <h2 className="text-section font-semibold text-heading">
+                      Estado por categoría de equipo
+                    </h2>
+                    <p className="mt-1 text-small text-muted">
+                      Equipos óptimos vs. en umbral crítico dentro del parque monitoreado
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  {saludPorTipo.map((g) => {
+                    const pct = g.total > 0 ? Math.round((g.optimos / g.total) * 100) : 100;
+                    return (
+                      <div key={g.id} className="rounded-sm border border-subtle bg-page p-4">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className="truncate text-control font-semibold text-heading">{g.label}</span>
+                          <span className="font-mono text-small font-semibold tabular-nums text-heading">
+                            {g.optimos}/{g.total}
+                          </span>
+                        </div>
+                        <div className="mt-2 h-2 w-full overflow-hidden rounded-[4px] bg-surface">
+                          <div
+                            style={{
+                              width: `${Math.max(4, pct)}%`,
+                              backgroundColor: g.criticos > 0 ? "var(--color-primary)" : "var(--color-success)",
+                            }}
+                            className="h-full transition-[width] duration-300"
+                          />
+                        </div>
+                        <p className="mt-2 text-small tabular-nums text-muted">
+                          {pct}% óptimos{g.criticos > 0 ? ` · ${g.criticos} críticos` : " · sin críticos"}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+
+              <div className="flex flex-col gap-4 rounded-lg border border-subtle bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="text-section font-semibold text-heading">
+                    Automatización CMMS al umbral de horómetro
+                  </p>
+                  <p className="mt-1 max-w-prose text-body text-muted">
+                    Al registrar una lectura que supera el umbral de desgaste (≥80%), el sistema dispara automáticamente una Orden de Trabajo preventiva en CMMS.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setVista(vista === "equipos" ? "calendario" : "equipos")}
+                  className="press-tactile shrink-0 rounded-sm border border-subtle bg-page px-4 py-2 text-control font-semibold text-heading hover:border-primary"
+                >
+                  {vista === "equipos" ? `Ver Calendario ${calendarioAnual.anio}` : "Ver Horómetros"}
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setVista(vista === "equipos" ? "calendario" : "equipos")}
-                className="press-tactile shrink-0 rounded-[8px] border border-subtle bg-page px-3.5 py-2 text-[12.5px] font-semibold text-heading hover:border-primary"
-              >
-                {vista === "equipos" ? `Ver Calendario ${calendarioAnual.anio}` : "Ver Horómetros"}
-              </button>
             </div>
           </div>
-        </div>
+        </>
       )}
 
       <div className="flex flex-col gap-3 border-b border-subtle pb-3 xl:flex-row xl:items-center xl:justify-between">
@@ -448,7 +490,7 @@ export default function PreventivoPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[12.5px]">
               <thead>
-                <tr className="border-b border-subtle bg-secondary text-[11px] font-semibold uppercase tracking-wide text-inverse">
+                <tr className="border-b border-subtle bg-thead text-small font-medium text-thead-text">
                   <th className="px-4 py-2.5">Equipo / Sede</th>
                   <th className="px-3 py-2.5">Tipo</th>
                   <th className="px-3 py-2.5">Horómetro y Desgaste</th>

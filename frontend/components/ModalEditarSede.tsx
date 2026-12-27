@@ -158,7 +158,7 @@ export function ModalEditarSede({
 
         {/* Configuración de Número de Salas */}
         <div className="rounded-sm border border-subtle bg-page p-4">
-          <p className="text-small font-bold uppercase tracking-wide text-heading">
+          <p className="text-small font-bold text-heading">
             Configuración de salas
           </p>
           <div className="mt-3 grid gap-4 sm:grid-cols-2">

@@ -40,6 +40,11 @@ const config: Config = {
         muted: "var(--text-muted)",
         inverse: "var(--text-inverse)",
         subtle: "var(--border-subtle)",
+        thead: "var(--bg-thead)",
+        "thead-text": "var(--text-thead)",
+      },
+      boxShadow: {
+        float: "var(--shadow-float)",
       },
       borderRadius: {
         sm: "var(--radius-sm)",
@@ -48,13 +53,15 @@ const config: Config = {
       },
       fontFamily: {
         sans: ["var(--font-jakarta)", "ui-sans-serif", "system-ui", "sans-serif"],
-        display: ["var(--font-display)", "var(--font-jakarta)", "ui-sans-serif", "sans-serif"],
+        mono: ["var(--font-mono)", "ui-monospace", "SFMono-Regular", "monospace"],
       },
       fontSize: {
-        h1: ["28px", { lineHeight: "1.15", fontWeight: "700" }],
-        h2: ["20px", { lineHeight: "1.15", fontWeight: "700" }],
+        h1: ["28px", { lineHeight: "1.15", fontWeight: "600", letterSpacing: "-0.02em" }],
+        h2: ["20px", { lineHeight: "1.2", fontWeight: "600" }],
+        section: ["16px", { lineHeight: "1.35", fontWeight: "600" }],
         body: ["14px", { lineHeight: "1.5" }],
-        small: ["12px", { lineHeight: "1.5" }],
+        control: ["13px", { lineHeight: "1.4" }],
+        small: ["12px", { lineHeight: "1.4" }],
       },
       maxWidth: {
         prose: "68ch",

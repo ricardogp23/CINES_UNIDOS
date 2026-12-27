@@ -282,6 +282,7 @@ export function RadialTickGauge({
   rows = [],
   actionLabel,
   onAction,
+  fillHeight = true,
 }: {
   title: string;
   subtitle?: string;
@@ -292,6 +293,7 @@ export function RadialTickGauge({
   rows?: SegmentedTickRowItem[];
   actionLabel?: string;
   onAction?: () => void;
+  fillHeight?: boolean;
 }) {
   const safePct = Math.max(0, Math.min(100, Number.isFinite(percentage) ? percentage : 0));
   const activeTicks = Math.round((safePct / 100) * ticks);
@@ -318,18 +320,18 @@ export function RadialTickGauge({
   return (
     <section
       aria-label={title}
-      className="flex h-full flex-col justify-between rounded-[12px] border border-subtle bg-surface p-5"
+      className="flex flex-col gap-4 rounded-lg border border-subtle bg-surface p-5"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-heading">{title}</h3>
-          {subtitle && <p className="mt-0.5 text-[12px] text-muted">{subtitle}</p>}
+          <h3 className="text-section font-semibold text-heading">{title}</h3>
+          {subtitle && <p className="mt-1 text-small text-muted">{subtitle}</p>}
         </div>
         {actionLabel && onAction && (
           <button
             type="button"
             onClick={onAction}
-            className="press-tactile shrink-0 rounded-[6px] border border-subtle bg-page px-2.5 py-1 text-[11.5px] font-semibold text-heading transition-colors hover:border-primary"
+            className="press-tactile shrink-0 rounded-sm border border-subtle bg-page px-3 py-1 text-small font-semibold text-heading transition-colors hover:border-primary"
           >
             {actionLabel}
           </button>
@@ -337,7 +339,7 @@ export function RadialTickGauge({
       </div>
 
       {/* Arco semicircular de 40 ticks radiales */}
-      <div className="relative mx-auto my-2 flex w-full max-w-[270px] flex-col items-center">
+      <div className="relative mx-auto flex w-full max-w-[244px] flex-col items-center py-1">
         <svg viewBox="0 0 260 132" className="w-full select-none overflow-visible" role="img" aria-label={`${title}: ${safePct.toFixed(1)}%`}>
           {Array.from({ length: ticks }).map((_, i) => {
             // De 180 deg (izquierda) hasta 0 deg (derecha)
@@ -362,23 +364,23 @@ export function RadialTickGauge({
                   opacity: entered ? (isLit ? 1 : 0.45) : 0.2,
                   transitionDelay: `${i * 12}ms`,
                 }}
-                className="transition-[stroke,opacity] duration-[240ms] ease-[cubic-bezier(0.23,1,0.32,1)]"
+                className="transition-[stroke,opacity] duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
               />
             );
           })}
         </svg>
 
-        <div className="-mt-12 text-center">
-          <div className="text-[28px] font-semibold tracking-[-0.03em] text-heading sm:text-[32px]">
+        <div className="-mt-11 text-center">
+          <div className="text-h1 font-semibold tabular-nums text-heading">
             <OdometerNumber value={safePct} decimals={safePct % 1 === 0 ? 0 : 1} suffix="%" />
           </div>
-          <p className="mt-1 text-[12px] text-muted">{centerDetail}</p>
+          <p className="mt-1 text-small text-muted">{centerDetail}</p>
         </div>
       </div>
 
       {/* Filas con barras discretas de 20 palitos verticales */}
       {rows.length > 0 && (
-        <div className="mt-4 space-y-2 border-t border-subtle pt-3.5">
+        <div className="space-y-2 border-t border-subtle pt-4">
           {rows.map((row, rowIdx) => (
             <SegmentedTickRow key={row.id} item={row} entered={entered} rowDelayMs={rowIdx * 55} />
           ))}
@@ -412,12 +414,12 @@ export function SegmentedTickRow({
           : "var(--text-muted)";
 
   return (
-    <div className="flex items-center justify-between gap-3 rounded-[8px] border border-subtle bg-page px-3 py-2 text-[12px]">
+    <div className="flex items-center justify-between gap-3 rounded-sm border border-subtle bg-page px-3 py-2 text-small">
       <span className="min-w-0 flex-1 truncate font-medium text-heading" title={item.label}>
         {item.label}
       </span>
 
-      <div className="hidden items-center gap-[2.5px] sm:flex" aria-hidden="true">
+      <div className="hidden items-center gap-[3px] sm:flex" aria-hidden="true">
         {Array.from({ length: segments }).map((_, i) => {
           const isLit = i < lit;
           return (
@@ -428,13 +430,13 @@ export function SegmentedTickRow({
                 opacity: entered ? (isLit ? 0.92 : 0.45) : 0.15,
                 transitionDelay: `${rowDelayMs + i * 14}ms`,
               }}
-              className="block h-3.5 w-[2.5px] rounded-[1px] transition-[opacity,background-color] duration-200"
+              className="block h-3 w-[3px] rounded-[1px] transition-[opacity,background-color] duration-200"
             />
           );
         })}
       </div>
 
-      <div className="flex shrink-0 items-center gap-2 tabular-nums">
+      <div className="flex shrink-0 items-center gap-2 font-mono tabular-nums">
         <span className="font-semibold text-heading">
           {item.valueText ?? `${item.value} / ${item.max}`}
         </span>
@@ -445,7 +447,7 @@ export function SegmentedTickRow({
               opacity: entered ? 1 : 0,
               transitionDelay: `${rowDelayMs + 280}ms`,
             }}
-            className="min-w-[36px] text-right text-[11px] font-semibold transition-opacity duration-200"
+            className="min-w-[36px] text-right text-small font-semibold transition-opacity duration-200"
           >
             {item.deltaText}
           </span>
@@ -518,7 +520,7 @@ export function InteractiveRowSparkline({
   }, [points, width, height]);
 
   if (points.length < 2) {
-    return <span className="text-[11px] text-muted">—</span>;
+    return <span className="text-small text-muted">—</span>;
   }
 
   function handleMove(e: React.MouseEvent<HTMLDivElement>) {
@@ -591,7 +593,7 @@ export function InteractiveRowSparkline({
               transform: "translate3d(-50%, -100%, 0)",
             } as CSSProperties
           }
-          className="pointer-events-none absolute -top-1.5 z-30 whitespace-nowrap rounded-[7px] border border-subtle bg-surface px-2.5 py-1 text-[11px] tabular-nums shadow-md"
+          className="pointer-events-none absolute -top-2 z-30 whitespace-nowrap rounded-sm border border-subtle bg-surface px-3 py-1 text-small tabular-nums shadow-float"
         >
           <span className="font-medium text-muted">{activePoint.label}</span>{" "}
           <strong style={{ color: strokeColor }} className="font-semibold">

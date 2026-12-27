@@ -147,7 +147,7 @@ export function DetalleDocumentoErpModal({
           if (e.target === e.currentTarget) onClose();
         }}
       >
-        <div className="reveal-panel flex max-h-[calc(100dvh-3.5rem)] w-full max-w-4xl flex-col overflow-hidden rounded-md border border-subtle bg-surface shadow-2xl">
+        <div className="reveal-panel flex max-h-[calc(100dvh-3.5rem)] w-full max-w-4xl flex-col overflow-hidden rounded-md border border-subtle bg-surface shadow-float">
         {/* Cabecera */}
         <header className="flex shrink-0 items-start justify-between gap-4 border-b border-subtle px-5 py-4">
           <div className="min-w-0">
@@ -257,21 +257,21 @@ export function DetalleDocumentoErpModal({
               {/* Ruta y Trazabilidad */}
               <div className="grid grid-cols-1 gap-3 rounded-sm border border-subtle bg-page/60 p-4 text-small sm:grid-cols-2">
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">Almacén origen</p>
+                  <p className="text-[11px] font-semibold text-muted">Almacén origen</p>
                   <p className="mt-0.5 font-semibold text-heading">{doc.almacen_origen_nombre}</p>
                   <p className="font-mono text-[11px] text-muted">{doc.almacen_origen_codigo}</p>
                 </div>
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">Almacén destino</p>
+                  <p className="text-[11px] font-semibold text-muted">Almacén destino</p>
                   <p className="mt-0.5 font-semibold text-heading">{doc.almacen_destino_nombre}</p>
                   <p className="font-mono text-[11px] text-muted">{doc.almacen_destino_codigo}</p>
                 </div>
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">Referencia / Guía / Factura</p>
+                  <p className="text-[11px] font-semibold text-muted">Referencia / Guía / Factura</p>
                   <p className="mt-0.5 font-mono text-heading">{doc.referencia_externa ?? "—"}</p>
                 </div>
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">Creado / Despachado por</p>
+                  <p className="text-[11px] font-semibold text-muted">Creado / Despachado por</p>
                   <p className="mt-0.5 text-heading">
                     {doc.validado_por_nombre ?? doc.creado_por_nombre}
                     {doc.fecha_despacho && (
@@ -280,7 +280,7 @@ export function DetalleDocumentoErpModal({
                   </p>
                 </div>
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">Recepción física</p>
+                  <p className="text-[11px] font-semibold text-muted">Recepción física</p>
                   <p className="mt-0.5 text-heading">
                     {doc.recibido_por_nombre
                       ? `${doc.recibido_por_nombre}${doc.fecha_recepcion ? ` · ${formatFecha(doc.fecha_recepcion)}` : ""}`
@@ -290,19 +290,19 @@ export function DetalleDocumentoErpModal({
                   </p>
                 </div>
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">Motivo / Observaciones</p>
+                  <p className="text-[11px] font-semibold text-muted">Motivo / Observaciones</p>
                   <p className="mt-0.5 text-body">{doc.motivo ?? "Sin observaciones"}</p>
                 </div>
               </div>
 
               {/* Tabla de líneas del documento */}
               <div>
-                <h3 className="mb-2 text-small font-bold uppercase tracking-wide text-muted">
+                <h3 className="mb-2 text-small font-bold text-muted">
                   Detalle de productos ({doc.lineas.length})
                 </h3>
                 <div className="overflow-x-auto rounded-sm border border-subtle">
                   <table className="w-full text-left text-small">
-                    <thead className="border-b border-subtle bg-page text-[11px] font-semibold uppercase tracking-wide text-muted">
+                    <thead className="border-b border-subtle bg-page text-[11px] font-semibold text-muted">
                       <tr>
                         <th className="px-3.5 py-2.5">Producto / Lote</th>
                         <th className="px-3 py-2.5 text-right">Enviado</th>
@@ -356,12 +356,12 @@ export function DetalleDocumentoErpModal({
               {/* Asientos contables de doble partida (Kardex) */}
               {asientos.length > 0 && (
                 <div>
-                  <h3 className="mb-2 text-small font-bold uppercase tracking-wide text-muted">
+                  <h3 className="mb-2 text-small font-bold text-muted">
                     Asientos en Kardex Inmutable ({asientos.length})
                   </h3>
                   <div className="overflow-x-auto rounded-sm border border-subtle">
                     <table className="w-full text-left text-small">
-                      <thead className="border-b border-subtle bg-page text-[11px] font-semibold uppercase tracking-wide text-muted">
+                      <thead className="border-b border-subtle bg-page text-[11px] font-semibold text-muted">
                         <tr>
                           <th className="px-3 py-2">Cód.</th>
                           <th className="px-3 py-2">Producto</th>

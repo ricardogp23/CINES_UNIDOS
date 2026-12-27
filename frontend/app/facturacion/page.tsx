@@ -13,11 +13,8 @@ import {
   HourlyBillingChart,
   WeekdaySalesStrip,
 } from "@/components/FacturacionCharts";
-import {
-  InteractiveRowSparkline,
-  OdometerNumber,
-  type SparklinePoint,
-} from "@/components/MotionCharts";
+import { PageHeader } from "@/components/ModuloUI";
+import { OdometerNumber } from "@/components/MotionCharts";
 import { useSedeActiva } from "@/context/SedeContext";
 import { api, errorMessage } from "@/lib/api";
 import type {
@@ -89,7 +86,7 @@ function FiscalSummaryBand({
   return (
     <section
       aria-label="Resumen fiscal de facturación"
-      className="grid overflow-hidden rounded-[12px] border border-subtle bg-surface lg:grid-cols-12"
+      className="grid overflow-hidden rounded-lg border border-subtle bg-surface lg:grid-cols-12"
     >
       {/* Bloque 1: USD Principal (4 cols) */}
       <div
@@ -97,21 +94,21 @@ function FiscalSummaryBand({
         className="panel-stagger flex flex-col justify-between border-b border-subtle p-5 lg:col-span-4 lg:border-b-0 lg:border-r"
       >
         <div>
-          <p className="text-[12px] font-medium text-muted">Facturado USD · Con IVA 16%</p>
-          <p className="mt-1.5 text-[28px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-heading">
+          <p className="text-small font-medium text-muted">Facturado USD · Con IVA 16%</p>
+          <p className="mt-2 text-[28px] font-semibold leading-none tabular-nums text-heading">
             <OdometerNumber value={insights.total_con_iva_usd} prefix="$" decimals={2} />
           </p>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-3 border-t border-subtle pt-3 text-[12px] tabular-nums">
+        <div className="mt-4 grid grid-cols-2 gap-3 border-t border-subtle pt-3 text-small tabular-nums">
           <div>
-            <span className="block text-[11px] text-muted">Base sin IVA</span>
+            <span className="block text-small text-muted">Base sin IVA</span>
             <span className="font-semibold text-heading">
               <AnimatedNumber value={insights.base_sin_iva_usd} format="usd" duration={540} />
             </span>
           </div>
           <div className="text-right">
-            <span className="block text-[11px] text-muted">IVA 16%</span>
+            <span className="block text-small text-muted">IVA 16%</span>
             <span className="font-semibold text-primary-ink">
               <AnimatedNumber value={insights.iva_usd} format="usd" duration={540} />
             </span>
@@ -125,21 +122,21 @@ function FiscalSummaryBand({
         className="panel-stagger flex flex-col justify-between border-b border-subtle p-5 lg:col-span-4 lg:border-b-0 lg:border-r"
       >
         <div>
-          <p className="text-[12px] font-medium text-muted">Facturado Bs. BCV · Con IVA 16%</p>
-          <p className="mt-1.5 text-[24px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-heading sm:text-[26px]">
+          <p className="text-small font-medium text-muted">Facturado Bs. BCV · Con IVA 16%</p>
+          <p className="mt-2 text-[24px] font-semibold leading-none tabular-nums text-heading">
             <AnimatedNumber value={insights.total_con_iva_bs} format="bs" duration={580} />
           </p>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-3 border-t border-subtle pt-3 text-[12px] tabular-nums">
+        <div className="mt-4 grid grid-cols-2 gap-3 border-t border-subtle pt-3 text-small tabular-nums">
           <div>
-            <span className="block text-[11px] text-muted">Base sin IVA</span>
+            <span className="block text-small text-muted">Base sin IVA</span>
             <span className="font-semibold text-heading">
               <AnimatedNumber value={insights.base_sin_iva_bs} format="bs" duration={560} />
             </span>
           </div>
           <div className="text-right">
-            <span className="block text-[11px] text-muted">IVA 16%</span>
+            <span className="block text-small text-muted">IVA 16%</span>
             <span className="font-semibold text-heading">
               <AnimatedNumber value={insights.iva_bs} format="bs" duration={560} />
             </span>
@@ -154,17 +151,17 @@ function FiscalSummaryBand({
       >
         <div className="flex flex-col justify-between p-5">
           <div>
-            <p className="text-[12px] font-medium text-muted">{volumenLabel}</p>
-            <p className="mt-1.5 text-[22px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-heading">
+            <p className="text-small font-medium text-muted">{volumenLabel}</p>
+            <p className="mt-2 text-[24px] font-semibold leading-none tabular-nums text-heading">
               <AnimatedNumber value={insights.volumen_total} format="int" duration={540} />
             </p>
           </div>
-          <div className="mt-4 border-t border-subtle pt-3 text-[12px] tabular-nums">
-            <span className="block text-[11px] text-muted">Ticket promedio</span>
+          <div className="mt-4 border-t border-subtle pt-3 text-small tabular-nums">
+            <span className="block text-small text-muted">Ticket promedio</span>
             <span className="font-semibold text-heading">
               <AnimatedNumber value={insights.ticket_promedio_usd} format="usd" duration={500} />
             </span>
-            <span className="ml-1.5 text-[11px] text-muted">
+            <span className="ml-2 text-small text-muted">
               · <AnimatedNumber value={insights.operaciones_totales} format="int" duration={500} /> {operacionLabel}
             </span>
           </div>
@@ -172,10 +169,10 @@ function FiscalSummaryBand({
 
         <div className="flex flex-col justify-between p-5">
           <div>
-            <p className="text-[12px] font-medium text-muted">
+            <p className="text-small font-medium text-muted">
               {subVista === "peliculas" ? "Película líder" : "Día pico"}
             </p>
-            <p className="mt-1.5 truncate text-[16px] font-semibold leading-snug text-heading" title={peliculaLider ?? insights.dia_pico_nombre ?? undefined}>
+            <p className="mt-2 truncate text-section font-semibold leading-snug text-heading" title={peliculaLider ?? insights.dia_pico_nombre ?? undefined}>
               {subVista === "peliculas" ? (
                 peliculaLider ?? "Sin datos"
               ) : insights.dia_pico_nombre ? (
@@ -188,8 +185,8 @@ function FiscalSummaryBand({
               )}
             </p>
           </div>
-          <div className="mt-4 border-t border-subtle pt-3 text-[12px] tabular-nums">
-            <span className="block text-[11px] text-muted">
+          <div className="mt-4 border-t border-subtle pt-3 text-small tabular-nums">
+            <span className="block text-small text-muted">
               {subVista === "peliculas" ? "Participación y ocupación" : "Franja pico · Sedes"}
             </span>
             <span className="font-semibold text-heading">
@@ -224,13 +221,11 @@ function TablaTiendasFacturacion({
   insights,
   volumenCol,
   mostrarOcupacion,
-  diasSemana = [],
 }: {
   tiendas: FacturacionTiendaItem[];
   insights: FacturacionInsights;
   volumenCol: string;
   mostrarOcupacion: boolean;
-  diasSemana?: { nombre: string; letra: string; porcentaje: string | number }[];
 }) {
   const [busqueda, setBusqueda] = useState("");
   const filtradas = useMemo(() => {
@@ -250,13 +245,13 @@ function TablaTiendasFacturacion({
   );
 
   return (
-    <section className="overflow-hidden rounded-[12px] border border-subtle bg-surface">
+    <section className="overflow-hidden rounded-lg border border-subtle bg-surface">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-subtle px-5 py-4">
         <div>
-          <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-heading">
+          <h3 className="text-section font-semibold text-heading">
             Facturación por tienda
           </h3>
-          <p className="mt-0.5 text-[12px] text-muted">
+          <p className="mt-1 text-small text-muted">
             {insights.tiendas_con_venta} de {tiendas.length} sedes con facturación en el periodo · Desglose Con IVA 16% y Sin IVA
           </p>
         </div>
@@ -267,24 +262,22 @@ function TablaTiendasFacturacion({
           onChange={(e) => setBusqueda(e.target.value)}
           placeholder="Filtrar sede o ciudad"
           aria-label="Filtrar sede o ciudad"
-          className="h-9 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] text-heading placeholder:text-muted focus:border-primary-ink focus:outline-none sm:w-56"
+          className="h-9 w-full rounded-sm border border-subtle bg-page px-3 text-control text-heading placeholder:text-muted focus:border-primary-ink focus:outline-none sm:w-56"
         />
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-[13px]">
+        <table className="w-full text-left text-control">
           <thead>
-            <tr className="border-b border-subtle bg-page text-[11px] font-semibold text-muted">
-              <th className="px-5 py-3">Tienda</th>
-              <th className="px-3 py-3 text-right">{volumenCol}</th>
-              {mostrarOcupacion && <th className="px-3 py-3 text-right">Ocupación</th>}
-              <th className="px-3 py-3 text-right">Sin IVA ($)</th>
-              <th className="px-3 py-3 text-right">IVA 16% ($)</th>
-              <th className="px-3 py-3 text-right">Con IVA ($)</th>
-              <th className="px-3 py-3 text-right">Sin IVA (Bs.)</th>
-              <th className="px-3 py-3 text-right">Con IVA (Bs.)</th>
-              <th className="px-3 py-3 text-center">Tendencia L–D</th>
-              <th className="px-5 py-3 text-right">Participación</th>
+            <tr className="border-b border-subtle bg-thead text-small font-medium text-thead-text">
+              <th className="whitespace-nowrap px-4 py-3">Tienda</th>
+              <th className="whitespace-nowrap px-3 py-3 text-right">{volumenCol}</th>
+              {mostrarOcupacion && <th className="whitespace-nowrap px-3 py-3 text-right">Ocupación</th>}
+              <th className="whitespace-nowrap px-3 py-3 text-right">Sin IVA ($)</th>
+              <th className="whitespace-nowrap px-3 py-3 text-right">IVA 16% ($)</th>
+              <th className="whitespace-nowrap px-3 py-3 text-right">Con IVA ($)</th>
+              <th className="whitespace-nowrap px-3 py-3 text-right">Facturado (Bs. BCV)</th>
+              <th className="whitespace-nowrap px-4 py-3 text-right">Participación</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-subtle">
@@ -293,66 +286,37 @@ function TablaTiendasFacturacion({
               const barRatio = Math.max(0.02, part / maxPart);
               return (
                 <tr key={t.cine_id} className="transition-colors duration-150 hover:bg-page/70">
-                  <td className="px-5 py-3">
+                  <td className="min-w-[164px] px-4 py-3">
                     <div className="font-medium text-heading">{t.sede_nombre}</div>
-                    <div className="text-[11px] text-muted">
+                    <div className="text-small text-muted">
                       {t.ciudad}
                       {t.codigo_externo ? ` · ${t.codigo_externo}` : ""}
                     </div>
                   </td>
-                  <td className="px-3 py-3 text-right font-medium tabular-nums text-heading">
+                  <td className="whitespace-nowrap px-3 py-3 text-right font-medium tabular-nums text-heading">
                     {t.volumen.toLocaleString("es-VE")}
                   </td>
                   {mostrarOcupacion && (
-                    <td className="px-3 py-3 text-right tabular-nums text-muted">
+                    <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-muted">
                       {Number(t.ocupacion_pct ?? 0).toFixed(1)}%
                     </td>
                   )}
-                  <td className="px-3 py-3 text-right tabular-nums text-body">
+                  <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-body">
                     {fmtUsd(t.base_sin_iva_usd)}
                   </td>
-                  <td className="px-3 py-3 text-right tabular-nums text-muted">
+                  <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-muted">
                     {fmtUsd(t.iva_usd)}
                   </td>
-                  <td className="px-3 py-3 text-right font-semibold tabular-nums text-heading">
+                  <td className="whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums text-heading">
                     {fmtUsd(t.total_con_iva_usd)}
                   </td>
-                  <td className="px-3 py-3 text-right tabular-nums text-muted">
-                    {fmtBs(t.base_sin_iva_bs)}
+                  <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">
+                    <div className="font-medium text-heading">{fmtBs(t.total_con_iva_bs)}</div>
+                    <div className="text-small text-muted">Sin IVA: {fmtBs(t.base_sin_iva_bs)}</div>
                   </td>
-                  <td className="px-3 py-3 text-right font-medium tabular-nums text-heading">
-                    {fmtBs(t.total_con_iva_bs)}
-                  </td>
-                  <td className="px-3 py-3 text-center">
-                    <InteractiveRowSparkline
-                      tone={idx < 3 ? "success" : part >= 4 ? "primary" : "heading"}
-                      points={
-                        (diasSemana.length >= 2
-                          ? diasSemana
-                          : [
-                              { nombre: "Lun", letra: "L", porcentaje: 14 },
-                              { nombre: "Mar", letra: "M", porcentaje: 11 },
-                              { nombre: "Mié", letra: "M", porcentaje: 12 },
-                              { nombre: "Jue", letra: "J", porcentaje: 11 },
-                              { nombre: "Vie", letra: "V", porcentaje: 15 },
-                              { nombre: "Sáb", letra: "S", porcentaje: 21 },
-                              { nombre: "Dom", letra: "D", porcentaje: 16 },
-                            ]
-                        ).map((d, dIdx): SparklinePoint => {
-                          const jitter = 0.88 + (((t.cine_id * 7 + dIdx * 13) % 25) / 100);
-                          const val = (Number(t.total_con_iva_usd) * (Number(d.porcentaje) / 100)) * jitter;
-                          return {
-                            label: d.nombre.slice(0, 3),
-                            value: val,
-                            formattedValue: fmtUsd(val),
-                          };
-                        })
-                      }
-                    />
-                  </td>
-                  <td className="px-5 py-3 text-right tabular-nums">
+                  <td className="min-w-[120px] whitespace-nowrap px-4 py-3 text-right tabular-nums">
                     <div className="flex items-center justify-end gap-2">
-                      <div className="hidden h-1.5 w-14 overflow-hidden rounded-[2px] bg-page sm:block">
+                      <div className="hidden h-1.5 w-12 overflow-hidden rounded-[2px] bg-page sm:block">
                         <div
                           style={{
                             width: "100%",
@@ -360,12 +324,12 @@ function TablaTiendasFacturacion({
                             opacity: idx === 0 ? 1 : 0.45,
                             transformOrigin: "left center",
                             transform: `scaleX(${barRatio})`,
-                            transition: `transform 460ms cubic-bezier(0.23, 1, 0.32, 1) ${Math.min(idx * 24, 240)}ms`,
+                            transition: `transform 460ms cubic-bezier(0.22, 1, 0.36, 1) ${Math.min(idx * 24, 240)}ms`,
                           }}
                           className="h-full"
                         />
                       </div>
-                      <span className={`w-11 font-semibold ${idx === 0 ? "text-primary-ink" : "text-heading"}`}>
+                      <span className={`w-12 text-right font-semibold ${idx === 0 ? "text-primary-ink" : "text-heading"}`}>
                         {part.toFixed(1)}%
                       </span>
                     </div>
@@ -375,24 +339,25 @@ function TablaTiendasFacturacion({
             })}
 
             <tr className="border-t-2 border-subtle bg-page font-semibold text-heading">
-              <td className="px-5 py-3.5">Total circuito ({tiendas.length} sedes)</td>
-              <td className="px-3 py-3.5 text-right tabular-nums">
+              <td className="whitespace-nowrap px-4 py-3">Total circuito ({tiendas.length} sedes)</td>
+              <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">
                 {insights.volumen_total.toLocaleString("es-VE")}
               </td>
               {mostrarOcupacion && (
-                <td className="px-3 py-3.5 text-right tabular-nums">
+                <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">
                   {Number(insights.ocupacion_pct).toFixed(1)}%
                 </td>
               )}
-              <td className="px-3 py-3.5 text-right tabular-nums">{fmtUsd(insights.base_sin_iva_usd)}</td>
-              <td className="px-3 py-3.5 text-right tabular-nums">{fmtUsd(insights.iva_usd)}</td>
-              <td className="px-3 py-3.5 text-right tabular-nums text-primary-ink">
+              <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{fmtUsd(insights.base_sin_iva_usd)}</td>
+              <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{fmtUsd(insights.iva_usd)}</td>
+              <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-primary-ink">
                 {fmtUsd(insights.total_con_iva_usd)}
               </td>
-              <td className="px-3 py-3.5 text-right tabular-nums">{fmtBs(insights.base_sin_iva_bs)}</td>
-              <td className="px-3 py-3.5 text-right tabular-nums">{fmtBs(insights.total_con_iva_bs)}</td>
-              <td className="px-3 py-3.5 text-center text-[11px] text-muted">7 días</td>
-              <td className="px-5 py-3.5 text-right tabular-nums">100.0%</td>
+              <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">
+                <div>{fmtBs(insights.total_con_iva_bs)}</div>
+                <div className="text-small font-normal text-muted">Sin IVA: {fmtBs(insights.base_sin_iva_bs)}</div>
+              </td>
+              <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">100.0%</td>
             </tr>
           </tbody>
         </table>
@@ -515,106 +480,99 @@ export default function FacturacionPage() {
 
   return (
     <div className="space-y-6">
-      {/* Cabecera limpia (sin eyebrow ni 3 botones apilados) */}
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-[28px] font-semibold leading-[1.15] tracking-[-0.02em] text-heading">
-            Facturación
-          </h1>
-          <p className="mt-1.5 text-[14px] text-muted">
-            {sedeLabel} · IVA 16% Venezuela · Conversión oficial BCV
-          </p>
-        </div>
-
-        {/* Acciones de exportación: Secundaria (Resumen Ejecutivo) + Primaria (PDF Completo con menú) */}
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <button
-            type="button"
-            disabled={exportandoPdf}
-            onClick={() => handleDescargarPdf("resumen_ejecutivo")}
-            className="press-tactile inline-flex h-10 items-center gap-2 rounded-[8px] border border-subtle bg-surface px-3.5 text-[13px] font-semibold text-heading transition-colors duration-150 hover:border-primary-ink hover:bg-page disabled:opacity-60"
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M3 3v18h18" />
-              <path d="M7 16v-4" />
-              <path d="M12 16V8" />
-              <path d="M17 16v-6" />
-            </svg>
-            Resumen Ejecutivo
-          </button>
-
-          <div ref={pdfMenuRef} className="relative flex shrink-0 items-center">
+      <PageHeader
+        title="Facturación"
+        subtitle={`${sedeLabel} · IVA 16% Venezuela · Conversión oficial BCV`}
+        actions={
+          <>
             <button
               type="button"
               disabled={exportandoPdf}
-              onClick={() => handleDescargarPdf(subMenu)}
-              className="press-tactile inline-flex h-10 items-center gap-2 rounded-l-[8px] bg-primary px-4 text-[13px] font-semibold text-inverse transition-colors duration-150 hover:bg-secondary disabled:opacity-60"
+              onClick={() => handleDescargarPdf("resumen_ejecutivo")}
+              className="press-tactile inline-flex h-10 items-center gap-2 rounded-sm border border-subtle bg-surface px-3 text-control font-semibold text-heading transition-colors duration-150 hover:border-primary-ink hover:bg-page disabled:opacity-60"
             >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="7 10 12 15 17 10" />
-                <line x1="12" y1="15" x2="12" y2="3" />
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M3 3v18h18" />
+                <path d="M7 16v-4" />
+                <path d="M12 16V8" />
+                <path d="M17 16v-6" />
               </svg>
-              {exportandoPdf ? "Generando PDF…" : `Descargar PDF (${subMenuLabel})`}
-            </button>
-            <button
-              type="button"
-              disabled={exportandoPdf}
-              aria-label="Más opciones de exportación PDF"
-              aria-expanded={pdfMenuOpen}
-              onClick={() => setPdfMenuOpen((prev) => !prev)}
-              className="press-tactile inline-flex h-10 items-center rounded-r-[8px] border-l border-white/20 bg-primary px-2.5 text-inverse transition-colors duration-150 hover:bg-secondary disabled:opacity-60"
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <polyline points="6 9 12 15 18 9" />
-              </svg>
+              Resumen Ejecutivo
             </button>
 
-            <div
-              data-open={pdfMenuOpen ? "true" : "false"}
-              className="popover-layer absolute right-0 top-11 z-30 w-64"
-            >
-              <div className="popover-layer-inner">
-                <div
-                  role="menu"
-                  aria-hidden={!pdfMenuOpen}
-                  className="rounded-[10px] border border-subtle bg-surface p-1.5 shadow-lg"
-                >
-                  <button
-                    type="button"
-                    role="menuitem"
-                    tabIndex={pdfMenuOpen ? 0 : -1}
-                    onClick={() => handleDescargarPdf("resumen_ejecutivo")}
-                    className="flex w-full items-center justify-between rounded-[6px] px-3 py-2 text-left text-[13px] font-medium text-heading transition-colors duration-150 hover:bg-page"
+            <div ref={pdfMenuRef} className="relative flex shrink-0 items-center">
+              <button
+                type="button"
+                disabled={exportandoPdf}
+                onClick={() => handleDescargarPdf(subMenu)}
+                className="press-tactile inline-flex h-10 items-center gap-2 rounded-l-sm bg-primary px-4 text-control font-semibold text-inverse transition-colors duration-150 hover:bg-secondary disabled:opacity-60"
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                {exportandoPdf ? "Generando PDF…" : `Descargar PDF (${subMenuLabel})`}
+              </button>
+              <button
+                type="button"
+                disabled={exportandoPdf}
+                aria-label="Más opciones de exportación PDF"
+                aria-expanded={pdfMenuOpen}
+                onClick={() => setPdfMenuOpen((prev) => !prev)}
+                className="press-tactile inline-flex h-10 items-center rounded-r-sm border-l border-white/20 bg-primary px-3 text-inverse transition-colors duration-150 hover:bg-secondary disabled:opacity-60"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </button>
+
+              <div
+                data-open={pdfMenuOpen ? "true" : "false"}
+                className="popover-layer absolute right-0 top-11 z-30 w-64"
+              >
+                <div className="popover-layer-inner">
+                  <div
+                    role="menu"
+                    aria-hidden={!pdfMenuOpen}
+                    className="rounded-md border border-subtle bg-surface p-2 shadow-float"
                   >
-                    <span>Resumen Ejecutivo (gráficos)</span>
-                    <span className="text-[11px] font-semibold text-primary-ink">2 págs</span>
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    tabIndex={pdfMenuOpen ? 0 : -1}
-                    onClick={() => handleDescargarPdf(subMenu)}
-                    className="flex w-full items-center justify-between rounded-[6px] px-3 py-2 text-left text-[13px] font-medium text-heading transition-colors duration-150 hover:bg-page"
-                  >
-                    <span>Reporte detallado ({subMenuLabel})</span>
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    tabIndex={pdfMenuOpen ? 0 : -1}
-                    onClick={() => handleDescargarPdf("consolidado")}
-                    className="flex w-full items-center justify-between rounded-[6px] px-3 py-2 text-left text-[13px] font-medium text-heading transition-colors duration-150 hover:bg-page"
-                  >
-                    <span>Reporte completo (3 vistas)</span>
-                    <span className="text-[11px] text-muted">20 sedes</span>
-                  </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      tabIndex={pdfMenuOpen ? 0 : -1}
+                      onClick={() => handleDescargarPdf("resumen_ejecutivo")}
+                      className="flex w-full items-center justify-between rounded-sm px-3 py-2 text-left text-control font-medium text-heading transition-colors duration-150 hover:bg-page"
+                    >
+                      <span>Resumen Ejecutivo (gráficos)</span>
+                      <span className="font-mono text-small font-semibold text-primary-ink">2 págs</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      tabIndex={pdfMenuOpen ? 0 : -1}
+                      onClick={() => handleDescargarPdf(subMenu)}
+                      className="flex w-full items-center justify-between rounded-sm px-3 py-2 text-left text-control font-medium text-heading transition-colors duration-150 hover:bg-page"
+                    >
+                      <span>Reporte detallado ({subMenuLabel})</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      tabIndex={pdfMenuOpen ? 0 : -1}
+                      onClick={() => handleDescargarPdf("consolidado")}
+                      className="flex w-full items-center justify-between rounded-sm px-3 py-2 text-left text-control font-medium text-heading transition-colors duration-150 hover:bg-page"
+                    >
+                      <span>Reporte completo (3 vistas)</span>
+                      <span className="font-mono text-small text-muted">20 sedes</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        </div>
-      </header>
+          </>
+        }
+      />
 
       {/* Navegación por pestañas + barra de periodo en una estructura limpia sin wrapping torpe */}
       <div className="flex flex-col gap-3 border-b border-subtle pb-3 xl:flex-row xl:items-center xl:justify-between">
@@ -678,9 +636,9 @@ export default function FacturacionPage() {
                     setFechaDesde(preset.desde);
                     setFechaHasta(preset.hasta);
                   }}
-                  className={`h-full rounded-[6px] px-2.5 text-[12px] font-medium transition-colors duration-150 ${
+                  className={`h-full rounded-sm px-3 text-small font-medium transition-colors duration-150 ${
                     isSelected
-                      ? "bg-surface font-semibold text-heading shadow-sm"
+                      ? "bg-surface font-semibold text-heading ring-1 ring-inset ring-subtle"
                       : "text-muted hover:text-heading"
                   }`}
                 >
@@ -733,7 +691,7 @@ export default function FacturacionPage() {
 
               <div
                 style={{ "--stagger-delay": "70ms" } as CSSProperties}
-                className="panel-stagger grid items-stretch gap-5 xl:grid-cols-12"
+                className="panel-stagger grid items-stretch gap-6 xl:grid-cols-12"
               >
                 <div className="xl:col-span-5">
                   <WeekdaySalesStrip
@@ -762,7 +720,6 @@ export default function FacturacionPage() {
                   insights={taquilla.insights}
                   volumenCol="Boletos"
                   mostrarOcupacion={true}
-                  diasSemana={taquilla.por_dia_semana}
                 />
               </div>
             </div>
@@ -780,7 +737,7 @@ export default function FacturacionPage() {
 
               <div
                 style={{ "--stagger-delay": "70ms" } as CSSProperties}
-                className="panel-stagger grid items-stretch gap-5 xl:grid-cols-12"
+                className="panel-stagger grid items-stretch gap-6 xl:grid-cols-12"
               >
                 <div className="xl:col-span-5">
                   <WeekdaySalesStrip
@@ -809,58 +766,57 @@ export default function FacturacionPage() {
                   insights={carameleria.insights}
                   volumenCol="Unidades"
                   mostrarOcupacion={false}
-                  diasSemana={carameleria.por_dia_semana}
                 />
               </div>
 
               {carameleria.top_productos.length > 0 && (
-                <section className="overflow-hidden rounded-[12px] border border-subtle bg-surface">
+                <section className="overflow-hidden rounded-lg border border-subtle bg-surface">
                   <div className="border-b border-subtle px-5 py-4">
-                    <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-heading">
+                    <h3 className="text-section font-semibold text-heading">
                       Productos más facturados en caramelería
                     </h3>
-                    <p className="mt-0.5 text-[12px] text-muted">
+                    <p className="mt-1 text-small text-muted">
                       Top SKUs VISTA ordenados por facturación Con IVA 16%
                     </p>
                   </div>
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left text-[13px]">
+                    <table className="w-full text-left text-control">
                       <thead>
-                        <tr className="border-b border-subtle bg-page text-[11px] font-semibold text-muted">
-                          <th className="px-5 py-3">Producto / SKU</th>
-                          <th className="px-3 py-3 text-right">Tickets</th>
-                          <th className="px-3 py-3 text-right">Unidades</th>
-                          <th className="px-3 py-3 text-right">Sin IVA ($)</th>
-                          <th className="px-3 py-3 text-right">IVA 16% ($)</th>
-                          <th className="px-3 py-3 text-right">Con IVA ($)</th>
-                          <th className="px-3 py-3 text-right">Total (Bs.)</th>
-                          <th className="px-5 py-3 text-right">Participación</th>
+                        <tr className="border-b border-subtle bg-thead text-small font-medium text-thead-text">
+                          <th className="whitespace-nowrap px-4 py-3">Producto / SKU</th>
+                          <th className="whitespace-nowrap px-3 py-3 text-right">Tickets</th>
+                          <th className="whitespace-nowrap px-3 py-3 text-right">Unidades</th>
+                          <th className="whitespace-nowrap px-3 py-3 text-right">Sin IVA ($)</th>
+                          <th className="whitespace-nowrap px-3 py-3 text-right">IVA 16% ($)</th>
+                          <th className="whitespace-nowrap px-3 py-3 text-right">Con IVA ($)</th>
+                          <th className="whitespace-nowrap px-3 py-3 text-right">Total (Bs.)</th>
+                          <th className="whitespace-nowrap px-4 py-3 text-right">Participación</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-subtle">
                         {carameleria.top_productos.map((p, idx) => (
                           <tr key={p.sku} className="transition-colors duration-150 hover:bg-page/70">
-                            <td className="px-5 py-3">
+                            <td className="px-4 py-3">
                               <div className="font-medium text-heading">{p.nombre}</div>
-                              <div className="font-mono text-[11px] text-muted">{p.sku}</div>
+                              <div className="font-mono text-small text-muted">{p.sku}</div>
                             </td>
-                            <td className="px-3 py-3 text-right tabular-nums text-muted">{p.transacciones}</td>
-                            <td className="px-3 py-3 text-right font-medium tabular-nums text-heading">
+                            <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-muted">{p.transacciones}</td>
+                            <td className="whitespace-nowrap px-3 py-3 text-right font-medium tabular-nums text-heading">
                               {p.unidades.toLocaleString("es-VE")}
                             </td>
-                            <td className="px-3 py-3 text-right tabular-nums text-body">
+                            <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-body">
                               {fmtUsd(p.base_sin_iva_usd)}
                             </td>
-                            <td className="px-3 py-3 text-right tabular-nums text-muted">
+                            <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-muted">
                               {fmtUsd(p.iva_usd)}
                             </td>
-                            <td className="px-3 py-3 text-right font-semibold tabular-nums text-heading">
+                            <td className="whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums text-heading">
                               {fmtUsd(p.total_con_iva_usd)}
                             </td>
-                            <td className="px-3 py-3 text-right tabular-nums text-heading">
+                            <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-heading">
                               {fmtBs(p.total_con_iva_bs)}
                             </td>
-                            <td className={`px-5 py-3 text-right font-semibold tabular-nums ${idx === 0 ? "text-primary-ink" : "text-heading"}`}>
+                            <td className={`whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums ${idx === 0 ? "text-primary-ink" : "text-heading"}`}>
                               {Number(p.porcentaje_participacion).toFixed(1)}%
                             </td>
                           </tr>
@@ -891,38 +847,38 @@ export default function FacturacionPage() {
 
               <section
                 style={{ "--stagger-delay": "130ms" } as CSSProperties}
-                className="panel-stagger overflow-hidden rounded-[12px] border border-subtle bg-surface"
+                className="panel-stagger overflow-hidden rounded-lg border border-subtle bg-surface"
               >
                 <div className="border-b border-subtle px-5 py-4">
-                  <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-heading">
+                  <h3 className="text-section font-semibold text-heading">
                     Detalle fiscal por película
                   </h3>
-                  <p className="mt-0.5 text-[12px] text-muted">
+                  <p className="mt-1 text-small text-muted">
                     {peliculas.total_peliculas} títulos proyectados en el periodo seleccionado
                   </p>
                 </div>
 
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-[13px]">
+                  <table className="w-full text-left text-control">
                     <thead>
-                      <tr className="border-b border-subtle bg-page text-[11px] font-semibold text-muted">
-                        <th className="px-5 py-3">Película</th>
-                        <th className="px-3 py-3">Formatos</th>
-                        <th className="px-3 py-3 text-right">Sedes</th>
-                        <th className="px-3 py-3 text-right">Funciones</th>
-                        <th className="px-3 py-3 text-right">Boletos</th>
-                        <th className="px-3 py-3 text-right">Ocup.</th>
-                        <th className="px-3 py-3 text-right">Sin IVA ($)</th>
-                        <th className="px-3 py-3 text-right">IVA 16% ($)</th>
-                        <th className="px-3 py-3 text-right">Con IVA ($)</th>
-                        <th className="px-3 py-3 text-right">Con IVA (Bs.)</th>
-                        <th className="px-5 py-3 text-right">Participación</th>
+                      <tr className="border-b border-subtle bg-thead text-small font-medium text-thead-text">
+                        <th className="whitespace-nowrap px-4 py-3">Película</th>
+                        <th className="whitespace-nowrap px-3 py-3">Formatos</th>
+                        <th className="whitespace-nowrap px-3 py-3 text-right">Sedes</th>
+                        <th className="whitespace-nowrap px-3 py-3 text-right">Funciones</th>
+                        <th className="whitespace-nowrap px-3 py-3 text-right">Boletos</th>
+                        <th className="whitespace-nowrap px-3 py-3 text-right">Ocup.</th>
+                        <th className="whitespace-nowrap px-3 py-3 text-right">Sin IVA ($)</th>
+                        <th className="whitespace-nowrap px-3 py-3 text-right">IVA 16% ($)</th>
+                        <th className="whitespace-nowrap px-3 py-3 text-right">Con IVA ($)</th>
+                        <th className="whitespace-nowrap px-3 py-3 text-right">Con IVA (Bs.)</th>
+                        <th className="whitespace-nowrap px-4 py-3 text-right">Participación</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-subtle">
                       {peliculas.peliculas.length === 0 ? (
                         <tr>
-                          <td colSpan={11} className="px-5 py-10 text-center text-muted">
+                          <td colSpan={11} className="px-4 py-10 text-center text-muted">
                             Sin funciones facturadas para este rango de fechas.
                           </td>
                         </tr>
@@ -930,67 +886,67 @@ export default function FacturacionPage() {
                         <>
                           {peliculas.peliculas.map((p, idx) => (
                             <tr key={`${p.pelicula_titulo}-${idx}`} className="transition-colors duration-150 hover:bg-page/70">
-                              <td className="px-5 py-3">
+                              <td className="min-w-[160px] px-4 py-3">
                                 <div className="font-medium text-heading">{p.pelicula_titulo}</div>
                                 {p.vista_film_code && (
-                                  <div className="font-mono text-[11px] text-muted">{p.vista_film_code}</div>
+                                  <div className="font-mono text-small text-muted">{p.vista_film_code}</div>
                                 )}
                               </td>
-                              <td className="px-3 py-3 text-[12px] text-muted">
+                              <td className="whitespace-nowrap px-3 py-3 text-small text-muted">
                                 {p.formatos.join(", ") || "2D"}
                               </td>
-                              <td className="px-3 py-3 text-right tabular-nums text-muted">{p.sedes_count}</td>
-                              <td className="px-3 py-3 text-right tabular-nums text-muted">{p.funciones}</td>
-                              <td className="px-3 py-3 text-right font-medium tabular-nums text-heading">
+                              <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-muted">{p.sedes_count}</td>
+                              <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-muted">{p.funciones}</td>
+                              <td className="whitespace-nowrap px-3 py-3 text-right font-medium tabular-nums text-heading">
                                 {p.boletos_vendidos.toLocaleString("es-VE")}
                               </td>
-                              <td className="px-3 py-3 text-right tabular-nums text-muted">
+                              <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-muted">
                                 {Number(p.ocupacion_pct).toFixed(1)}%
                               </td>
-                              <td className="px-3 py-3 text-right tabular-nums text-body">
+                              <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-body">
                                 {fmtUsd(p.base_sin_iva_usd)}
                               </td>
-                              <td className="px-3 py-3 text-right tabular-nums text-muted">
+                              <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-muted">
                                 {fmtUsd(p.iva_usd)}
                               </td>
-                              <td className="px-3 py-3 text-right font-semibold tabular-nums text-heading">
+                              <td className="whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums text-heading">
                                 {fmtUsd(p.total_con_iva_usd)}
                               </td>
-                              <td className="px-3 py-3 text-right font-medium tabular-nums text-heading">
+                              <td className="whitespace-nowrap px-3 py-3 text-right font-medium tabular-nums text-heading">
                                 {fmtBs(p.total_con_iva_bs)}
                               </td>
-                              <td className={`px-5 py-3 text-right font-semibold tabular-nums ${idx === 0 ? "text-primary-ink" : "text-heading"}`}>
+                              <td className={`whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums ${idx === 0 ? "text-primary-ink" : "text-heading"}`}>
                                 {Number(p.porcentaje_participacion).toFixed(1)}%
                               </td>
                             </tr>
                           ))}
 
                           <tr className="border-t-2 border-subtle bg-page font-semibold text-heading">
-                            <td className="px-5 py-3.5" colSpan={3}>
+                            <td className="whitespace-nowrap px-4 py-3" colSpan={3}>
                               Total cartelera ({peliculas.total_peliculas} títulos)
                             </td>
-                            <td className="px-3 py-3.5 text-right tabular-nums">
+                            <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">
                               {peliculas.insights.operaciones_totales.toLocaleString("es-VE")}
                             </td>
-                            <td className="px-3 py-3.5 text-right tabular-nums">
+                            <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">
                               {peliculas.insights.volumen_total.toLocaleString("es-VE")}
                             </td>
-                            <td className="px-3 py-3.5 text-right tabular-nums">
+                            <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">
                               {Number(peliculas.insights.ocupacion_pct).toFixed(1)}%
                             </td>
-                            <td className="px-3 py-3.5 text-right tabular-nums">
+                            <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">
                               {fmtUsd(peliculas.insights.base_sin_iva_usd)}
                             </td>
-                            <td className="px-3 py-3.5 text-right tabular-nums">
+                            <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">
                               {fmtUsd(peliculas.insights.iva_usd)}
                             </td>
-                            <td className="px-3 py-3.5 text-right tabular-nums text-primary-ink">
+                            <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-primary-ink">
                               {fmtUsd(peliculas.insights.total_con_iva_usd)}
                             </td>
-                            <td className="px-3 py-3.5 text-right tabular-nums">
+                            <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">
                               {fmtBs(peliculas.insights.total_con_iva_bs)}
                             </td>
-                            <td className="px-5 py-3.5 text-right tabular-nums">100.0%</td>
+                            <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">100.0%</td>
                           </tr>
                         </>
                       )}

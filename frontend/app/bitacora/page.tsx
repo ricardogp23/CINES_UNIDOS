@@ -480,7 +480,7 @@ export default function BitacoraPage() {
                       </p>
                       <div className="mt-2.5 h-2 w-full overflow-hidden rounded-sm bg-subtle">
                         <div
-                          className="h-full transition-all duration-300"
+                          className="h-full transition-[width] duration-300"
                           style={{ width: `${pct}%`, backgroundColor: barColor }}
                         />
                       </div>
@@ -540,7 +540,7 @@ export default function BitacoraPage() {
         <section className="overflow-hidden rounded-[12px] border border-subtle bg-surface">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[920px] border-collapse text-left text-[12.5px]">
-              <thead className="border-b border-subtle bg-secondary text-[11px] font-semibold uppercase tracking-wide text-inverse">
+              <thead className="border-b border-subtle bg-thead text-small font-medium text-thead-text">
                 <tr>
                   <th className="px-4 py-2.5">Código / Fecha</th>
                   <th className="px-3.5 py-2.5">Sede</th>

@@ -357,7 +357,7 @@ export default function MovimientosPage() {
   }, [conteoItems, conteoCantidades]);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* Cabecera */}
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-subtle pb-4">
         <div>
@@ -596,7 +596,7 @@ export default function MovimientosPage() {
 
           <div className="overflow-x-auto rounded-md border border-subtle bg-surface">
             <table className="w-full text-left text-small">
-              <thead className="border-b border-subtle bg-page text-[11px] font-semibold uppercase tracking-wide text-muted">
+              <thead className="border-b border-subtle bg-page text-[11px] font-semibold text-muted">
                 <tr>
                   <th className="px-4 py-3">Documento / Código</th>
                   <th className="px-4 py-3">Tipo</th>
@@ -759,7 +759,7 @@ export default function MovimientosPage() {
 
           <div className="overflow-x-auto rounded-md border border-subtle bg-surface">
             <table className="w-full text-left text-small">
-              <thead className="border-b border-subtle bg-page text-[11px] font-semibold uppercase tracking-wide text-muted">
+              <thead className="border-b border-subtle bg-page text-[11px] font-semibold text-muted">
                 <tr>
                   <th className="px-4 py-3">Guía / Doc.</th>
                   <th className="px-4 py-3">Producto / Lote</th>
@@ -912,7 +912,7 @@ export default function MovimientosPage() {
 
           <div className="overflow-x-auto rounded-md border border-subtle bg-surface">
             <table className="w-full text-left text-small">
-              <thead className="border-b border-subtle bg-page text-[11px] font-semibold uppercase tracking-wide text-muted">
+              <thead className="border-b border-subtle bg-page text-[11px] font-semibold text-muted">
                 <tr>
                   <th className="px-3.5 py-3">Fecha / Doc.</th>
                   <th className="px-3.5 py-3 text-center">Cód.</th>
@@ -1153,7 +1153,7 @@ export default function MovimientosPage() {
 
           <div className="overflow-x-auto rounded-md border border-subtle bg-surface">
             <table className="w-full text-left text-small">
-              <thead className="border-b border-subtle bg-page text-[11px] font-semibold uppercase tracking-wide text-muted">
+              <thead className="border-b border-subtle bg-page text-[11px] font-semibold text-muted">
                 <tr>
                   <th className="px-4 py-3">Almacén</th>
                   <th className="px-4 py-3">Producto / Categoría</th>
@@ -1290,7 +1290,7 @@ export default function MovimientosPage() {
 
               <div className="overflow-x-auto rounded-md border border-subtle bg-surface">
                 <table className="w-full text-left text-small">
-                  <thead className="border-b border-subtle bg-page text-[11px] font-semibold uppercase tracking-wide text-muted">
+                  <thead className="border-b border-subtle bg-page text-[11px] font-semibold text-muted">
                     <tr>
                       <th className="px-4 py-3">Producto / Lote</th>
                       <th className="px-4 py-3 text-right">Stock teórico</th>

@@ -3,13 +3,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 
-import { AnimatedNumber } from "@/components/AnimatedNumber";
 import { ExportarReporteButtons } from "@/components/ExportarReporteButtons";
-import {
-  MiniKpiVisual,
-  OdometerNumber,
-  RadialTickGauge,
-} from "@/components/MotionCharts";
+import { MetricSummaryBand, PageHeader } from "@/components/ModuloUI";
+import { OdometerNumber, RadialTickGauge } from "@/components/MotionCharts";
 
 import { useAuth } from "@/context/AuthContext";
 import { useSedeActiva } from "@/context/SedeContext";
@@ -99,41 +95,40 @@ export default function ResumenPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-subtle pb-4">
-        <div>
-          <h1 className="text-h1 text-heading">Hoy en el circuito</h1>
-          <p className="mt-1 max-w-prose text-body text-muted">
-            {sedeActiva
-              ? `Vista enfocada en ${sedeActiva.nombre} (${sedeActiva.ciudad}) · ${sedeActiva.total_salas} salas operativas.`
-              : `Estado en vivo de ${sedesActivasCount} sedes activas, incidencias abiertas, mantenimiento y caramelería.`}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <ExportarReporteButtons
-            path="/reportes/resumen-ejecutivo"
-            params={{ cine_id: sedeActivaId }}
-            fallbackName="resumen_ejecutivo_circuito"
-            labelPdf="Informe PDF"
-            labelExcel="Excel Gerencial"
-            onError={(msg) => setError(msg)}
-          />
-          {puedeReportar && (
+      <PageHeader
+        title="Hoy en el circuito"
+        subtitle={
+          sedeActiva
+            ? `Vista enfocada en ${sedeActiva.nombre} (${sedeActiva.ciudad}) · ${sedeActiva.total_salas} salas operativas.`
+            : `Estado en vivo de ${sedesActivasCount} sedes activas, incidencias abiertas, mantenimiento y caramelería.`
+        }
+        actions={
+          <>
+            <ExportarReporteButtons
+              path="/reportes/resumen-ejecutivo"
+              params={{ cine_id: sedeActivaId }}
+              fallbackName="resumen_ejecutivo_circuito"
+              labelPdf="Informe PDF"
+              labelExcel="Excel Gerencial"
+              onError={(msg) => setError(msg)}
+            />
+            {puedeReportar && (
+              <Link
+                href="/incidencias"
+                className="press-tactile inline-flex h-10 items-center rounded-sm bg-primary px-4 text-control font-semibold text-inverse transition-colors hover:bg-secondary"
+              >
+                + Reportar incidencia
+              </Link>
+            )}
             <Link
-              href="/incidencias"
-              className="rounded-sm bg-primary px-4 py-2 text-small font-semibold text-inverse transition-colors hover:bg-secondary"
+              href={sedeActivaId ? `/turnos?cine_id=${sedeActivaId}` : "/turnos"}
+              className="press-tactile inline-flex h-10 items-center rounded-sm border border-subtle bg-surface px-4 text-control font-semibold text-heading transition-colors hover:border-primary hover:text-primary-ink"
             >
-              + Reportar incidencia
+              Ver cuadrante
             </Link>
-          )}
-          <Link
-            href={sedeActivaId ? `/turnos?cine_id=${sedeActivaId}` : "/turnos"}
-            className="rounded-sm border border-subtle bg-surface px-4 py-2 text-small font-semibold text-heading transition-colors hover:border-primary hover:text-primary-ink"
-          >
-            Ver cuadrante
-          </Link>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {error && (
         <div
@@ -151,123 +146,52 @@ export default function ResumenPage() {
         </div>
       )}
 
-      {/* Métricas operativas con odómetro vertical + micro-visualizaciones animadas */}
-      <section aria-label="Indicadores del circuito" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Link
-          href="/incidencias"
-          style={{ "--stagger-delay": "0ms" } as CSSProperties}
-          className={`panel-stagger press-tactile flex flex-col justify-between rounded-[12px] border bg-surface p-4 transition-colors hover:border-primary ${
-            incidenciasVisibles.length > 0 ? "border-primary" : "border-subtle"
-          }`}
-        >
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <p className="text-[12px] font-medium text-muted">Incidencias abiertas</p>
-              <p className="mt-1.5 font-display text-3xl font-bold text-heading">
-                {cargando ? "—" : <OdometerNumber value={incidenciasVisibles.length} />}
-              </p>
-            </div>
-            <span className="rounded-[5px] border border-subtle bg-page px-1.5 py-0.5 text-[11px] font-semibold text-primary-ink">
-              {incidenciasVisibles.length > 0 ? "Activas" : "OK"}
-            </span>
-          </div>
-          <div className="mt-3">
-            <MiniKpiVisual
-              variant="bars"
-              tone={incidenciasVisibles.length > 0 ? "primary" : "success"}
-              data={[3, 5, 4, 7, 6, 4, 8, 5, 6, 4, 3, Math.max(1, incidenciasVisibles.length)]}
-              height={26}
-            />
-            <p className="mt-2 text-[11.5px] text-primary-ink">
-              {incidenciasVisibles.length > 0 ? "Requieren seguimiento en sala" : "Sin reportes abiertos"}
-            </p>
-          </div>
-        </Link>
+      <MetricSummaryBand
+        ariaLabel="Indicadores del circuito"
+        items={[
+          {
+            label: "Incidencias abiertas",
+            href: "/incidencias",
+            value: cargando ? "—" : <OdometerNumber value={incidenciasVisibles.length} />,
+            subLeft: incidenciasVisibles.length > 0 ? "Requieren seguimiento en sala" : "Sin reportes abiertos",
+            subRight: incidenciasVisibles.length > 0 ? "Activas" : "OK",
+            tone: incidenciasVisibles.length > 0 ? "primary" : "success",
+          },
+          {
+            label: "Órdenes CMMS activas",
+            href: "/ordenes",
+            value: cargando ? "—" : <OdometerNumber value={ordenesActivas.length} />,
+            subLeft: `${ordenesPendientes.length} pendientes · ${ordenesProceso.length} en proceso`,
+            subRight: "CMMS",
+          },
+          {
+            label: "Caramelería bajo stock",
+            href: "/productos",
+            value: cargando ? "—" : <OdometerNumber value={bajoStock.length} />,
+            subLeft: bajoStock.length > 0 ? "Revisar reposición y OCs" : "Stock dentro de mínimos",
+            tone: bajoStock.length > 0 ? "warning" : "success",
+          },
+          {
+            label: "Complejos activos",
+            href: "/sedes",
+            value: <OdometerNumber value={sedesActivasCount} />,
+            subLeft: `de ${sedes.length || 20} sedes en operación`,
+            subRight: `${salas.length || 140} salas`,
+            tone: "success",
+          },
+        ]}
+      />
 
-        <Link
-          href="/ordenes"
-          style={{ "--stagger-delay": "45ms" } as CSSProperties}
-          className="panel-stagger press-tactile flex flex-col justify-between rounded-[12px] border border-subtle bg-surface p-4 transition-colors hover:border-primary"
-        >
-          <div>
-            <p className="text-[12px] font-medium text-muted">Órdenes CMMS activas</p>
-            <p className="mt-1.5 font-display text-3xl font-bold text-heading">
-              {cargando ? "—" : <OdometerNumber value={ordenesActivas.length} />}
-            </p>
-          </div>
-          <div className="mt-3">
-            <MiniKpiVisual
-              variant="sparkline"
-              tone="heading"
-              data={[4, 6, 5, 8, 7, 9, 6, 7, Math.max(2, ordenesActivas.length)]}
-              height={26}
-            />
-            <p className="mt-2 text-[11.5px] tabular-nums text-muted">
-              <AnimatedNumber value={ordenesPendientes.length} format="int" duration={440} /> pendientes ·{" "}
-              <AnimatedNumber value={ordenesProceso.length} format="int" duration={440} /> en proceso
-            </p>
-          </div>
-        </Link>
-
-        <Link
-          href="/productos"
-          style={{ "--stagger-delay": "90ms" } as CSSProperties}
-          className="panel-stagger press-tactile flex flex-col justify-between rounded-[12px] border border-subtle bg-surface p-4 transition-colors hover:border-primary"
-        >
-          <div>
-            <p className="text-[12px] font-medium text-muted">Caramelería bajo stock</p>
-            <p className="mt-1.5 font-display text-3xl font-bold text-heading">
-              {cargando ? "—" : <OdometerNumber value={bajoStock.length} />}
-            </p>
-          </div>
-          <div className="mt-3">
-            <MiniKpiVisual
-              variant="bars"
-              tone={bajoStock.length > 0 ? "warning" : "success"}
-              data={[12, 18, 15, 22, 19, 14, 16, 20, 17, 13, 15, Math.max(4, Math.min(40, bajoStock.length))]}
-              height={26}
-            />
-            <p className="mt-2 text-[11.5px] text-warning">
-              {bajoStock.length > 0 ? "Revisar reposición y OCs" : "Stock dentro de mínimos"}
-            </p>
-          </div>
-        </Link>
-
-        <Link
-          href="/sedes"
-          style={{ "--stagger-delay": "135ms" } as CSSProperties}
-          className="panel-stagger press-tactile flex flex-col justify-between rounded-[12px] border border-subtle bg-surface p-4 transition-colors hover:border-primary"
-        >
-          <div>
-            <p className="text-[12px] font-medium text-muted">Complejos activos</p>
-            <p className="mt-1.5 font-display text-3xl font-bold text-heading">
-              <OdometerNumber value={sedesActivasCount} />
-            </p>
-          </div>
-          <div className="mt-3">
-            <MiniKpiVisual
-              variant="dots"
-              tone="success"
-              filledCount={sedesActivasCount}
-              totalCount={Math.max(sedes.length, 20)}
-            />
-            <p className="mt-2 text-[11.5px] tabular-nums text-muted">
-              de {sedes.length || 20} sedes en operación
-            </p>
-          </div>
-        </Link>
-      </section>
-
-      {/* Composición asimétrica: cola de excepciones activas (60%) + estado de complejos (40%) */}
-      <div className="grid gap-6 lg:grid-cols-[1.45fr_1fr]">
+      {/* Composición equilibrada: excepciones activas (7 cols) + salud operativa (5 cols), alineadas arriba */}
+      <div className="grid items-start gap-6 lg:grid-cols-12">
         <section
           aria-label="Excepciones operativas activas"
-          className="rounded-md border border-subtle bg-surface"
+          className="rounded-lg border border-subtle bg-surface lg:col-span-7"
         >
-          <div className="flex items-center justify-between gap-3 border-b border-subtle px-5 py-3.5">
+          <div className="flex items-center justify-between gap-3 border-b border-subtle px-5 py-4">
             <div>
               <h2 className="text-h2 text-heading">Excepciones activas</h2>
-              <p className="text-small text-muted">
+              <p className="mt-1 text-small text-muted">
                 {cargando
                   ? "Consultando eventos del circuito…"
                   : totalExcepciones === 0
@@ -278,7 +202,7 @@ export default function ResumenPage() {
             <button
               type="button"
               onClick={() => void cargar()}
-              className="rounded-sm border border-subtle bg-page px-3 py-1.5 text-small font-semibold text-heading transition-colors hover:border-primary"
+              className="rounded-sm border border-subtle bg-page px-3 py-2 text-small font-semibold text-heading transition-colors hover:border-primary"
             >
               Actualizar
             </button>
@@ -298,7 +222,7 @@ export default function ResumenPage() {
           ) : (
             <div className="divide-y divide-subtle">
               {incidenciasVisibles.slice(0, 5).map((inc) => (
-                <div key={`inc-${inc.id}`} className="flex flex-wrap items-start justify-between gap-3 px-5 py-3.5">
+                <div key={`inc-${inc.id}`} className="flex flex-wrap items-start justify-between gap-3 px-5 py-3">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="inline-flex items-center gap-1 rounded-sm border border-danger bg-page px-2 py-0.5 text-small font-semibold text-danger">
@@ -312,7 +236,7 @@ export default function ResumenPage() {
                   </div>
                   <Link
                     href={`/incidencias/${inc.id}`}
-                    className="shrink-0 rounded-sm border border-subtle bg-page px-3 py-1.5 text-small font-semibold text-heading transition-colors hover:border-primary hover:text-primary-ink"
+                    className="shrink-0 rounded-sm border border-subtle bg-page px-3 py-2 text-small font-semibold text-heading transition-colors hover:border-primary hover:text-primary-ink"
                   >
                     Ver bitácora
                   </Link>
@@ -320,13 +244,13 @@ export default function ResumenPage() {
               ))}
 
               {ordenesActivas.slice(0, 4).map((ord) => (
-                <div key={`ord-${ord.id}`} className="flex flex-wrap items-start justify-between gap-3 px-5 py-3.5">
+                <div key={`ord-${ord.id}`} className="flex flex-wrap items-start justify-between gap-3 px-5 py-3">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="inline-flex items-center gap-1 rounded-sm border border-warning bg-page px-2 py-0.5 text-small font-semibold text-warning">
                         ● Orden #{ord.id} · {ESTADO_ORDEN_LABEL[ord.estado]}
                       </span>
-                      <span className="text-small tabular-nums text-muted">
+                      <span className="font-mono text-small tabular-nums text-muted">
                         {formatFecha(ord.fecha_programada)}
                       </span>
                     </div>
@@ -334,7 +258,7 @@ export default function ResumenPage() {
                   </div>
                   <Link
                     href="/ordenes"
-                    className="shrink-0 rounded-sm border border-subtle bg-page px-3 py-1.5 text-small font-semibold text-heading transition-colors hover:border-primary hover:text-primary-ink"
+                    className="shrink-0 rounded-sm border border-subtle bg-page px-3 py-2 text-small font-semibold text-heading transition-colors hover:border-primary hover:text-primary-ink"
                   >
                     Gestionar
                   </Link>
@@ -342,7 +266,7 @@ export default function ResumenPage() {
               ))}
 
               {bajoStock.slice(0, 4).map((prod) => (
-                <div key={`prod-${prod.id}`} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+                <div key={`prod-${prod.id}`} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="inline-flex items-center gap-1 rounded-sm border border-warning bg-page px-2 py-0.5 text-small font-semibold text-warning">
@@ -350,14 +274,14 @@ export default function ResumenPage() {
                       </span>
                       <span className="font-semibold text-heading">{prod.nombre}</span>
                     </div>
-                    <p className="mt-0.5 text-small tabular-nums text-muted">
+                    <p className="mt-1 text-small tabular-nums text-muted">
                       {prod.cine_id ? `${sedePorId.get(prod.cine_id) ?? "Sede"} · ` : ""}
                       Actual: {prod.stock_actual} / Mínimo: {prod.stock_minimo}
                     </p>
                   </div>
                   <Link
                     href={prod.cine_id ? `/productos?cine_id=${prod.cine_id}` : "/productos"}
-                    className="shrink-0 rounded-sm border border-subtle bg-page px-3 py-1.5 text-small font-semibold text-heading transition-colors hover:border-primary hover:text-primary-ink"
+                    className="shrink-0 rounded-sm border border-subtle bg-page px-3 py-2 text-small font-semibold text-heading transition-colors hover:border-primary hover:text-primary-ink"
                   >
                     Reponer
                   </Link>
@@ -367,7 +291,7 @@ export default function ResumenPage() {
           )}
         </section>
 
-        <div className="space-y-5">
+        <div className="lg:col-span-5">
           <RadialTickGauge
             title="Salud operativa del circuito"
             subtitle="Continuidad de salas, equipos y abastecimiento"
@@ -420,50 +344,59 @@ export default function ResumenPage() {
               },
             ]}
           />
-
-          <section
-            aria-label="Directorio rápido de sedes"
-            className="rounded-[12px] border border-subtle bg-surface"
-          >
-          <div className="flex items-center justify-between gap-3 border-b border-subtle px-5 py-3.5">
-            <h2 className="text-h2 text-heading">Complejos del circuito</h2>
-            <Link
-              href="/sedes"
-              className="text-small font-semibold text-primary-ink hover:underline"
-            >
-              Ver todos
-            </Link>
-          </div>
-
-          <div className="divide-y divide-subtle">
-            {sedesListado.map((s) => (
-              <div key={s.id} className="flex items-center justify-between gap-3 px-5 py-3">
-                <div className="min-w-0">
-                  <p className="truncate font-semibold text-heading">{s.nombre}</p>
-                  <p className="text-small tabular-nums text-muted">
-                    {s.ciudad} · {s.total_salas} salas · {s.total_productos} prod.
-                  </p>
-                </div>
-                <div className="flex shrink-0 gap-1.5">
-                  <Link
-                    href={`/productos?cine_id=${s.id}`}
-                    className="rounded-sm border border-subtle bg-page px-2.5 py-1 text-small font-semibold text-heading transition-colors hover:border-primary hover:text-primary-ink"
-                  >
-                    Stock
-                  </Link>
-                  <Link
-                    href={`/turnos?cine_id=${s.id}`}
-                    className="rounded-sm border border-subtle bg-page px-2.5 py-1 text-small font-semibold text-heading transition-colors hover:border-primary hover:text-primary-ink"
-                  >
-                    Turnos
-                  </Link>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
         </div>
       </div>
+
+      {/* Directorio rápido de complejos a ancho completo en grilla limpia de 4 columnas */}
+      <section
+        aria-label="Directorio rápido de sedes"
+        className="rounded-lg border border-subtle bg-surface"
+      >
+        <div className="flex items-center justify-between gap-3 border-b border-subtle px-5 py-4">
+          <div>
+            <h2 className="text-h2 text-heading">Complejos del circuito</h2>
+            <p className="mt-1 text-small text-muted">
+              Accesos directos a inventario de caramelería y cuadrante de turnos por sede
+            </p>
+          </div>
+          <Link
+            href="/sedes"
+            className="shrink-0 text-small font-semibold text-primary-ink hover:underline"
+          >
+            Ver todos
+          </Link>
+        </div>
+
+        <div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
+          {sedesListado.map((s) => (
+            <div
+              key={s.id}
+              className="flex flex-col justify-between gap-3 rounded-sm border border-subtle bg-page p-4"
+            >
+              <div className="min-w-0">
+                <p className="truncate font-semibold text-heading">{s.nombre}</p>
+                <p className="mt-1 text-small tabular-nums text-muted">
+                  {s.ciudad} · {s.total_salas} salas · {s.total_productos} prod.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Link
+                  href={`/productos?cine_id=${s.id}`}
+                  className="flex-1 rounded-sm border border-subtle bg-surface px-3 py-1.5 text-center text-small font-semibold text-heading transition-colors hover:border-primary hover:text-primary-ink"
+                >
+                  Stock
+                </Link>
+                <Link
+                  href={`/turnos?cine_id=${s.id}`}
+                  className="flex-1 rounded-sm border border-subtle bg-surface px-3 py-1.5 text-center text-small font-semibold text-heading transition-colors hover:border-primary hover:text-primary-ink"
+                >
+                  Turnos
+                </Link>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

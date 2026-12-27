@@ -313,8 +313,8 @@ export default function IncidenciaDetallePage() {
 
       {cargando ? (
         <div className="space-y-4">
-          <div className="h-32 animate-pulse rounded-md border border-subtle bg-surface" />
-          <div className="h-72 animate-pulse rounded-md border border-subtle bg-surface" />
+          <div className="h-32 rounded-md border border-subtle bg-surface" />
+          <div className="h-72 rounded-md border border-subtle bg-surface" />
         </div>
       ) : !incidencia ? (
         <div className="rounded-md border border-subtle bg-surface p-8 text-center">
@@ -559,7 +559,7 @@ export default function IncidenciaDetallePage() {
                           </span>
                         </span>
                         {actual && (
-                          <span className="text-[11px] font-semibold uppercase tracking-wide text-primary-ink">
+                          <span className="text-[11px] font-semibold text-primary-ink">
                             Actual
                           </span>
                         )}

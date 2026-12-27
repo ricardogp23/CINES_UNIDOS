@@ -100,7 +100,7 @@ export function Modal({
           aria-modal="true"
           aria-labelledby={titleId}
           aria-describedby={description ? descId : undefined}
-          className={`reveal-panel flex max-h-[calc(100dvh-3.5rem)] w-full flex-col overflow-hidden rounded-lg border border-subtle bg-surface shadow-2xl focus:outline-none ${maxWidthClass}`}
+          className={`reveal-panel flex max-h-[calc(100dvh-3.5rem)] w-full flex-col overflow-hidden rounded-lg border border-subtle bg-surface shadow-float focus:outline-none ${maxWidthClass}`}
         >
           <div className="flex shrink-0 items-start justify-between gap-3 border-b border-subtle px-4 py-3 sm:px-6 sm:py-4">
             <div className="min-w-0">

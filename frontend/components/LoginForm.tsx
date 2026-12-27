@@ -85,7 +85,7 @@ export function LoginForm() {
               />
             </svg>
             <div className="flex flex-col leading-none">
-              <span className="text-h2 font-bold tracking-tight text-heading">
+              <span className="text-h2 font-semibold text-heading">
                 Cines Unidos
               </span>
               <span className="mt-1 text-small font-semibold text-primary-ink">

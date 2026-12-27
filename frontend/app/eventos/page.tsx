@@ -10,6 +10,7 @@ import {
 import { CinesLoaderOverlay } from "@/components/CinesLoaderOverlay";
 import { CinesSuccessOverlay } from "@/components/CinesSuccessOverlay";
 import { Modal } from "@/components/Modal";
+import { MetricSummaryBand, PageHeader } from "@/components/ModuloUI";
 import { useSedeActiva } from "@/context/SedeContext";
 import { api, errorMessage } from "@/lib/api";
 import type {
@@ -551,7 +552,7 @@ export default function EventosB2BPage() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <CinesSuccessOverlay
         visible={exitoOverlay !== null}
         title={exitoOverlay?.title ?? ""}
@@ -564,87 +565,66 @@ export default function EventosB2BPage() {
         }}
       />
 
-      {/* Cabecera */}
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-[24px] font-semibold leading-[1.15] tracking-[-0.02em] text-heading sm:text-[28px]">
-            Alquiler de Salas y Eventos B2B
-          </h1>
-          <p className="mt-1 text-[13px] text-muted sm:text-[14px]">
-            Pipeline comercial, disponibilidad de salas, cotizador IVA 16% / BCV, anticipos y orden operativa para sede
-          </p>
-        </div>
+      <PageHeader
+        title="Alquiler de Salas y Eventos B2B"
+        subtitle="Pipeline comercial, disponibilidad de salas, cotizador IVA 16% / BCV, anticipos y orden operativa para sede"
+        actions={
+          <>
+            <button
+              type="button"
+              disabled={exportando !== null}
+              onClick={() => void handleDescargarPipeline("excel")}
+              className="press-tactile inline-flex h-10 items-center gap-2 rounded-sm border border-subtle bg-surface px-3 text-control font-semibold text-heading hover:border-primary disabled:opacity-60"
+            >
+              Excel
+            </button>
+            <button
+              type="button"
+              disabled={exportando !== null}
+              onClick={() => void handleDescargarPipeline("pdf")}
+              className="press-tactile inline-flex h-10 items-center gap-2 rounded-sm border border-subtle bg-surface px-3 text-control font-semibold text-heading hover:border-primary disabled:opacity-60"
+            >
+              PDF Pipeline
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("cotizador")}
+              className="press-tactile inline-flex h-10 items-center gap-2 rounded-sm bg-primary px-4 text-control font-semibold text-inverse hover:bg-secondary"
+            >
+              + Nuevo Presupuesto
+            </button>
+          </>
+        }
+      />
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            disabled={exportando !== null}
-            onClick={() => void handleDescargarPipeline("excel")}
-            className="press-tactile inline-flex h-10 items-center gap-1.5 rounded-[8px] border border-subtle bg-surface px-3 text-[13px] font-semibold text-heading hover:border-primary disabled:opacity-60"
-          >
-            Excel
-          </button>
-          <button
-            type="button"
-            disabled={exportando !== null}
-            onClick={() => void handleDescargarPipeline("pdf")}
-            className="press-tactile inline-flex h-10 items-center gap-1.5 rounded-[8px] border border-subtle bg-surface px-3.5 text-[13px] font-semibold text-heading hover:border-primary disabled:opacity-60"
-          >
-            PDF Pipeline
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab("cotizador")}
-            className="press-tactile inline-flex h-10 items-center gap-1.5 rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-inverse hover:bg-secondary"
-          >
-            + Nuevo Presupuesto
-          </button>
-        </div>
-      </header>
-
-      {/* 4 KPIs ejecutivos */}
       {resumen && (
-        <section aria-label="Indicadores comerciales B2B" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <div style={{ "--stagger-delay": "0ms" } as CSSProperties} className="panel-stagger rounded-[10px] border border-subtle bg-surface p-4">
-            <p className="text-[11.5px] font-semibold text-muted">Pipeline activo (Con IVA)</p>
-            <p className="mt-1 text-[22px] font-bold leading-none tabular-nums text-heading sm:text-[26px]">
-              <AnimatedNumber value={resumen.pipeline_total_con_iva_usd} format="usd" duration={540} />
-            </p>
-            <p className="mt-1.5 text-[11.5px] tabular-nums text-muted">
-              {resumen.total_eventos} eventos · {fmtBs(resumen.pipeline_total_con_iva_bs)}
-            </p>
-          </div>
-
-          <div style={{ "--stagger-delay": "45ms" } as CSSProperties} className="panel-stagger rounded-[10px] border border-subtle bg-surface p-4">
-            <p className="text-[11.5px] font-semibold text-muted">Ingresos confirmados</p>
-            <p className="mt-1 text-[22px] font-bold leading-none tabular-nums text-success sm:text-[26px]">
-              <AnimatedNumber value={resumen.ingresos_confirmados_usd} format="usd" duration={540} />
-            </p>
-            <p className="mt-1.5 text-[11.5px] tabular-nums text-muted">
-              {resumen.eventos_confirmados} cerrados · Tasa cierre {Number(resumen.tasa_cierre_pct).toFixed(0)}%
-            </p>
-          </div>
-
-          <div style={{ "--stagger-delay": "90ms" } as CSSProperties} className="panel-stagger rounded-[10px] border border-subtle bg-surface p-4">
-            <p className="text-[11.5px] font-semibold text-muted">Anticipos cobrados</p>
-            <p className="mt-1 text-[22px] font-bold leading-none tabular-nums text-primary-ink sm:text-[26px]">
-              <AnimatedNumber value={resumen.anticipos_cobrados_usd} format="usd" duration={540} />
-            </p>
-            <p className="mt-1.5 text-[11.5px] tabular-nums text-muted">
-              Por cobrar: {fmtUsd(resumen.saldo_por_cobrar_usd)}
-            </p>
-          </div>
-
-          <div style={{ "--stagger-delay": "135ms" } as CSSProperties} className="panel-stagger rounded-[10px] border border-subtle bg-surface p-4">
-            <p className="text-[11.5px] font-semibold text-muted">Asistentes proyectados</p>
-            <p className="mt-1 text-[22px] font-bold leading-none tabular-nums text-heading sm:text-[26px]">
-              <AnimatedNumber value={resumen.asistentes_totales} format="int" duration={500} />
-            </p>
-            <p className="mt-1.5 text-[11.5px] tabular-nums text-muted">
-              BCV: Bs. {Number(resumen.tasa_bcv_vigente).toFixed(2)}/USD
-            </p>
-          </div>
-        </section>
+        <MetricSummaryBand
+          ariaLabel="Indicadores comerciales B2B"
+          items={[
+            {
+              label: "Pipeline activo (Con IVA)",
+              value: <AnimatedNumber value={resumen.pipeline_total_con_iva_usd} format="usd" duration={540} />,
+              subLeft: `${resumen.total_eventos} eventos · ${fmtBs(resumen.pipeline_total_con_iva_bs)}`,
+            },
+            {
+              label: "Ingresos confirmados",
+              value: <AnimatedNumber value={resumen.ingresos_confirmados_usd} format="usd" duration={540} />,
+              subLeft: `${resumen.eventos_confirmados} cerrados · Tasa cierre ${Number(resumen.tasa_cierre_pct).toFixed(0)}%`,
+              tone: "success",
+            },
+            {
+              label: "Anticipos cobrados",
+              value: <AnimatedNumber value={resumen.anticipos_cobrados_usd} format="usd" duration={540} />,
+              subLeft: `Por cobrar: ${fmtUsd(resumen.saldo_por_cobrar_usd)}`,
+              tone: "primary",
+            },
+            {
+              label: "Asistentes proyectados",
+              value: <AnimatedNumber value={resumen.asistentes_totales} format="int" duration={500} />,
+              subLeft: `BCV: Bs. ${Number(resumen.tasa_bcv_vigente).toFixed(2)}/USD`,
+            },
+          ]}
+        />
       )}
 
       {/* Barra de pestañas deslizante + Filtros */}
@@ -1408,7 +1388,7 @@ export default function EventosB2BPage() {
               </dl>
 
               <div>
-                <p className="text-[11.5px] font-semibold uppercase tracking-wide text-muted">Total Presupuesto Con IVA</p>
+                <p className="text-[11.5px] font-semibold text-muted">Total Presupuesto Con IVA</p>
                 <p className="mt-1 text-[28px] font-bold leading-none tabular-nums text-heading">
                   {fmtUsd(calcCotizador.totalUsd)}
                 </p>

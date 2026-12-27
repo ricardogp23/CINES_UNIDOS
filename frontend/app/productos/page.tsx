@@ -491,7 +491,7 @@ export default function ProductosPage() {
                 <col className="lg:w-[112px]" />
               </colgroup>
               <thead>
-                <tr className="border-b border-subtle bg-secondary text-small font-semibold text-inverse">
+                <tr className="border-b border-subtle bg-thead text-small font-semibold text-thead-text">
                   <th className="px-3 py-3">Producto</th>
                   <th className="px-2.5 py-3">Categoría</th>
                   <th className="px-2.5 py-3 text-right">Precio (USD / Bs.)</th>
@@ -506,7 +506,7 @@ export default function ProductosPage() {
                   [1, 2, 3, 4, 5, 6].map((n) => (
                     <tr key={n}>
                       <td colSpan={7} className="px-4 py-3.5">
-                        <div className="h-6 w-full animate-pulse rounded-sm bg-page" />
+                        <div className="h-6 w-full rounded-sm bg-page" />
                       </td>
                     </tr>
                   ))

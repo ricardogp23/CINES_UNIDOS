@@ -24,12 +24,12 @@ interface NavGroup {
 }
 
 const iconProps = {
-  width: 17,
-  height: 17,
+  width: 16,
+  height: 16,
   viewBox: "0 0 24 24",
   fill: "none",
   stroke: "currentColor",
-  strokeWidth: 1.8,
+  strokeWidth: 1.6,
   strokeLinecap: "round" as const,
   strokeLinejoin: "round" as const,
   "aria-hidden": true,
@@ -395,14 +395,14 @@ export function Sidebar({
             <Link
               href="/resumen"
               onClick={onCloseMobile}
-              className="flex min-w-0 items-center gap-2.5"
+              className="flex min-w-0 items-center gap-2"
             >
               <BrandIsotipo className="h-7 w-7 flex-shrink-0" />
               <div className="min-w-0 leading-tight">
-                <div className="flex items-center gap-1.5">
-                  <p className="truncate text-body font-bold text-shell-text">Cines Unidos</p>
+                <div className="flex items-center gap-2">
+                  <p className="truncate text-body font-semibold text-shell-text">Cines Unidos</p>
                   {process.env.NEXT_PUBLIC_APP_ENV === "qa" && (
-                    <span className="inline-flex flex-shrink-0 items-center rounded-sm bg-warning px-1.5 py-0.5 text-[11px] font-bold leading-none text-inverse">
+                    <span className="inline-flex flex-shrink-0 items-center rounded-sm bg-warning px-2 py-0.5 text-small font-semibold leading-none text-inverse">
                       QA
                     </span>
                   )}
@@ -445,7 +445,7 @@ export function Sidebar({
       <nav
         ref={isDesktop ? desktopNavRef : undefined}
         aria-label="Navegación principal"
-        className={`relative flex-1 px-2.5 py-3 ${
+        className={`relative flex-1 px-3 py-3 ${
           collapsed ? "overflow-visible" : "sidebar-scroll"
         }`}
       >
@@ -456,16 +456,16 @@ export function Sidebar({
               transform: `translate3d(0, ${pillRect.top}px, 0)`,
               height: `${pillRect.height}px`,
             }}
-            className="sidebar-active-pill pointer-events-none absolute left-2.5 right-2.5 top-0 z-0 rounded-sm bg-primary transition-[transform,height] duration-[280ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
+            className="sidebar-active-pill pointer-events-none absolute left-3 right-3 top-0 z-0 rounded-sm bg-primary transition-[transform,height] duration-[280ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
           />
         )}
         {visibleGroups.map((group, groupIdx) => (
           <div
             key={group.id}
-            className={`relative z-10 ${groupIdx > 0 ? "mt-3 border-t border-shell-border/70 pt-3" : ""}`}
+            className={`relative z-10 ${groupIdx > 0 ? "mt-5" : ""}`}
           >
             {!collapsed && (
-              <p className="mb-1.5 px-2.5 text-small font-semibold text-shell-muted">
+              <p className="mb-2 px-3 text-small font-medium text-shell-muted">
                 {group.label}
               </p>
             )}
@@ -478,7 +478,7 @@ export function Sidebar({
                       href={item.href}
                       onClick={onCloseMobile}
                       aria-current={activo ? "page" : undefined}
-                      className={`press-tactile flex h-9 items-center gap-2.5 rounded-sm px-2.5 text-body font-medium transition-[background-color,color,transform] duration-150 ${
+                      className={`press-tactile flex h-9 items-center gap-2 rounded-sm px-3 text-body font-medium transition-[background-color,color,transform] duration-150 ${
                         collapsed ? "justify-center px-2" : ""
                       } ${
                         activo
@@ -517,7 +517,7 @@ export function Sidebar({
     <>
       <aside
         className={`relative z-30 hidden h-dvh flex-shrink-0 select-none border-r border-shell-border transition-[width] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] lg:block ${
-          isCollapsed ? "w-[68px]" : "w-60"
+          isCollapsed ? "w-16" : "w-60"
         }`}
       >
         {sidebarContent(isCollapsed, true)}

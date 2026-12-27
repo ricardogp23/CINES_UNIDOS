@@ -203,7 +203,7 @@ export default function OrdenesPage() {
       : total;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-subtle pb-4">
         <div>
           <h1 className="text-h1 text-heading">Órdenes de mantenimiento</h1>

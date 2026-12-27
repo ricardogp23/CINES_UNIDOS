@@ -83,7 +83,7 @@ export function ModalDetalleSede({ open, sede, onClose }: ModalDetalleSedeProps)
           <div className="space-y-4">
             {/* Ubicación */}
             <div className="rounded-md border border-subtle bg-page px-4 py-3">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-body">
+              <p className="text-[11px] font-bold r text-body">
                 Dirección de la sede
               </p>
               <p className="mt-1 text-body font-medium text-heading">
@@ -94,7 +94,7 @@ export function ModalDetalleSede({ open, sede, onClose }: ModalDetalleSedeProps)
             {/* Métricas rápidas */}
             <div className="grid grid-cols-3 gap-3">
               <div className="rounded-md border border-subtle bg-surface px-3.5 py-3">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-body">
+                <p className="text-[11px] font-semibold text-body">
                   Salas activas
                 </p>
                 <p className="mt-1 text-h2 font-bold tabular-nums text-heading">
@@ -102,7 +102,7 @@ export function ModalDetalleSede({ open, sede, onClose }: ModalDetalleSedeProps)
                 </p>
               </div>
               <div className="rounded-md border border-subtle bg-surface px-3.5 py-3">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-body">
+                <p className="text-[11px] font-semibold text-body">
                   Capacidad
                 </p>
                 <p className="mt-1 text-h2 font-bold tabular-nums text-heading">
@@ -110,7 +110,7 @@ export function ModalDetalleSede({ open, sede, onClose }: ModalDetalleSedeProps)
                 </p>
               </div>
               <div className="rounded-md border border-subtle bg-surface px-3.5 py-3">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-body">
+                <p className="text-[11px] font-semibold text-body">
                   Caramelería
                 </p>
                 <p className="mt-1 text-h2 font-bold tabular-nums text-heading">
@@ -122,7 +122,7 @@ export function ModalDetalleSede({ open, sede, onClose }: ModalDetalleSedeProps)
             {/* Salas en modo solo información */}
             <div className="overflow-hidden rounded-md border border-subtle bg-surface">
               <div className="border-b border-subtle bg-page px-4 py-2.5">
-                <h3 className="text-small font-bold uppercase tracking-wide text-heading">
+                <h3 className="text-small font-bold text-heading">
                   Salas del complejo ({salas.length})
                 </h3>
               </div>

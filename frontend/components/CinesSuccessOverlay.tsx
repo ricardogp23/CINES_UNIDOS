@@ -136,13 +136,13 @@ export function CinesSuccessOverlay({
 
           {/* Mensaje limpio y legible flotando sobre el fondo esmerilado */}
           <div className="cines-text-rise flex max-w-sm flex-col items-center text-center">
-            <p className="text-[18px] font-bold tracking-[-0.015em] text-heading">{title}</p>
+            <p className="text-h2 font-semibold text-heading">{title}</p>
             {detail && (
-              <p className="mt-1.5 rounded-sm border border-subtle bg-surface px-3 py-1 text-[12.5px] font-semibold tabular-nums text-heading">
+              <p className="mt-2 rounded-sm border border-subtle bg-surface px-3 py-1 text-control font-semibold tabular-nums text-heading">
                 {detail}
               </p>
             )}
-            <p className="mt-2 text-[10.5px] font-semibold uppercase tracking-[0.15em] text-muted">
+            <p className="mt-2 text-small font-medium text-muted">
               {subtitle}
             </p>
           </div>

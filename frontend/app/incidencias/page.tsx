@@ -573,7 +573,7 @@ export default function IncidenciasPage() {
               <col className="lg:w-[162px]" />
             </colgroup>
             <thead>
-              <tr className="border-b border-subtle bg-secondary text-small font-semibold text-inverse">
+              <tr className="border-b border-subtle bg-thead text-small font-semibold text-thead-text">
                 <th className="px-3 py-3">Caso</th>
                 <th className="px-3 py-3">Asunto / Equipos</th>
                 <th className="px-3 py-3">Sede / Sala</th>
@@ -589,7 +589,7 @@ export default function IncidenciasPage() {
                 [1, 2, 3, 4, 5].map((n) => (
                   <tr key={n}>
                     <td colSpan={8} className="px-4 py-3.5">
-                      <div className="h-5 w-full animate-pulse rounded-sm bg-page" />
+                      <div className="h-5 w-full rounded-sm bg-page" />
                     </td>
                   </tr>
                 ))

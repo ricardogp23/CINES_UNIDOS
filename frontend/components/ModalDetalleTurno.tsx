@@ -176,25 +176,25 @@ export function ModalDetalleTurno({
         <div className="flex flex-col gap-4">
           <dl className="grid gap-3 rounded-md border border-subtle bg-page p-4 text-body sm:grid-cols-2">
             <div>
-              <dt className="text-[11px] font-bold uppercase tracking-wide text-body">Empleado</dt>
+              <dt className="text-[11px] font-bold text-body">Empleado</dt>
               <dd className="font-semibold text-heading">
                 {empleado ? empleado.nombre : `Empleado #${turno.empleado_id}`}
               </dd>
             </div>
             <div>
-              <dt className="text-[11px] font-bold uppercase tracking-wide text-body">Rol</dt>
+              <dt className="text-[11px] font-bold text-body">Rol</dt>
               <dd>{empleado ? ROL_LABEL[empleado.rol] : "sin dato"}</dd>
             </div>
             <div>
-              <dt className="text-[11px] font-bold uppercase tracking-wide text-body">Sede</dt>
+              <dt className="text-[11px] font-bold text-body">Sede</dt>
               <dd className="font-medium text-heading">{sedeNombre}</dd>
             </div>
             <div>
-              <dt className="text-[11px] font-bold uppercase tracking-wide text-body">Área / Puesto</dt>
+              <dt className="text-[11px] font-bold text-body">Área / Puesto</dt>
               <dd className="font-medium text-heading">{AREA_TURNO_LABEL[turno.area]}</dd>
             </div>
             <div className="sm:col-span-2">
-              <dt className="text-[11px] font-bold uppercase tracking-wide text-body">
+              <dt className="text-[11px] font-bold text-body">
                 Cobertura / Salas asignadas
               </dt>
               <dd className="mt-1">
@@ -217,26 +217,26 @@ export function ModalDetalleTurno({
               </dd>
             </div>
             <div>
-              <dt className="text-[11px] font-bold uppercase tracking-wide text-body">Inicio</dt>
+              <dt className="text-[11px] font-bold text-body">Inicio</dt>
               <dd className="tabular-nums font-semibold text-heading">{formatFecha(turno.fecha_inicio)}</dd>
             </div>
             <div>
-              <dt className="text-[11px] font-bold uppercase tracking-wide text-body">Fin</dt>
+              <dt className="text-[11px] font-bold text-body">Fin</dt>
               <dd className="tabular-nums font-semibold text-heading">{formatFecha(turno.fecha_fin)}</dd>
             </div>
             <div>
-              <dt className="text-[11px] font-bold uppercase tracking-wide text-body">Duración</dt>
+              <dt className="text-[11px] font-bold text-body">Duración</dt>
               <dd className="tabular-nums font-semibold text-heading">
                 {duracionHoras(turno).toFixed(1)} horas
               </dd>
             </div>
             <div>
-              <dt className="text-[11px] font-bold uppercase tracking-wide text-body">Estado</dt>
+              <dt className="text-[11px] font-bold text-body">Estado</dt>
               <dd className="font-semibold text-heading">{ESTADO_TURNO_LABEL[turno.estado]}</dd>
             </div>
             {turno.notas && (
               <div className="sm:col-span-2">
-                <dt className="text-[11px] font-bold uppercase tracking-wide text-body">Observaciones</dt>
+                <dt className="text-[11px] font-bold text-body">Observaciones</dt>
                 <dd className="text-heading">{turno.notas}</dd>
               </div>
             )}

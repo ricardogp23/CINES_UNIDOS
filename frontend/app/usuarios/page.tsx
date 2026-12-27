@@ -179,7 +179,7 @@ export default function UsuariosPage() {
       {/* KPIs rápidos */}
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-sm border border-subtle bg-surface px-4 py-3">
-          <p className="text-small font-semibold uppercase tracking-wide text-body">
+          <p className="text-small font-semibold text-body">
             Total mostrados
           </p>
           <p className="mt-1 text-h1 font-bold text-heading tabular-nums">
@@ -187,7 +187,7 @@ export default function UsuariosPage() {
           </p>
         </div>
         <div className="rounded-sm border border-subtle bg-surface px-4 py-3">
-          <p className="text-small font-semibold uppercase tracking-wide text-body">
+          <p className="text-small font-semibold text-body">
             Cuentas activas
           </p>
           <p className="mt-1 text-h1 font-bold text-success tabular-nums">
@@ -195,7 +195,7 @@ export default function UsuariosPage() {
           </p>
         </div>
         <div className="rounded-sm border border-subtle bg-surface px-4 py-3">
-          <p className="text-small font-semibold uppercase tracking-wide text-body">
+          <p className="text-small font-semibold text-body">
             Cuentas inactivas
           </p>
           <p className="mt-1 text-h1 font-bold text-danger tabular-nums">

@@ -7,6 +7,7 @@ import { CuadranteTurnos } from "@/components/CuadranteTurnos";
 import { ExportarReporteButtons } from "@/components/ExportarReporteButtons";
 import { ModalCrearTurno } from "@/components/ModalCrearTurno";
 import { ModalDetalleTurno } from "@/components/ModalDetalleTurno";
+import { MetricSummaryBand } from "@/components/ModuloUI";
 import { useAuth } from "@/context/AuthContext";
 import { api, errorMessage } from "@/lib/api";
 import { AREA_TURNO_LABEL, ROL_LABEL, ROLES_GESTIONAR_TURNOS } from "@/lib/format";
@@ -300,7 +301,7 @@ export default function TurnosPage() {
   const sedeSeleccionada = sedeId ? sedePorId.get(sedeId) ?? null : null;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* Cabecera ejecutiva RRHH */}
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-subtle pb-4">
         <div>
@@ -365,43 +366,33 @@ export default function TurnosPage() {
       </div>
 
       {/* KPIs ejecutivos de la semana */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-sm border border-subtle bg-surface px-4 py-3">
-          <p className="text-small font-semibold text-muted">Turnos en semana</p>
-          <p className="mt-1 font-display text-3xl font-bold tabular-nums text-heading">
-            {kpis.turnosActivos}
-          </p>
-        </div>
-        <div className="rounded-sm border border-subtle bg-surface px-4 py-3">
-          <p className="text-small font-semibold text-muted">Personal programado</p>
-          <p className="mt-1 font-display text-3xl font-bold tabular-nums text-heading">
-            {kpis.personalProgramado}
-            <span className="ml-1 font-sans text-small font-normal text-muted">
-              / {empleadosVisibles.length}
-            </span>
-          </p>
-        </div>
-        <div className="rounded-sm border border-subtle bg-surface px-4 py-3">
-          <p className="text-small font-semibold text-muted">
-            Total horas {sedeSeleccionada ? `· ${sedeSeleccionada.nombre}` : ""}
-          </p>
-          <p className="mt-1 font-display text-3xl font-bold tabular-nums text-secondary-ink">
-            {kpis.totalHoras.toFixed(1)} h
-          </p>
-        </div>
-        <div className="rounded-sm border border-subtle bg-surface px-4 py-3">
-          <p className="text-small font-semibold text-muted">
-            Alertas jornada (&gt;44 h legales)
-          </p>
-          <p
-            className={`mt-1 font-display text-3xl font-bold tabular-nums ${
-              kpis.alertasExceso > 0 ? "text-warning" : "text-success"
-            }`}
-          >
-            {kpis.alertasExceso}
-          </p>
-        </div>
-      </div>
+      <MetricSummaryBand
+        ariaLabel="Indicadores de turnos de la semana"
+        items={[
+          { label: "Turnos en semana", value: kpis.turnosActivos },
+          {
+            label: "Personal programado",
+            value: (
+              <>
+                {kpis.personalProgramado}
+                <span className="ml-1 text-body font-normal text-muted">
+                  / {empleadosVisibles.length}
+                </span>
+              </>
+            ),
+          },
+          {
+            label: `Total horas${sedeSeleccionada ? ` · ${sedeSeleccionada.nombre}` : ""}`,
+            value: `${kpis.totalHoras.toFixed(1)} h`,
+            tone: "primary",
+          },
+          {
+            label: "Alertas jornada (>44 h legales)",
+            value: kpis.alertasExceso,
+            tone: kpis.alertasExceso > 0 ? "warning" : "success",
+          },
+        ]}
+      />
 
       {aviso && (
         <div

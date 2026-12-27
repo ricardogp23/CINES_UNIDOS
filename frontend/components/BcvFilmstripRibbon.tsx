@@ -19,7 +19,7 @@ function formatFechaVe(isoDate: string): string {
   return `${parts[2]}/${parts[1]}/${parts[0]}`;
 }
 
-/** Cinta cinematográfica 35mm animada con la tasa oficial BCV (pausa al pasar el cursor). */
+/** Indicador fijo de cabina con la tasa oficial BCV en fuente tabular monoespaciada. */
 export function BcvFilmstripRibbon() {
   const [tasa, setTasa] = useState<TasaBcv | null>(null);
   const [cargando, setCargando] = useState(true);
@@ -53,85 +53,72 @@ export function BcvFilmstripRibbon() {
   const fechaTexto = tasa?.fecha ? formatFechaVe(tasa.fecha) : "";
   const fuenteTexto = tasa?.fuente ?? "BCV Oficial";
 
-  const frames = [
-    { label: "DÓLAR BCV (USD)", value: usdTexto, accent: true },
-    ...(eurTexto ? [{ label: "EURO BCV (EUR)", value: eurTexto, accent: false }] : []),
-    ...(fechaTexto ? [{ label: "FECHA VALOR", value: fechaTexto, accent: false }] : []),
-    { label: "FUENTE", value: fuenteTexto, accent: false },
-    { label: "CIRCUITO", value: "CINES UNIDOS OPERACIONES", accent: false },
-  ];
-
-  // Duplicamos bloques para un desplazamiento horizontal infinito sin cortes
-  const stripItems = [...frames, ...frames, ...frames, ...frames];
-
   return (
     <div
       role="region"
-      aria-label="Cinta cinematográfica de tasa oficial BCV"
-      className="filmstrip-marquee-wrap relative flex h-11 flex-shrink-0 select-none items-center overflow-hidden border-b border-filmstrip-border bg-filmstrip text-filmstrip-text"
+      aria-label="Tasa oficial BCV"
+      className="flex h-10 flex-shrink-0 items-center justify-between gap-4 border-b border-filmstrip-border bg-filmstrip px-4 text-small text-filmstrip-text sm:px-6"
     >
-      {/* Perforaciones superiores de cinta cinematográfica 35mm */}
-      <div
-        aria-hidden="true"
-        className="filmstrip-perforations pointer-events-none absolute inset-x-0 top-[2px] h-[4px]"
-      />
-      {/* Perforaciones inferiores de cinta cinematográfica 35mm */}
-      <div
-        aria-hidden="true"
-        className="filmstrip-perforations pointer-events-none absolute inset-x-0 bottom-[2px] h-[4px]"
-      />
+      <div className="flex min-w-0 items-center gap-4 overflow-x-auto">
+        <div className="flex shrink-0 items-center gap-2 font-medium text-filmstrip-text">
+          <span
+            aria-hidden="true"
+            className={`h-2 w-2 rounded-full ${
+              tasa?.en_vivo ? "bg-[var(--color-filmstrip-dot)]" : "bg-white/60"
+            }`}
+          />
+          <span>Tasa BCV</span>
+        </div>
 
-      {/* Placa fija izquierda estilo marquesina de cine */}
-      <div className="relative z-10 flex h-full flex-shrink-0 items-center gap-2 border-r border-white/15 bg-primary px-3.5 text-small font-bold uppercase tracking-wider text-inverse">
-        <span
-          aria-hidden="true"
-          className={`h-2 w-2 rounded-full ${
-            tasa?.en_vivo ? "bg-[var(--color-filmstrip-dot)]" : "bg-white/60"
-          }`}
-        />
-        <span>Tasa BCV</span>
-      </div>
+        <span aria-hidden="true" className="h-3 w-px shrink-0 bg-white/15" />
 
-      {/* Cinta horizontal animada (pausa al pasar el cursor) */}
-      <div className="relative flex-1 overflow-hidden py-1.5">
-        <div className="filmstrip-marquee-track items-center">
-          {stripItems.map((item, idx) => (
-            <div
-              key={`${item.label}-${idx}`}
-              className="flex items-center gap-2.5 border-r border-white/15 px-5 text-small"
-            >
-              <span className="font-semibold uppercase tracking-wider text-filmstrip-muted">
-                {item.label}:
-              </span>
-              <span
-                className={`tabular-nums ${
-                  item.accent
-                    ? "font-bold text-filmstrip-text"
-                    : "font-medium text-filmstrip-text/90"
-                }`}
-              >
-                {item.value}
+        <div className="flex shrink-0 items-center gap-2">
+          <span className="text-filmstrip-muted">USD</span>
+          <span className="font-mono font-semibold tabular-nums text-filmstrip-text">
+            {usdTexto}
+          </span>
+        </div>
+
+        {eurTexto && (
+          <>
+            <span aria-hidden="true" className="hidden h-3 w-px shrink-0 bg-white/15 sm:block" />
+            <div className="hidden shrink-0 items-center gap-2 sm:flex">
+              <span className="text-filmstrip-muted">EUR</span>
+              <span className="font-mono tabular-nums text-filmstrip-text/90">
+                {eurTexto}
               </span>
             </div>
-          ))}
-        </div>
+          </>
+        )}
+
+        {fechaTexto && (
+          <>
+            <span aria-hidden="true" className="hidden h-3 w-px shrink-0 bg-white/15 md:block" />
+            <div className="hidden shrink-0 items-center gap-2 md:flex">
+              <span className="text-filmstrip-muted">Fecha</span>
+              <span className="font-mono tabular-nums text-filmstrip-muted">{fechaTexto}</span>
+            </div>
+          </>
+        )}
+
+        <span aria-hidden="true" className="hidden h-3 w-px shrink-0 bg-white/15 lg:block" />
+        <span className="hidden shrink-0 text-filmstrip-muted lg:inline">{fuenteTexto}</span>
       </div>
 
-      {/* Botón discreto de actualización manual a la derecha */}
       <button
         type="button"
         onClick={() => void cargarTasa(true)}
         disabled={refrescando}
         title="Actualizar tasa BCV ahora"
-        className="relative z-10 flex h-full flex-shrink-0 items-center gap-1.5 border-l border-white/15 bg-filmstrip-btn px-3 text-small font-semibold text-filmstrip-text/90 transition-colors hover:bg-secondary disabled:opacity-60"
+        className="flex h-7 shrink-0 items-center gap-2 rounded-sm border border-white/15 bg-filmstrip-btn px-3 text-small font-medium text-filmstrip-text/90 transition-colors hover:bg-secondary disabled:opacity-60"
       >
         <svg
-          width="13"
-          height="13"
+          width="14"
+          height="14"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="2.1"
+          strokeWidth="1.6"
           strokeLinecap="round"
           strokeLinejoin="round"
           aria-hidden="true"

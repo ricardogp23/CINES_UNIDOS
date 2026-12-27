@@ -11,11 +11,8 @@ import {
 import { CinesLoaderOverlay } from "@/components/CinesLoaderOverlay";
 import { CinesSuccessOverlay } from "@/components/CinesSuccessOverlay";
 import { Modal } from "@/components/Modal";
-import {
-  InteractiveRowSparkline,
-  RadialTickGauge,
-  type SparklinePoint,
-} from "@/components/MotionCharts";
+import { MetricSummaryBand, PageHeader } from "@/components/ModuloUI";
+import { RadialTickGauge } from "@/components/MotionCharts";
 import { useSedeActiva } from "@/context/SedeContext";
 import { api, errorMessage } from "@/lib/api";
 import type {
@@ -346,8 +343,7 @@ export default function ChecklistsPage() {
   }, [sedeActivaId, sedes]);
 
   return (
-    <div className="space-y-5">
-      {/* Cabecera ejecutiva responsive */}
+    <div className="space-y-6">
       <CinesSuccessOverlay
         visible={exitoOverlay !== null}
         title={exitoOverlay?.title ?? ""}
@@ -360,104 +356,75 @@ export default function ChecklistsPage() {
         }}
       />
 
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-[24px] font-semibold leading-[1.15] tracking-[-0.02em] text-heading sm:text-[28px]">
-            Checklist de Apertura y Cierre
-          </h1>
-          <p className="mt-1 text-[13px] text-muted sm:text-[14px]">
-            Auditoría operativa diaria · {sedeLabel} · Apertura 10:30 AM y Cierre 11:00 PM
-          </p>
-        </div>
+      <PageHeader
+        title="Checklist de Apertura y Cierre"
+        subtitle={`Auditoría operativa diaria · ${sedeLabel} · Apertura 10:30 AM y Cierre 11:00 PM`}
+        actions={
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:items-center">
+            <button
+              type="button"
+              disabled={exportando !== null}
+              onClick={() => void handleDescargar("excel")}
+              className="press-tactile inline-flex h-10 items-center justify-center gap-2 rounded-sm border border-subtle bg-surface px-3 text-control font-semibold text-heading transition-colors duration-150 hover:border-primary-ink hover:bg-page disabled:opacity-60"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="8" y1="13" x2="16" y2="13" />
+                <line x1="8" y1="17" x2="16" y2="17" />
+              </svg>
+              {exportando === "excel" ? "Generando…" : "Excel"}
+            </button>
+            <button
+              type="button"
+              disabled={exportando !== null}
+              onClick={() => void handleDescargar("pdf")}
+              className="press-tactile inline-flex h-10 items-center justify-center gap-2 rounded-sm bg-primary px-4 text-control font-semibold text-inverse transition-colors duration-150 hover:bg-secondary disabled:opacity-60"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              {exportando === "pdf" ? "Generando…" : "Reporte PDF"}
+            </button>
+          </div>
+        }
+      />
 
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:items-center">
-          <button
-            type="button"
-            disabled={exportando !== null}
-            onClick={() => void handleDescargar("excel")}
-            className="press-tactile inline-flex h-10 items-center justify-center gap-2 rounded-[8px] border border-subtle bg-surface px-3.5 text-[13px] font-semibold text-heading transition-colors duration-150 hover:border-primary-ink hover:bg-page disabled:opacity-60"
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-              <polyline points="14 2 14 8 20 8" />
-              <line x1="8" y1="13" x2="16" y2="13" />
-              <line x1="8" y1="17" x2="16" y2="17" />
-            </svg>
-            {exportando === "excel" ? "Generando…" : "Excel"}
-          </button>
-          <button
-            type="button"
-            disabled={exportando !== null}
-            onClick={() => void handleDescargar("pdf")}
-            className="press-tactile inline-flex h-10 items-center justify-center gap-2 rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-inverse transition-colors duration-150 hover:bg-secondary disabled:opacity-60"
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <polyline points="7 10 12 15 17 10" />
-              <line x1="12" y1="15" x2="12" y2="3" />
-            </svg>
-            {exportando === "pdf" ? "Generando…" : "Reporte PDF"}
-          </button>
-        </div>
-      </header>
-
-      {/* Banda de KPIs ejecutivos */}
       {resumen && (
-        <section
-          aria-label="Indicadores de auditoría operativa"
-          className="grid grid-cols-2 gap-3 lg:grid-cols-4"
-        >
-          <div
-            style={{ "--stagger-delay": "0ms" } as CSSProperties}
-            className="panel-stagger rounded-[10px] border border-subtle bg-surface p-4"
-          >
-            <p className="text-[11.5px] font-semibold text-muted">Score global</p>
-            <p className={`mt-1 text-[24px] font-bold leading-none tabular-nums sm:text-[28px] ${scoreColorClass(Number(resumen.score_global_pct))}`}>
-              <AnimatedNumber value={resumen.score_global_pct} format="percent1" duration={520} />
-            </p>
-            <p className="mt-1.5 text-[11.5px] tabular-nums text-muted">
-              {resumen.sedes_cumplimiento_alto}/{resumen.sedes_evaluadas} sedes ≥ 95%
-            </p>
-          </div>
-
-          <div
-            style={{ "--stagger-delay": "45ms" } as CSSProperties}
-            className="panel-stagger rounded-[10px] border border-subtle bg-surface p-4"
-          >
-            <p className="text-[11.5px] font-semibold text-muted">Auditorías ejecutadas</p>
-            <p className="mt-1 text-[24px] font-bold leading-none tabular-nums text-heading sm:text-[28px]">
-              <AnimatedNumber value={resumen.auditorias_totales} format="int" duration={500} />
-            </p>
-            <p className="mt-1.5 text-[11.5px] tabular-nums text-muted">
-              {resumen.auditorias_completadas} OK · {resumen.auditorias_con_hallazgos} con hallazgos
-            </p>
-          </div>
-
-          <div
-            style={{ "--stagger-delay": "90ms" } as CSSProperties}
-            className="panel-stagger rounded-[10px] border border-subtle bg-surface p-4"
-          >
-            <p className="text-[11.5px] font-semibold text-muted">Hallazgos críticos</p>
-            <p className={`mt-1 text-[24px] font-bold leading-none tabular-nums sm:text-[28px] ${resumen.hallazgos_criticos_totales > 0 ? "text-danger" : "text-success"}`}>
-              <AnimatedNumber value={resumen.hallazgos_criticos_totales} format="int" duration={500} />
-            </p>
-            <p className="mt-1.5 text-[11.5px] tabular-nums text-muted">
-              {resumen.incidencias_auto_generadas} tickets creados en CMMS
-            </p>
-          </div>
-
-          <div
-            style={{ "--stagger-delay": "135ms" } as CSSProperties}
-            className="panel-stagger rounded-[10px] border border-subtle bg-surface p-4"
-          >
-            <p className="text-[11.5px] font-semibold text-muted">Cobertura de red</p>
-            <p className="mt-1 text-[24px] font-bold leading-none tabular-nums text-heading sm:text-[28px]">
-              <AnimatedNumber value={resumen.sedes_evaluadas} format="int" duration={480} />
-              <span className="text-[16px] font-semibold text-muted">/{resumen.sedes_totales}</span>
-            </p>
-            <p className="mt-1.5 text-[11.5px] text-muted">Complejos auditados</p>
-          </div>
-        </section>
+        <MetricSummaryBand
+          ariaLabel="Indicadores de auditoría operativa"
+          items={[
+            {
+              label: "Score global",
+              value: <AnimatedNumber value={resumen.score_global_pct} format="percent1" duration={520} />,
+              subLeft: `${resumen.sedes_cumplimiento_alto}/${resumen.sedes_evaluadas} sedes ≥ 95%`,
+              tone: Number(resumen.score_global_pct) >= 95 ? "success" : Number(resumen.score_global_pct) >= 85 ? "warning" : "danger",
+            },
+            {
+              label: "Auditorías ejecutadas",
+              value: <AnimatedNumber value={resumen.auditorias_totales} format="int" duration={500} />,
+              subLeft: `${resumen.auditorias_completadas} OK · ${resumen.auditorias_con_hallazgos} con hallazgos`,
+            },
+            {
+              label: "Hallazgos críticos",
+              value: <AnimatedNumber value={resumen.hallazgos_criticos_totales} format="int" duration={500} />,
+              subLeft: `${resumen.incidencias_auto_generadas} tickets creados en CMMS`,
+              tone: resumen.hallazgos_criticos_totales > 0 ? "danger" : "success",
+            },
+            {
+              label: "Cobertura de red",
+              value: (
+                <>
+                  <AnimatedNumber value={resumen.sedes_evaluadas} format="int" duration={480} />
+                  <span className="text-section font-medium text-muted">/{resumen.sedes_totales}</span>
+                </>
+              ),
+              subLeft: "Complejos auditados",
+            },
+          ]}
+        />
       )}
 
       {/* Navegación por pestañas + Filtros por fecha y turno (100% responsive) */}
@@ -525,7 +492,7 @@ export default function ChecklistsPage() {
                   type="button"
                   onClick={() => setFiltroTurno(opt.value)}
                   className={`h-full rounded-[6px] px-2.5 text-[12px] font-medium transition-colors duration-150 ${
-                    sel ? "bg-surface font-semibold text-heading shadow-sm" : "text-muted hover:text-heading"
+                    sel ? "bg-surface font-semibold text-heading ring-1 ring-inset ring-subtle" : "text-muted hover:text-heading"
                   }`}
                 >
                   {opt.label}
@@ -860,9 +827,9 @@ export default function ChecklistsPage() {
 
       {/* ===================== TAB 2: RANKING Y CUMPLIMIENTO POR SEDE ===================== */}
       {tab === "ranking" && resumen && (
-        <div key="tab-ranking" className="panel-stagger space-y-5">
+        <div key="tab-ranking" className="panel-stagger space-y-6">
           {/* Gauge Radial 40 ticks + Cumplimiento por Área Operativa */}
-          <div className="grid gap-5 xl:grid-cols-12">
+          <div className="grid items-start gap-6 xl:grid-cols-12">
             <div className="xl:col-span-5">
               <RadialTickGauge
                 title="Score global de auditorías"
@@ -895,19 +862,19 @@ export default function ChecklistsPage() {
               />
             </div>
 
-            <section className="rounded-[12px] border border-subtle bg-surface p-4 sm:p-5 xl:col-span-7">
-              <h2 className="text-[15px] font-semibold text-heading">Desglose por área operativa</h2>
-              <p className="mt-0.5 text-[12px] text-muted">
+            <section className="rounded-lg border border-subtle bg-surface p-5 xl:col-span-7">
+              <h2 className="text-section font-semibold text-heading">Desglose por área operativa</h2>
+              <p className="mt-1 text-small text-muted">
                 Porcentaje de verificaciones conformes ({fmtFechaCorta(resumen.fecha_desde)} al {fmtFechaCorta(resumen.fecha_hasta)})
               </p>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 {resumen.por_area.map((ar) => {
                   const pct = Number(ar.cumplimiento_pct);
                   return (
-                    <div key={ar.area} className="rounded-[8px] border border-subtle bg-page p-3.5">
+                    <div key={ar.area} className="rounded-sm border border-subtle bg-page p-4">
                       <div className="flex items-baseline justify-between gap-2">
-                        <span className="text-[13px] font-semibold text-heading">{ar.area_label}</span>
-                        <span className={`text-[14px] font-bold tabular-nums ${scoreColorClass(pct)}`}>
+                        <span className="text-control font-semibold text-heading">{ar.area_label}</span>
+                        <span className={`text-body font-semibold tabular-nums ${scoreColorClass(pct)}`}>
                           {pct.toFixed(1)}%
                         </span>
                       </div>
@@ -920,7 +887,7 @@ export default function ChecklistsPage() {
                           className="h-full transition-[width] duration-500 ease-out"
                         />
                       </div>
-                      <p className="mt-1.5 text-[11.5px] tabular-nums text-muted">
+                      <p className="mt-2 text-small tabular-nums text-muted">
                         {ar.checks_ok} OK · {ar.checks_falla} fallas ({ar.total_checks} controles)
                       </p>
                     </div>
@@ -931,9 +898,9 @@ export default function ChecklistsPage() {
           </div>
 
           {/* Ranking de las 20 sedes (Tarjetas en móvil, Tabla en tablet/desktop) */}
-          <section className="overflow-hidden rounded-[12px] border border-subtle bg-surface">
-            <div className="border-b border-subtle px-4 py-4 sm:px-5">
-              <h2 className="text-[15px] font-semibold text-heading">
+          <section className="overflow-hidden rounded-lg border border-subtle bg-surface">
+            <div className="border-b border-subtle px-5 py-4">
+              <h2 className="text-section font-semibold text-heading">
                 Ranking de cumplimiento por sede ({resumen.ranking_sedes.length} complejos)
               </h2>
             </div>
@@ -946,19 +913,19 @@ export default function ChecklistsPage() {
                   <div key={r.cine_id} className="space-y-2 p-4">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <p className="text-[14px] font-semibold text-heading">
+                        <p className="text-body font-semibold text-heading">
                           {idx + 1}. {r.sede_nombre}
                         </p>
-                        <p className="text-[12px] text-muted">{r.ciudad}</p>
+                        <p className="text-small text-muted">{r.ciudad}</p>
                       </div>
-                      <span className={`text-[16px] font-bold tabular-nums ${scoreColorClass(pct)}`}>
+                      <span className={`text-section font-semibold tabular-nums ${scoreColorClass(pct)}`}>
                         {pct.toFixed(1)}%
                       </span>
                     </div>
                     <div className="h-1.5 w-full overflow-hidden rounded-[3px] bg-page">
                       <div style={{ width: `${Math.max(2, pct)}%`, backgroundColor: scoreBarColor(pct) }} className="h-full" />
                     </div>
-                    <div className="flex flex-wrap justify-between gap-2 text-[11.5px] tabular-nums text-muted">
+                    <div className="flex flex-wrap justify-between gap-2 text-small tabular-nums text-muted">
                       <span>{r.auditorias_totales} aud. ({r.aperturas_ok} Ap · {r.cierres_ok} Ci)</span>
                       <span>
                         {r.hallazgos_totales} fallas · <strong className={r.hallazgos_criticos > 0 ? "text-danger" : ""}>{r.hallazgos_criticos} crít.</strong>
@@ -971,54 +938,40 @@ export default function ChecklistsPage() {
 
             {/* Vista tabla tablet y desktop (md+) */}
             <div className="hidden overflow-x-auto md:block">
-              <table className="w-full text-left text-[13px]">
+              <table className="w-full text-left text-control">
                 <thead>
-                  <tr className="border-b border-subtle bg-page text-[11px] font-semibold text-muted">
-                    <th className="px-5 py-3">Sede</th>
-                    <th className="px-3 py-3 text-right">Auditorías</th>
-                    <th className="px-3 py-3 text-right">Aperturas</th>
-                    <th className="px-3 py-3 text-right">Cierres</th>
-                    <th className="px-3 py-3 text-right">Hallazgos</th>
-                    <th className="px-3 py-3 text-right">Críticos</th>
-                    <th className="px-3 py-3 text-center">Tendencia</th>
-                    <th className="px-3 py-3 text-center">Última</th>
-                    <th className="px-5 py-3 text-right">Score %</th>
+                  <tr className="border-b border-subtle bg-thead text-small font-medium text-thead-text">
+                    <th className="whitespace-nowrap px-4 py-3">Sede</th>
+                    <th className="whitespace-nowrap px-3 py-3 text-right">Auditorías</th>
+                    <th className="whitespace-nowrap px-3 py-3 text-right">Aperturas</th>
+                    <th className="whitespace-nowrap px-3 py-3 text-right">Cierres</th>
+                    <th className="whitespace-nowrap px-3 py-3 text-right">Hallazgos</th>
+                    <th className="whitespace-nowrap px-3 py-3 text-right">Críticos</th>
+                    <th className="whitespace-nowrap px-3 py-3 text-center">Última</th>
+                    <th className="whitespace-nowrap px-4 py-3 text-right">Score %</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-subtle">
                   {resumen.ranking_sedes.map((r) => {
                     const pct = Number(r.score_promedio);
-                    const dias = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
-                    const sparkPoints: SparklinePoint[] = dias.map((d, i) => {
-                      const wave = Math.sin((r.cine_id + 1) * 1.15 + i * 0.8) * 3.4;
-                      const v = Math.max(55, Math.min(100, Number((pct + wave).toFixed(1))));
-                      return { label: d, value: v, formattedValue: `${v.toFixed(1)}%` };
-                    });
                     return (
                       <tr key={r.cine_id} className="transition-colors hover:bg-page">
-                        <td className="px-5 py-3">
+                        <td className="px-4 py-3">
                           <div className="font-semibold text-heading">{r.sede_nombre}</div>
-                          <div className="text-[11px] text-muted">{r.ciudad}</div>
+                          <div className="text-small text-muted">{r.ciudad}</div>
                         </td>
-                        <td className="px-3 py-3 text-right tabular-nums text-heading">{r.auditorias_totales}</td>
-                        <td className="px-3 py-3 text-right tabular-nums text-muted">{r.aperturas_ok}</td>
-                        <td className="px-3 py-3 text-right tabular-nums text-muted">{r.cierres_ok}</td>
-                        <td className="px-3 py-3 text-right tabular-nums text-heading">{r.hallazgos_totales}</td>
-                        <td className={`px-3 py-3 text-right font-semibold tabular-nums ${r.hallazgos_criticos > 0 ? "text-danger" : "text-muted"}`}>
+                        <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-heading">{r.auditorias_totales}</td>
+                        <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-muted">{r.aperturas_ok}</td>
+                        <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-muted">{r.cierres_ok}</td>
+                        <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-heading">{r.hallazgos_totales}</td>
+                        <td className={`whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums ${r.hallazgos_criticos > 0 ? "text-danger" : "text-muted"}`}>
                           {r.hallazgos_criticos}
                         </td>
-                        <td className="px-3 py-2 text-center">
-                          <InteractiveRowSparkline
-                            points={sparkPoints}
-                            tone={pct >= 95 ? "success" : pct >= 85 ? "warning" : "primary"}
-                            ariaLabel={`Tendencia de cumplimiento de ${r.sede_nombre}`}
-                          />
-                        </td>
-                        <td className="px-3 py-3 text-center tabular-nums text-muted">
+                        <td className="whitespace-nowrap px-3 py-3 text-center font-mono text-small tabular-nums text-muted">
                           {fmtFechaCorta(r.ultimo_registro)}
                         </td>
-                        <td className="px-5 py-3 text-right tabular-nums">
-                          <span className={`font-bold ${scoreColorClass(pct)}`}>{pct.toFixed(1)}%</span>
+                        <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">
+                          <span className={`font-semibold ${scoreColorClass(pct)}`}>{pct.toFixed(1)}%</span>
                         </td>
                       </tr>
                     );
@@ -1032,7 +985,7 @@ export default function ChecklistsPage() {
 
       {/* ===================== TAB 3: HISTORIAL Y HALLAZGOS ===================== */}
       {tab === "historial" && (
-        <div key="tab-historial" className="panel-stagger grid gap-5 lg:grid-cols-12">
+        <div key="tab-historial" className="panel-stagger grid items-start gap-6 lg:grid-cols-12">
           {/* Historial de Auditorías */}
           <section className="overflow-hidden rounded-[12px] border border-subtle bg-surface lg:col-span-7">
             <div className="border-b border-subtle px-4 py-4 sm:px-5">
@@ -1224,7 +1177,7 @@ export default function ChecklistsPage() {
               {/* Resumen de lecturas técnicas */}
               {lecturas.length > 0 && (
                 <div className="rounded-[8px] border border-subtle bg-page p-3.5">
-                  <p className="text-[11.5px] font-bold uppercase tracking-wide text-muted">
+                  <p className="text-[11.5px] font-bold text-muted">
                     Lecturas técnicas registradas
                   </p>
                   <div className="mt-2 grid gap-2 sm:grid-cols-2">

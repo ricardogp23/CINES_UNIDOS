@@ -390,7 +390,7 @@ export function CombosBomPanel({
       <section className="overflow-hidden rounded-[12px] border border-subtle bg-surface">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[960px] border-collapse text-left text-[12.5px]">
-            <thead className="border-b border-subtle bg-secondary text-[11px] font-semibold uppercase tracking-wide text-inverse">
+            <thead className="border-b border-subtle bg-thead text-small font-medium text-thead-text">
               <tr>
                 <th className="px-4 py-2.5">Combo / Modo Inventario</th>
                 <th className="px-3.5 py-2.5">Receta (Productos Componentes)</th>

@@ -156,7 +156,7 @@ export function ModalDetalleProducto({
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
-          className="reveal-panel flex h-[calc(100dvh-2.5rem)] w-[96vw] max-w-[1440px] flex-col overflow-hidden rounded-lg border border-subtle bg-surface shadow-2xl"
+          className="reveal-panel flex h-[calc(100dvh-2.5rem)] w-[96vw] max-w-[1440px] flex-col overflow-hidden rounded-lg border border-subtle bg-surface shadow-float"
         >
         {/* Cabecera superior fija con foto protagonista del producto + KPIs */}
         <header className="shrink-0 border-b border-subtle bg-surface px-5 py-4 sm:px-6">
@@ -172,7 +172,7 @@ export function ModalDetalleProducto({
                   <img
                     src={producto.foto_url}
                     alt={producto.nombre}
-                    className="h-full w-full object-contain transition-transform duration-150 group-hover:scale-105"
+                    className="h-full w-full object-contain"
                   />
                   <span className="pointer-events-none absolute bottom-1 right-1 rounded-sm bg-secondary/90 px-1.5 py-0.5 text-[10px] font-semibold text-inverse opacity-0 transition-opacity group-hover:opacity-100">
                     Ampliar
@@ -328,7 +328,7 @@ export function ModalDetalleProducto({
         <div className="min-h-0 flex-1 overflow-auto bg-surface">
           <table className="w-full border-collapse text-left">
             <thead className="sticky top-0 z-10">
-              <tr className="border-b border-subtle bg-secondary text-small font-semibold text-inverse">
+              <tr className="border-b border-subtle bg-thead text-small font-semibold text-thead-text">
                 <th className="px-5 py-3">Tienda / Sede</th>
                 <th className="px-3 py-3 text-right">Precio USD</th>
                 <th className="px-3 py-3 text-right">Depósito</th>
