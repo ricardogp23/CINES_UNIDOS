@@ -11,6 +11,7 @@ import {
   ExportPairButtons,
   InlineAlertBanner,
   MetricSummaryBand,
+  PageHeader,
   SegmentedTabs,
 } from "@/components/ModuloUI";
 import { useSedeActiva } from "@/context/SedeContext";
@@ -306,35 +307,31 @@ export default function BitacoraPage() {
         onComplete={() => setExito(null)}
       />
 
-      {/* Cabecera unificada Operate */}
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-[26px] font-semibold leading-[1.15] tracking-[-0.02em] text-heading sm:text-[28px]">
-            Bitácora Eléctrica, Seguridad y Circulares
-          </h1>
-          <p className="mt-1.5 text-[13.5px] text-muted">
-            Control de plantas eléctricas, combustible, novedades de seguridad y lectura obligatoria de circulares ·{" "}
-            {sedeActiva ? sedeActiva.nombre : `Circuito (${sedes.length || 20} sedes)`}
-          </p>
-        </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <ExportPairButtons exportando={exportando} onExport={(f) => void handleExport(f)} />
-          <button
-            type="button"
-            onClick={() => setModalCircular(true)}
-            className="press-tactile h-10 rounded-[8px] border border-subtle bg-surface px-3.5 text-[13px] font-semibold text-heading transition-colors duration-150 hover:border-primary-ink hover:bg-page"
-          >
-            + Circular
-          </button>
-          <button
-            type="button"
-            onClick={() => setModalEvento(true)}
-            className="press-tactile h-10 rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-inverse transition-colors duration-150 hover:bg-secondary"
-          >
-            + Registrar Novedad
-          </button>
-        </div>
-      </header>
+      <PageHeader
+        title="Bitácora Eléctrica, Seguridad y Circulares"
+        subtitle={`Control de plantas eléctricas, combustible, novedades de seguridad y lectura obligatoria de circulares · ${
+          sedeActiva ? sedeActiva.nombre : `Circuito (${sedes.length || 20} sedes)`
+        }`}
+        actions={
+          <>
+            <ExportPairButtons exportando={exportando} onExport={(f) => void handleExport(f)} />
+            <button
+              type="button"
+              onClick={() => setModalCircular(true)}
+              className="press-tactile h-10 rounded-sm border border-subtle bg-surface px-4 text-control font-semibold text-heading transition-colors duration-150 hover:border-primary-ink hover:bg-page"
+            >
+              + Circular
+            </button>
+            <button
+              type="button"
+              onClick={() => setModalEvento(true)}
+              className="press-tactile h-10 rounded-sm bg-primary px-4 text-control font-semibold text-inverse transition-colors duration-150 hover:bg-secondary"
+            >
+              + Registrar Novedad
+            </button>
+          </>
+        }
+      />
 
       {error && <InlineAlertBanner message={error} />}
 
@@ -386,7 +383,7 @@ export default function BitacoraPage() {
               aria-label="Filtrar categoría"
               value={filtroCategoria}
               onChange={(e) => setFiltroCategoria(e.target.value)}
-              className="h-9 rounded-[8px] border border-subtle bg-surface px-3 text-[12.5px] font-medium text-heading focus:border-primary focus:outline-none"
+              className="h-9 rounded-[8px] border border-subtle bg-surface px-3 text-[12.5px] font-medium text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
             >
               <option value="">Todas las categorías</option>
               {(Object.keys(CAT_BITACORA_LABEL) as CategoriaBitacora[]).map((k) => (
@@ -540,7 +537,7 @@ export default function BitacoraPage() {
         <section className="overflow-hidden rounded-[12px] border border-subtle bg-surface">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[920px] border-collapse text-left text-[12.5px]">
-              <thead className="border-b border-subtle bg-thead text-small font-medium text-thead-text">
+              <thead className="sticky top-0 z-10 border-b border-subtle bg-thead text-small font-medium text-thead-text">
                 <tr>
                   <th className="px-4 py-2.5">Código / Fecha</th>
                   <th className="px-3.5 py-2.5">Sede</th>
@@ -649,7 +646,7 @@ export default function BitacoraPage() {
                 required
                 value={evCineId}
                 onChange={(e) => setEvCineId(Number(e.target.value))}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               >
                 {sedes.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -664,7 +661,7 @@ export default function BitacoraPage() {
                 type="date"
                 value={evFecha}
                 onChange={(e) => setEvFecha(e.target.value)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               />
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -675,7 +672,7 @@ export default function BitacoraPage() {
                   required
                   value={evHoraInicio}
                   onChange={(e) => setEvHoraInicio(e.target.value)}
-                  className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-2 text-[13px] text-heading focus:border-primary focus:outline-none"
+                  className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-2 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                 />
               </div>
               <div>
@@ -684,7 +681,7 @@ export default function BitacoraPage() {
                   type="time"
                   value={evHoraFin}
                   onChange={(e) => setEvHoraFin(e.target.value)}
-                  className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-2 text-[13px] text-heading focus:border-primary focus:outline-none"
+                  className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-2 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                 />
               </div>
             </div>
@@ -696,7 +693,7 @@ export default function BitacoraPage() {
               <select
                 value={evCategoria}
                 onChange={(e) => setEvCategoria(e.target.value as CategoriaBitacora)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               >
                 {(Object.keys(CAT_BITACORA_LABEL) as CategoriaBitacora[]).map((k) => (
                   <option key={k} value={k}>
@@ -710,7 +707,7 @@ export default function BitacoraPage() {
               <select
                 value={evSeveridad}
                 onChange={(e) => setEvSeveridad(e.target.value as SeveridadBitacora)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               >
                 <option value="informativa">Informativa</option>
                 <option value="media">Media</option>
@@ -731,7 +728,7 @@ export default function BitacoraPage() {
                 min="0"
                 value={evHorasPlanta}
                 onChange={(e) => setEvHorasPlanta(e.target.value)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-right text-[13px] text-heading tabular-nums focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-right text-[13px] text-heading tabular-nums focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               />
             </div>
             <div>
@@ -745,7 +742,7 @@ export default function BitacoraPage() {
                 value={evNivelComb}
                 onChange={(e) => setEvNivelComb(e.target.value)}
                 placeholder="0-100"
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-right text-[13px] text-heading tabular-nums focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-right text-[13px] text-heading tabular-nums focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               />
             </div>
             <div>
@@ -759,7 +756,7 @@ export default function BitacoraPage() {
                 value={evLitros}
                 onChange={(e) => setEvLitros(e.target.value)}
                 placeholder="Opcional"
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-right text-[13px] text-heading tabular-nums focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-right text-[13px] text-heading tabular-nums focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               />
             </div>
             <div>
@@ -772,7 +769,7 @@ export default function BitacoraPage() {
                 max="200"
                 value={evFunciones}
                 onChange={(e) => setEvFunciones(e.target.value)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-right text-[13px] text-heading tabular-nums focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-right text-[13px] text-heading tabular-nums focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               />
             </div>
           </div>
@@ -788,7 +785,7 @@ export default function BitacoraPage() {
               value={evDesc}
               onChange={(e) => setEvDesc(e.target.value)}
               placeholder="Detalle de la falla eléctrica, arranque de transferencia ATS, recarga de cisterna o incidente de seguridad…"
-              className="w-full rounded-[8px] border border-subtle bg-surface p-3 text-[13px] text-heading focus:border-primary focus:outline-none"
+              className="w-full rounded-[8px] border border-subtle bg-surface p-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
             />
           </div>
 
@@ -801,7 +798,7 @@ export default function BitacoraPage() {
               value={evAccion}
               onChange={(e) => setEvAccion(e.target.value)}
               placeholder="Ej. Transferencia automática en 12 segundos sin pérdida de proyección"
-              className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus:outline-none"
+              className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
             />
           </div>
 
@@ -843,7 +840,7 @@ export default function BitacoraPage() {
               value={cirTitulo}
               onChange={(e) => setCirTitulo(e.target.value)}
               placeholder="Ej. Protocolo obligatorio de apertura preventiva para estreno fin de semana"
-              className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus:outline-none"
+              className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
             />
           </div>
 
@@ -853,7 +850,7 @@ export default function BitacoraPage() {
               <select
                 value={cirCat}
                 onChange={(e) => setCirCat(e.target.value as CategoriaCircular)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               >
                 {(Object.keys(CAT_CIRCULAR_LABEL) as CategoriaCircular[]).map((k) => (
                   <option key={k} value={k}>
@@ -867,7 +864,7 @@ export default function BitacoraPage() {
               <select
                 value={cirPrio}
                 onChange={(e) => setCirPrio(e.target.value as PrioridadCircular)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               >
                 <option value="normal">Normal</option>
                 <option value="alta">Alta</option>
@@ -882,7 +879,7 @@ export default function BitacoraPage() {
                 type="date"
                 value={cirVigente}
                 onChange={(e) => setCirVigente(e.target.value)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               />
             </div>
           </div>
@@ -898,7 +895,7 @@ export default function BitacoraPage() {
               value={cirContenido}
               onChange={(e) => setCirContenido(e.target.value)}
               placeholder="Redacte las directrices operativas que deberán confirmar las gerencias de cada sede…"
-              className="w-full rounded-[8px] border border-subtle bg-surface p-3 text-[13px] text-heading focus:border-primary focus:outline-none"
+              className="w-full rounded-[8px] border border-subtle bg-surface p-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
             />
           </div>
 
@@ -956,7 +953,7 @@ export default function BitacoraPage() {
                 required
                 value={acuseCineId}
                 onChange={(e) => setAcuseCineId(Number(e.target.value))}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               >
                 {sedes.map((s) => {
                   const yaConfirmada = circularAcuse.acuses.some((a) => a.cine_id === s.id);
@@ -978,7 +975,7 @@ export default function BitacoraPage() {
                 value={acuseComentario}
                 onChange={(e) => setAcuseComentario(e.target.value)}
                 placeholder="Ej. Socializado con supervisores de turno apertura y cierre"
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               />
             </div>
 

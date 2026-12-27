@@ -363,7 +363,7 @@ export function CombosBomPanel({
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
             placeholder="Buscar combo por nombre…"
-            className="h-9 min-w-[220px] flex-1 rounded-[8px] border border-subtle bg-page px-3 text-[13px] text-heading placeholder:text-muted focus:border-primary focus:outline-none sm:max-w-xs"
+            className="h-9 min-w-[220px] flex-1 rounded-[8px] border border-subtle bg-page px-3 text-[13px] text-heading placeholder:text-muted focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60 sm:max-w-xs"
           />
           {resumen && (
             <span className="text-[12px] text-muted">
@@ -390,7 +390,7 @@ export function CombosBomPanel({
       <section className="overflow-hidden rounded-[12px] border border-subtle bg-surface">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[960px] border-collapse text-left text-[12.5px]">
-            <thead className="border-b border-subtle bg-thead text-small font-medium text-thead-text">
+            <thead className="sticky top-0 z-10 border-b border-subtle bg-thead text-small font-medium text-thead-text">
               <tr>
                 <th className="px-4 py-2.5">Combo / Modo Inventario</th>
                 <th className="px-3.5 py-2.5">Receta (Productos Componentes)</th>
@@ -558,7 +558,7 @@ export function CombosBomPanel({
                   value={fNombre}
                   onChange={(e) => setFNombre(e.target.value)}
                   placeholder="Ej. Combo Pareja Estreno"
-                  className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus:outline-none"
+                  className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                 />
               </div>
               <div>
@@ -570,7 +570,7 @@ export function CombosBomPanel({
                   value={fDesc}
                   onChange={(e) => setFDesc(e.target.value)}
                   placeholder="Opcional"
-                  className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus:outline-none"
+                  className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                 />
               </div>
             </div>
@@ -588,7 +588,7 @@ export function CombosBomPanel({
                 required
                 value={fPrecio}
                 onChange={(e) => setFPrecio(e.target.value)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-right text-[13px] font-semibold tabular-nums text-heading focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-right text-[13px] font-semibold tabular-nums text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               />
             </div>
             <div>
@@ -598,7 +598,7 @@ export function CombosBomPanel({
               <select
                 value={fModo}
                 onChange={(e) => setFModo(e.target.value as ModoComboInventario)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[12.5px] font-medium text-heading focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[12.5px] font-medium text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               >
                 <option value="kit_virtual">Kit Virtual (solo rebaja componentes)</option>
                 <option value="cupo_y_componentes">Cupo + Componentes (promo/coleccionable)</option>
@@ -614,7 +614,7 @@ export function CombosBomPanel({
                   min={0}
                   value={fStockCupo}
                   onChange={(e) => setFStockCupo(e.target.value)}
-                  className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-right text-[13px] tabular-nums text-heading focus:border-primary focus:outline-none"
+                  className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-right text-[13px] tabular-nums text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                 />
               </div>
             ) : (
@@ -649,7 +649,7 @@ export function CombosBomPanel({
                     onChange={(e) =>
                       actualizarLinea(idx, { producto_insumo_id: Number(e.target.value) })
                     }
-                    className="h-9 rounded-[6px] border border-subtle bg-surface px-2.5 text-[12.5px] text-heading sm:col-span-6 focus:border-primary focus:outline-none"
+                    className="h-9 rounded-[6px] border border-subtle bg-surface px-2.5 text-[12.5px] text-heading sm:col-span-6 focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                   >
                     {(resumen?.productos_unitarios ?? []).map((u) => (
                       <option key={u.id} value={u.id}>
@@ -664,7 +664,7 @@ export function CombosBomPanel({
                     required
                     value={ln.cantidad_insumo}
                     onChange={(e) => actualizarLinea(idx, { cantidad_insumo: e.target.value })}
-                    className="h-9 rounded-[6px] border border-subtle bg-surface px-2.5 text-right text-[12.5px] font-semibold tabular-nums text-heading sm:col-span-2 focus:border-primary focus:outline-none"
+                    className="h-9 rounded-[6px] border border-subtle bg-surface px-2.5 text-right text-[12.5px] font-semibold tabular-nums text-heading sm:col-span-2 focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                     title="Unidades por combo"
                   />
                   <select
@@ -674,7 +674,7 @@ export function CombosBomPanel({
                         almacen_origen_tipo: e.target.value as AlmacenOrigenBOM,
                       })
                     }
-                    className="h-9 rounded-[6px] border border-subtle bg-surface px-2 text-[12px] text-heading sm:col-span-3 focus:border-primary focus:outline-none"
+                    className="h-9 rounded-[6px] border border-subtle bg-surface px-2 text-[12px] text-heading sm:col-span-3 focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                   >
                     {(Object.keys(ALMACEN_BOM_LABEL) as AlmacenOrigenBOM[]).map((k) => (
                       <option key={k} value={k}>
@@ -799,7 +799,7 @@ export function CombosBomPanel({
                   required
                   value={ventaQty}
                   onChange={(e) => setVentaQty(e.target.value)}
-                  className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-right text-[13px] font-semibold tabular-nums text-heading focus:border-primary focus:outline-none"
+                  className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-right text-[13px] font-semibold tabular-nums text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                 />
               </div>
               <div>
@@ -811,7 +811,7 @@ export function CombosBomPanel({
                   value={ventaRef}
                   onChange={(e) => setVentaRef(e.target.value)}
                   placeholder="Ej. POS-CAJA02-0094"
-                  className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus:outline-none"
+                  className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                 />
               </div>
             </div>

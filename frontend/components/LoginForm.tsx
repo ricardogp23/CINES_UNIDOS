@@ -138,7 +138,7 @@ export function LoginForm() {
                 required
                 aria-invalid={Boolean(error && !email.trim())}
                 placeholder="nombre@cinesunidos.com"
-                className="login-input-themed h-11 w-full rounded-sm border border-subtle bg-surface px-3.5 text-body text-heading placeholder:text-muted focus:border-primary focus:outline-none"
+                className="login-input-themed h-11 w-full rounded-sm border border-subtle bg-surface px-3.5 text-body text-heading placeholder:text-muted focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               />
             </div>
 
@@ -168,7 +168,7 @@ export function LoginForm() {
                   required
                   aria-invalid={Boolean(error && !password)}
                   placeholder="Ingrese su contraseña"
-                  className="login-input-themed h-11 w-full rounded-sm border border-subtle bg-surface pl-3.5 pr-11 text-body text-heading placeholder:text-muted focus:border-primary focus:outline-none"
+                  className="login-input-themed h-11 w-full rounded-sm border border-subtle bg-surface pl-3.5 pr-11 text-body text-heading placeholder:text-muted focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                 />
                 <button
                   type="button"
@@ -268,7 +268,12 @@ export function LoginForm() {
         <span>© Cines Unidos · Operaciones Internas</span>
         <button
           type="button"
-          onClick={() => setMostrarAyuda(true)}
+          onClick={() => {
+            setMostrarAyuda(true);
+            requestAnimationFrame(() => {
+              document.getElementById("login-ayuda")?.scrollIntoView({ behavior: "smooth", block: "center" });
+            });
+          }}
           className="press-text-action font-semibold text-body hover:text-primary-ink"
         >
           Soporte TI

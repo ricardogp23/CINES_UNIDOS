@@ -3,11 +3,8 @@
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
-  useRef,
   useState,
-  type CSSProperties,
   type FormEvent,
 } from "react";
 
@@ -18,6 +15,7 @@ import {
 } from "@/components/CalendarioVenezuelaRange";
 import { CinesLoaderOverlay } from "@/components/CinesLoaderOverlay";
 import { CinesSuccessOverlay } from "@/components/CinesSuccessOverlay";
+import { ConfirmModal } from "@/components/ConfirmModal";
 import { Modal } from "@/components/Modal";
 import {
   ExportPairButtons,
@@ -180,25 +178,12 @@ export default function MermasPage() {
   const [editTol, setEditTol] = useState("");
   const [guardandoInsumo, setGuardandoInsumo] = useState(false);
 
-  // Cápsula deslizante de pestañas
-  const tabRefs = useRef<Record<TabMermas, HTMLButtonElement | null>>({
-    analisis: null,
-    bitacora: null,
-    cierres: null,
-    recetas: null,
-  });
-  const [tabIndicator, setTabIndicator] = useState({ left: 0, width: 0, ready: false });
-
-  useLayoutEffect(() => {
-    const sync = () => {
-      const el = tabRefs.current[tab];
-      if (!el) return;
-      setTabIndicator({ left: el.offsetLeft, width: el.offsetWidth, ready: true });
-    };
-    sync();
-    window.addEventListener("resize", sync);
-    return () => window.removeEventListener("resize", sync);
-  }, [tab]);
+  // Confirmación antes de quitar ingrediente BOM
+  const [recetaEliminarConfirm, setRecetaEliminarConfirm] = useState<{
+    id: number;
+    nombre: string;
+  } | null>(null);
+  const [eliminandoReceta, setEliminandoReceta] = useState(false);
 
   useEffect(() => {
     const defSede = sedeActivaId ?? sedes[0]?.id ?? 0;
@@ -406,13 +391,17 @@ export default function MermasPage() {
   }
 
   async function handleEliminarReceta(recetaId: number) {
+    setEliminandoReceta(true);
     setError(null);
     try {
       await api.eliminarRecetaEstandar(recetaId);
+      setRecetaEliminarConfirm(null);
       setAviso("Ingrediente eliminado de la receta estándar.");
       void cargarTodo();
     } catch (err) {
       setError(errorMessage(err));
+    } finally {
+      setEliminandoReceta(false);
     }
   }
 
@@ -486,7 +475,7 @@ export default function MermasPage() {
 
       <PageHeader
         title="Control de Mermas y Costo Teórico vs. Real"
-        subtitle={`Rentabilidad de Caramelería · ${sedeLabel} · Recetas estándar vs. mermas 551 y conteos 701/702`}
+        subtitle={`Rentabilidad de Caramelería · ${sedeLabel} · Recetas estándar vs. mermas declaradas (551) y conteos físicos (701/702)`}
         actions={
           <>
             <ExportPairButtons exportando={exportando} onExport={(f) => void handleExportar(f)} />
@@ -550,7 +539,7 @@ export default function MermasPage() {
               tone: "primary",
             },
             {
-              label: "Food Cost Real vs. Teórico",
+              label: "Costo de insumos (Food Cost)",
               value: <AnimatedNumber value={Number(resumen.food_cost_real_pct)} format="percent1" duration={540} />,
               subLeft: `Teórico ${Number(resumen.food_cost_teorico_pct).toFixed(1)}% · Brecha ${(Number(resumen.food_cost_real_pct) - Number(resumen.food_cost_teorico_pct)) >= 0 ? "+" : ""}${(Number(resumen.food_cost_real_pct) - Number(resumen.food_cost_teorico_pct)).toFixed(1)} pts`,
             },
@@ -589,7 +578,7 @@ export default function MermasPage() {
             aria-label="Filtrar categoría de insumo"
             value={filtroCategoria}
             onChange={(e) => setFiltroCategoria(e.target.value)}
-            className="h-9 rounded-[8px] border border-subtle bg-surface px-3 text-[12.5px] font-medium text-heading focus:border-primary focus:outline-none"
+            className="h-9 rounded-[8px] border border-subtle bg-surface px-3 text-[12.5px] font-medium text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
           >
             <option value="">Todas las categorías</option>
             {Object.entries(CATEGORIA_LABELS).map(([k, v]) => (
@@ -812,7 +801,7 @@ export default function MermasPage() {
             {/* Vista escritorio tabla densa a ancho completo */}
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-left text-control">
-                <thead>
+                <thead className="sticky top-0 z-10">
                   <tr className="border-b border-subtle bg-thead text-small font-medium text-thead-text">
                     <th className="whitespace-nowrap px-4 py-3">Sede</th>
                     <th className="whitespace-nowrap px-3 py-3 text-right">Venta POS</th>
@@ -935,7 +924,7 @@ export default function MermasPage() {
 
               <div className="hidden overflow-x-auto md:block">
                 <table className="w-full text-left text-[12.5px]">
-                  <thead>
+                  <thead className="sticky top-0 z-10">
                     <tr className="border-b border-subtle bg-thead text-small font-medium text-thead-text">
                       <th className="px-4 py-2.5">Código</th>
                       <th className="px-3 py-2.5">Fecha</th>
@@ -1004,7 +993,7 @@ export default function MermasPage() {
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[12.5px]">
-              <thead>
+              <thead className="sticky top-0 z-10">
                 <tr className="border-b border-subtle bg-thead text-small font-medium text-thead-text">
                   <th className="px-4 py-2.5">Corte</th>
                   <th className="px-3 py-2.5">Sede</th>
@@ -1110,7 +1099,12 @@ export default function MermasPage() {
                           </span>
                           <button
                             type="button"
-                            onClick={() => void handleEliminarReceta(it.id)}
+                            onClick={() =>
+                              setRecetaEliminarConfirm({
+                                id: it.id,
+                                nombre: `${it.insumo_nombre} (${patron})`,
+                              })
+                            }
                             className="text-[11px] font-semibold text-danger hover:underline"
                           >
                             Quitar
@@ -1171,6 +1165,7 @@ export default function MermasPage() {
       {/* ===================== MODAL: REGISTRAR MERMA OPERATIVA ===================== */}
       <Modal
         open={modalMerma}
+        closeOnBackdrop={!mCantidad && !mObs.trim() && !guardandoMerma}
         onClose={() => setModalMerma(false)}
         title="Registrar Merma Operativa (Barra / Depósito)"
         description="Asiento trazable por sede, turno y causa raíz con valoración automática USD y Bs. BCV."
@@ -1313,6 +1308,7 @@ export default function MermasPage() {
       {/* ===================== MODAL: CIERRE FÍSICO TEÓRICO VS REAL ===================== */}
       <Modal
         open={modalCierre}
+        closeOnBackdrop={!cReal && !cObs.trim() && !guardandoCierre}
         onClose={() => setModalCierre(false)}
         title="Registrar Cierre Físico (Teórico vs. Real 701/702)"
         description="Contrasta el consumo teórico por ventas POS contra el consumo real físico del periodo."
@@ -1602,6 +1598,18 @@ export default function MermasPage() {
           </div>
         </form>
       </Modal>
+      <ConfirmModal
+        open={recetaEliminarConfirm !== null}
+        title="Quitar ingrediente de receta"
+        description={`¿Seguro que desea eliminar "${recetaEliminarConfirm?.nombre ?? ""}" de la receta estándar?`}
+        impacto="El cálculo teórico de consumo y variación se recalculará sin este ingrediente."
+        confirmLabel="Quitar ingrediente"
+        loading={eliminandoReceta}
+        onCancel={() => setRecetaEliminarConfirm(null)}
+        onConfirm={() => {
+          if (recetaEliminarConfirm) void handleEliminarReceta(recetaEliminarConfirm.id);
+        }}
+      />
     </div>
   );
 }

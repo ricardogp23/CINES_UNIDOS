@@ -12,6 +12,7 @@ import {
   ExportPairButtons,
   InlineAlertBanner,
   MetricSummaryBand,
+  PageHeader,
   SegmentedTabs,
 } from "@/components/ModuloUI";
 import { useSedeActiva } from "@/context/SedeContext";
@@ -267,34 +268,31 @@ export default function ReclamosPage() {
         onComplete={() => setExito(null)}
       />
 
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-[26px] font-semibold leading-[1.15] tracking-[-0.02em] text-heading sm:text-[28px]">
-            Reclamos, Reembolsos y Cortesías
-          </h1>
-          <p className="mt-1.5 text-[13.5px] text-muted">
-            Control antifraude de devoluciones y cortesías con ticket + pulso NPS ·{" "}
-            {sedeActiva ? sedeActiva.nombre : `Circuito (${sedes.length || 20} sedes)`}
-          </p>
-        </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <ExportPairButtons exportando={exportando} onExport={(f) => void handleExport(f)} />
-          <button
-            type="button"
-            onClick={() => setModalNps(true)}
-            className="press-tactile h-10 rounded-[8px] border border-subtle bg-surface px-3.5 text-[13px] font-semibold text-heading transition-colors duration-150 hover:border-primary-ink hover:bg-page"
-          >
-            + Encuesta NPS
-          </button>
-          <button
-            type="button"
-            onClick={() => setModalCaso(true)}
-            className="press-tactile h-10 rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-inverse transition-colors duration-150 hover:bg-secondary"
-          >
-            + Nuevo Caso
-          </button>
-        </div>
-      </header>
+      <PageHeader
+        title="Reclamos, Reembolsos y Cortesías"
+        subtitle={`Control antifraude de devoluciones y cortesías con ticket + pulso NPS · ${
+          sedeActiva ? sedeActiva.nombre : `Circuito (${sedes.length || 20} sedes)`
+        }`}
+        actions={
+          <>
+            <ExportPairButtons exportando={exportando} onExport={(f) => void handleExport(f)} />
+            <button
+              type="button"
+              onClick={() => setModalNps(true)}
+              className="press-tactile h-10 rounded-sm border border-subtle bg-surface px-4 text-control font-semibold text-heading transition-colors duration-150 hover:border-primary-ink hover:bg-page"
+            >
+              + Encuesta NPS
+            </button>
+            <button
+              type="button"
+              onClick={() => setModalCaso(true)}
+              className="press-tactile h-10 rounded-sm bg-primary px-4 text-control font-semibold text-inverse transition-colors duration-150 hover:bg-secondary"
+            >
+              + Nuevo Caso
+            </button>
+          </>
+        }
+      />
 
       {error && <InlineAlertBanner message={error} />}
 
@@ -410,7 +408,7 @@ export default function ReclamosPage() {
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-[12.5px]">
-                <thead>
+                <thead className="sticky top-0 z-10">
                   <tr className="border-b border-subtle bg-thead text-small font-medium text-thead-text">
                     <th className="px-4 py-2.5">Sede</th>
                     <th className="px-3 py-2.5 text-right">Boletos Vend.</th>
@@ -471,7 +469,7 @@ export default function ReclamosPage() {
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[12.5px]">
-              <thead>
+              <thead className="sticky top-0 z-10">
                 <tr className="border-b border-subtle bg-thead text-small font-medium text-thead-text">
                   <th className="px-4 py-2.5">Código</th>
                   <th className="px-3 py-2.5">Fecha</th>

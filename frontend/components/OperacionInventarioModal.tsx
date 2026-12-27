@@ -363,7 +363,7 @@ export function OperacionInventarioModal({
                 <select
                   value={tipo}
                   onChange={(e) => setTipo(e.target.value as TipoOperacionInventario)}
-                  className="login-input-themed h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-body text-heading focus:border-primary focus:outline-none"
+                  className="login-input-themed h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-body text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                 >
                   {TIPOS_OP.map((t) => (
                     <option key={t.value} value={t.value}>
@@ -388,7 +388,7 @@ export function OperacionInventarioModal({
                       ]);
                     }}
                     required
-                    className="login-input-themed h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-small text-heading focus:border-primary focus:outline-none"
+                    className="login-input-themed h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-small text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                   >
                     <option value="">Seleccione origen…</option>
                     {origenesDisponibles.map((a) => (
@@ -409,7 +409,7 @@ export function OperacionInventarioModal({
                     value={almacenDestinoId}
                     onChange={(e) => setAlmacenDestinoId(e.target.value ? Number(e.target.value) : "")}
                     required
-                    className="login-input-themed h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-small text-heading focus:border-primary focus:outline-none"
+                    className="login-input-themed h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-small text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                   >
                     <option value="">Seleccione destino…</option>
                     {destinosDisponibles.map((a) => (
@@ -430,7 +430,7 @@ export function OperacionInventarioModal({
                   value={referencia}
                   onChange={(e) => setReferencia(e.target.value)}
                   placeholder="Ej. FAC-00482 / GUIA-19"
-                  className="login-input-themed h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-small text-heading placeholder:text-muted focus:border-primary focus:outline-none"
+                  className="login-input-themed h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-small text-heading placeholder:text-muted focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                 />
               </div>
             </div>
@@ -469,7 +469,7 @@ export function OperacionInventarioModal({
                     ? "Indique causa obligatoria (ej. empaque roto, lote vencido)…"
                     : "Detalle operativo opcional…"
                 }
-                className="login-input-themed h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-small text-heading placeholder:text-muted focus:border-primary focus:outline-none"
+                className="login-input-themed h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-small text-heading placeholder:text-muted focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               />
             </div>
 
@@ -509,7 +509,7 @@ export function OperacionInventarioModal({
                             });
                           }}
                           required
-                          className="login-input-themed h-9 w-full rounded-sm border border-subtle bg-surface px-2.5 text-small text-heading focus:border-primary focus:outline-none"
+                          className="login-input-themed h-9 w-full rounded-sm border border-subtle bg-surface px-2.5 text-small text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                         >
                           <option value="">Seleccione producto…</option>
                           {productosCatalogo.map((p) => {
@@ -533,7 +533,7 @@ export function OperacionInventarioModal({
                           value={ln.cantidad}
                           onChange={(e) => updateLinea(ln.uid, { cantidad: Number(e.target.value) })}
                           required
-                          className="login-input-themed h-9 w-full rounded-sm border border-subtle bg-surface px-2.5 text-right text-small tabular-nums text-heading focus:border-primary focus:outline-none"
+                          className="login-input-themed h-9 w-full rounded-sm border border-subtle bg-surface px-2.5 text-right text-small tabular-nums text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                         />
                       </div>
 
@@ -544,7 +544,7 @@ export function OperacionInventarioModal({
                           value={ln.lote}
                           onChange={(e) => updateLinea(ln.uid, { lote: e.target.value })}
                           placeholder="GENERAL"
-                          className="login-input-themed h-9 w-full rounded-sm border border-subtle bg-surface px-2.5 text-small uppercase text-heading focus:border-primary focus:outline-none"
+                          className="login-input-themed h-9 w-full rounded-sm border border-subtle bg-surface px-2.5 text-small uppercase text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                         />
                       </div>
 
@@ -560,14 +560,14 @@ export function OperacionInventarioModal({
                             value={ln.costoUnitario}
                             onChange={(e) => updateLinea(ln.uid, { costoUnitario: e.target.value })}
                             placeholder={prodSel ? String(prodSel.precio) : "0.00"}
-                            className="login-input-themed h-9 w-full rounded-sm border border-subtle bg-surface px-2.5 text-right text-small tabular-nums text-heading focus:border-primary focus:outline-none"
+                            className="login-input-themed h-9 w-full rounded-sm border border-subtle bg-surface px-2.5 text-right text-small tabular-nums text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                           />
                         ) : (
                           <input
                             type="date"
                             value={ln.fechaVencimiento}
                             onChange={(e) => updateLinea(ln.uid, { fechaVencimiento: e.target.value })}
-                            className="login-input-themed h-9 w-full rounded-sm border border-subtle bg-surface px-2 text-small text-heading focus:border-primary focus:outline-none"
+                            className="login-input-themed h-9 w-full rounded-sm border border-subtle bg-surface px-2 text-small text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                           />
                         )}
                       </div>

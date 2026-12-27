@@ -6,6 +6,7 @@ import { ActivoCard } from "@/components/ActivoCard";
 import { ExportarReporteButtons } from "@/components/ExportarReporteButtons";
 import { FiltrosActivos } from "@/components/FiltrosActivos";
 import { ModalCrearActivo } from "@/components/ModalCrearActivo";
+import { PageHeader } from "@/components/ModuloUI";
 import { useAuth } from "@/context/AuthContext";
 import { useSedeActiva } from "@/context/SedeContext";
 import { api, errorMessage } from "@/lib/api";
@@ -106,36 +107,33 @@ export default function ActivosPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-subtle pb-4">
-        <div>
-          <h1 className="text-h1 text-heading">Equipos de sala</h1>
-          <p className="mt-1 max-w-prose text-body">
-            Control de proyectores, sonido y refrigeración con alertas de mantenimiento preventivo por sede y sala.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <ExportarReporteButtons
-            path="/reportes/activos"
-            params={{
-              cine_id: sedeActivaId,
-              sala_id: salaId,
-              tipo,
-            }}
-            fallbackName="equipos_sala"
-            onError={(msg) => setError(msg)}
-          />
-          {puedeCrearActivo && (
-            <button
-              type="button"
-              onClick={() => setModalAbierto(true)}
-              className="rounded-sm bg-primary px-4 py-2 text-small font-semibold text-inverse transition-colors hover:bg-secondary"
-            >
-              + Registrar equipo
-            </button>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title="Equipos de sala"
+        subtitle="Control de proyectores, sonido y refrigeración con alertas de mantenimiento preventivo por sede y sala."
+        actions={
+          <>
+            <ExportarReporteButtons
+              path="/reportes/activos"
+              params={{
+                cine_id: sedeActivaId,
+                sala_id: salaId,
+                tipo,
+              }}
+              fallbackName="equipos_sala"
+              onError={(msg) => setError(msg)}
+            />
+            {puedeCrearActivo && (
+              <button
+                type="button"
+                onClick={() => setModalAbierto(true)}
+                className="press-tactile inline-flex h-10 items-center rounded-sm bg-primary px-4 text-control font-semibold text-inverse transition-colors hover:bg-secondary"
+              >
+                + Registrar equipo
+              </button>
+            )}
+          </>
+        }
+      />
 
       {aviso && (
         <div

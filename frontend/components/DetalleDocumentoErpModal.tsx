@@ -302,7 +302,7 @@ export function DetalleDocumentoErpModal({
                 </h3>
                 <div className="overflow-x-auto rounded-sm border border-subtle">
                   <table className="w-full text-left text-small">
-                    <thead className="border-b border-subtle bg-page text-[11px] font-semibold text-muted">
+                    <thead className="sticky top-0 z-10 border-b border-subtle bg-thead text-small font-medium text-thead-text">
                       <tr>
                         <th className="px-3.5 py-2.5">Producto / Lote</th>
                         <th className="px-3 py-2.5 text-right">Enviado</th>
@@ -361,7 +361,7 @@ export function DetalleDocumentoErpModal({
                   </h3>
                   <div className="overflow-x-auto rounded-sm border border-subtle">
                     <table className="w-full text-left text-small">
-                      <thead className="border-b border-subtle bg-page text-[11px] font-semibold text-muted">
+                      <thead className="sticky top-0 z-10 border-b border-subtle bg-thead text-small font-medium text-thead-text">
                         <tr>
                           <th className="px-3 py-2">Cód.</th>
                           <th className="px-3 py-2">Producto</th>

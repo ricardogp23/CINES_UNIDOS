@@ -621,6 +621,12 @@ export function HourlyBillingChart({
                 onClick={() =>
                   setExpandedHora((prev) => (prev === slot.hora ? null : slot.hora))
                 }
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setExpandedHora((prev) => (prev === slot.hora ? null : slot.hora));
+                  }
+                }}
               >
                 <rect
                   x={padL + idx * step}

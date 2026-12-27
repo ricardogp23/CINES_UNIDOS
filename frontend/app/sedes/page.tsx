@@ -123,7 +123,7 @@ export default function SedesPage() {
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
             placeholder="Filtrar por nombre, ciudad, dirección o código…"
-            className="w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-small text-heading focus:border-primary focus:outline-none"
+            className="w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-small text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
           />
         </div>
         <div>
@@ -134,7 +134,7 @@ export default function SedesPage() {
             id="filtro-sede-ciudad"
             value={ciudad}
             onChange={(event) => setCiudad(event.target.value)}
-            className="w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-small text-heading focus:border-primary focus:outline-none"
+            className="w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-small text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
           >
             <option value="">Todas las ciudades ({sedes.length})</option>
             {ciudades.map((c) => (
@@ -195,7 +195,7 @@ export default function SedesPage() {
       {!cargando && !error && visibles.length > 0 && vista === "table" && (
         <div className="overflow-x-auto rounded-lg border border-subtle bg-surface">
           <table className="w-full border-collapse text-left text-body">
-            <thead className="bg-thead text-small font-medium text-thead-text">
+            <thead className="sticky top-0 z-10 bg-thead text-small font-medium text-thead-text">
               <tr>
                 <th className="px-4 py-3">Sede</th>
                 <th className="px-4 py-3">Ciudad</th>

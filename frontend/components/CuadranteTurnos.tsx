@@ -454,7 +454,7 @@ export function CuadranteTurnos({
             <col style={{ width: "88px" }} />
           </colgroup>
 
-          <thead>
+          <thead className="sticky top-0 z-10">
             <tr className="bg-thead text-thead-text">
               <th className="sticky left-0 z-10 border-r border-white/15 bg-secondary px-3.5 py-2.5 text-small font-semibold whitespace-nowrap">
                 Empleado / Rol

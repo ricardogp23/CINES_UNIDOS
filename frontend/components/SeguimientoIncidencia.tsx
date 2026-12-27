@@ -337,7 +337,7 @@ export function SeguimientoIncidencia({
             aria-label="Tipo de gestión"
             value={tipoGestion}
             onChange={(e) => setTipoGestion(e.target.value as TipoSeguimientoIncidencia)}
-            className="login-input-themed h-9 min-w-[180px] rounded-sm border border-subtle bg-surface px-3 text-body text-heading focus:border-primary focus:outline-none"
+            className="login-input-themed h-9 min-w-[180px] rounded-sm border border-subtle bg-surface px-3 text-body text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
           >
             {OPCIONES_GESTION.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -360,7 +360,7 @@ export function SeguimientoIncidencia({
           }}
           maxLength={2000}
           placeholder={opcionActual.placeholder}
-          className="login-input-themed w-full resize-y rounded-sm border border-subtle bg-surface px-3.5 py-2.5 text-body text-heading placeholder:text-muted focus:border-primary focus:outline-none"
+          className="login-input-themed w-full resize-y rounded-sm border border-subtle bg-surface px-3.5 py-2.5 text-body text-heading placeholder:text-muted focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
         />
 
         <button

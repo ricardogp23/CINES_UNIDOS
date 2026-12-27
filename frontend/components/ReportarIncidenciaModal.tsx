@@ -296,7 +296,7 @@ export function ReportarIncidenciaModal({
                 aria-invalid={Boolean(fieldErrors.sede)}
                 disabled={cargandoSedes}
                 required
-                className={`h-9 w-full rounded-sm border bg-page px-3 text-small text-heading focus:border-primary focus:outline-none ${
+                className={`h-9 w-full rounded-sm border bg-page px-3 text-small text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60 ${
                   fieldErrors.sede ? "border-danger" : "border-subtle"
                 }`}
               >
@@ -324,7 +324,7 @@ export function ReportarIncidenciaModal({
                 aria-invalid={Boolean(fieldErrors.sala)}
                 disabled={!sedeId || cargandoSalas}
                 required
-                className={`h-9 w-full rounded-sm border bg-page px-3 text-small text-heading focus:border-primary focus:outline-none disabled:opacity-60 ${
+                className={`h-9 w-full rounded-sm border bg-page px-3 text-small text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60 disabled:opacity-60 ${
                   fieldErrors.sala ? "border-danger" : "border-subtle"
                 }`}
               >
@@ -425,7 +425,7 @@ export function ReportarIncidenciaModal({
                               }))
                             }
                             placeholder="Ej.: Lámpara con parpadeo / Código error E-14…"
-                            className="h-8 w-full rounded-sm border border-subtle bg-surface px-2.5 text-small text-heading placeholder:text-muted focus:border-primary focus:outline-none"
+                            className="h-8 w-full rounded-sm border border-subtle bg-surface px-2.5 text-small text-heading placeholder:text-muted focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                           />
                         </div>
                       )}
@@ -457,7 +457,7 @@ export function ReportarIncidenciaModal({
               maxLength={180}
               required
               placeholder="Ej.: Falla de encendido en proyector principal Sala 3"
-              className={`h-9 w-full rounded-sm border bg-page px-3 text-small text-heading placeholder:text-muted focus:border-primary focus:outline-none ${
+              className={`h-9 w-full rounded-sm border bg-page px-3 text-small text-heading placeholder:text-muted focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60 ${
                 fieldErrors.asunto ? "border-danger" : "border-subtle"
               }`}
             />
@@ -473,7 +473,7 @@ export function ReportarIncidenciaModal({
                 id="inc-estado"
                 value={estadoInicial}
                 onChange={(e) => setEstadoInicial(e.target.value)}
-                className="h-9 w-full rounded-sm border border-subtle bg-page px-3 text-small text-heading focus:border-primary focus:outline-none"
+                className="h-9 w-full rounded-sm border border-subtle bg-page px-3 text-small text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               >
                 {estadosConfig.length > 0 ? (
                   estadosConfig.map((est) => (
@@ -495,7 +495,7 @@ export function ReportarIncidenciaModal({
                 id="inc-prioridad"
                 value={prioridad}
                 onChange={(event) => setPrioridad(event.target.value as PrioridadIncidencia)}
-                className="h-9 w-full rounded-sm border border-subtle bg-page px-3 text-small text-heading focus:border-primary focus:outline-none"
+                className="h-9 w-full rounded-sm border border-subtle bg-page px-3 text-small text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               >
                 {PRIORIDADES.map((p) => (
                   <option key={p.value} value={p.value}>
@@ -513,7 +513,7 @@ export function ReportarIncidenciaModal({
                 id="inc-responsable"
                 value={responsableId}
                 onChange={(event) => setResponsableId(event.target.value)}
-                className="h-9 w-full rounded-sm border border-subtle bg-page px-3 text-small text-heading focus:border-primary focus:outline-none"
+                className="h-9 w-full rounded-sm border border-subtle bg-page px-3 text-small text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               >
                 <option value="">Sin asignar</option>
                 {empleados.map((emp) => (
@@ -541,7 +541,7 @@ export function ReportarIncidenciaModal({
               maxLength={2000}
               required
               placeholder="Describe los síntomas reportados, condiciones de sala, impacto en funciones y acciones tomadas…"
-              className={`w-full resize-y rounded-sm border bg-page px-3 py-2 text-small text-heading placeholder:text-muted focus:border-primary focus:outline-none ${
+              className={`w-full resize-y rounded-sm border bg-page px-3 py-2 text-small text-heading placeholder:text-muted focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60 ${
                 fieldErrors.desc ? "border-danger" : "border-subtle"
               }`}
             />

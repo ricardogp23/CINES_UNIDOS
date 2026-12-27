@@ -31,7 +31,7 @@ export function TablaUsuarios({
   return (
     <div className="overflow-x-auto rounded-md border border-subtle bg-surface">
       <table className="w-full border-collapse text-left text-body">
-        <thead className="bg-thead text-small font-semibold text-thead-text">
+        <thead className="sticky top-0 z-10 bg-thead text-small font-semibold text-thead-text">
           <tr>
             <th className="px-4 py-3">Nombre</th>
             <th className="px-4 py-3">Email</th>

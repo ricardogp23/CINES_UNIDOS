@@ -262,13 +262,13 @@ function TablaTiendasFacturacion({
           onChange={(e) => setBusqueda(e.target.value)}
           placeholder="Filtrar sede o ciudad"
           aria-label="Filtrar sede o ciudad"
-          className="h-9 w-full rounded-sm border border-subtle bg-page px-3 text-control text-heading placeholder:text-muted focus:border-primary-ink focus:outline-none sm:w-56"
+          className="h-9 w-full rounded-sm border border-subtle bg-page px-3 text-control text-heading placeholder:text-muted focus:border-primary-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60 sm:w-56"
         />
       </div>
 
       <div className="overflow-x-auto">
         <table className="w-full text-left text-control">
-          <thead>
+          <thead className="sticky top-0 z-10">
             <tr className="border-b border-subtle bg-thead text-small font-medium text-thead-text">
               <th className="whitespace-nowrap px-4 py-3">Tienda</th>
               <th className="whitespace-nowrap px-3 py-3 text-right">{volumenCol}</th>
@@ -662,9 +662,16 @@ export default function FacturacionPage() {
       {error && (
         <div
           role="alert"
-          className="rounded-[8px] border border-danger/40 bg-surface px-4 py-3 text-[13px] font-medium text-danger"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-danger/40 bg-surface px-4 py-3 text-control font-medium text-danger"
         >
-          {error}
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={() => void cargarDatos()}
+            className="rounded-sm border border-subtle bg-page px-3 py-1 text-small font-semibold text-heading hover:border-primary"
+          >
+            Reintentar
+          </button>
         </div>
       )}
 
@@ -781,7 +788,7 @@ export default function FacturacionPage() {
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-control">
-                      <thead>
+                      <thead className="sticky top-0 z-10">
                         <tr className="border-b border-subtle bg-thead text-small font-medium text-thead-text">
                           <th className="whitespace-nowrap px-4 py-3">Producto / SKU</th>
                           <th className="whitespace-nowrap px-3 py-3 text-right">Tickets</th>
@@ -860,7 +867,7 @@ export default function FacturacionPage() {
 
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-control">
-                    <thead>
+                    <thead className="sticky top-0 z-10">
                       <tr className="border-b border-subtle bg-thead text-small font-medium text-thead-text">
                         <th className="whitespace-nowrap px-4 py-3">Película</th>
                         <th className="whitespace-nowrap px-3 py-3">Formatos</th>

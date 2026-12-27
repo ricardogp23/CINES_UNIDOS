@@ -6,6 +6,7 @@ import { ConfirmModal } from "@/components/ConfirmModal";
 import { ExportarReporteButtons } from "@/components/ExportarReporteButtons";
 import { FiltrosOrdenes } from "@/components/FiltrosOrdenes";
 import { ModalAsignarTecnico } from "@/components/ModalAsignarTecnico";
+import { PageHeader } from "@/components/ModuloUI";
 import { OrdenCard } from "@/components/OrdenCard";
 import { useAuth } from "@/context/AuthContext";
 import { useSedeActiva } from "@/context/SedeContext";
@@ -204,37 +205,34 @@ export default function OrdenesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-subtle pb-4">
-        <div>
-          <h1 className="text-h1 text-heading">Órdenes de mantenimiento</h1>
-          <p className="mt-1 max-w-prose text-body">
-            Asignación de técnicos, seguimiento correctivo y generación de mantenimiento preventivo.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <ExportarReporteButtons
-            path="/reportes/ordenes"
-            params={{
-              estado,
-              activo_id: activoId,
-              tecnico_id: esTecnico ? user?.id : undefined,
-            }}
-            fallbackName="ordenes_mantenimiento"
-            onError={(msg) => setError(msg)}
-          />
-          {puedeGenerarPreventivas && (
-            <button
-              type="button"
-              disabled={generando}
-              onClick={() => setConfirmPreventivas(true)}
-              className="rounded-sm bg-primary px-4 py-2 text-small font-semibold text-inverse transition-colors hover:bg-secondary disabled:cursor-wait disabled:opacity-60"
-            >
-              {generando ? "Generando…" : "Generar preventivas"}
-            </button>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title="Órdenes de mantenimiento"
+        subtitle="Asignación de técnicos, seguimiento correctivo y generación de mantenimiento preventivo."
+        actions={
+          <>
+            <ExportarReporteButtons
+              path="/reportes/ordenes"
+              params={{
+                estado,
+                activo_id: activoId,
+                tecnico_id: esTecnico ? user?.id : undefined,
+              }}
+              fallbackName="ordenes_mantenimiento"
+              onError={(msg) => setError(msg)}
+            />
+            {puedeGenerarPreventivas && (
+              <button
+                type="button"
+                disabled={generando}
+                onClick={() => setConfirmPreventivas(true)}
+                className="press-tactile inline-flex h-10 items-center rounded-sm bg-primary px-4 text-control font-semibold text-inverse transition-colors hover:bg-secondary disabled:cursor-wait disabled:opacity-60"
+              >
+                {generando ? "Generando…" : "Generar preventivas"}
+              </button>
+            )}
+          </>
+        }
+      />
 
       {aviso && (
         <div

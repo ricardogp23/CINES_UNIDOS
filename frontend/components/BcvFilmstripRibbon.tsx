@@ -68,6 +68,11 @@ export function BcvFilmstripRibbon() {
             }`}
           />
           <span>Tasa BCV</span>
+          {!cargando && (
+            <span className="hidden rounded-sm border border-white/15 px-1.5 py-0.5 text-[11px] font-normal text-filmstrip-muted sm:inline">
+              {tasa?.en_vivo ? "En vivo" : "Caché"}
+            </span>
+          )}
         </div>
 
         <span aria-hidden="true" className="h-3 w-px shrink-0 bg-white/15" />
@@ -110,7 +115,7 @@ export function BcvFilmstripRibbon() {
         onClick={() => void cargarTasa(true)}
         disabled={refrescando}
         title="Actualizar tasa BCV ahora"
-        className="flex h-7 shrink-0 items-center gap-2 rounded-sm border border-white/15 bg-filmstrip-btn px-3 text-small font-medium text-filmstrip-text/90 transition-colors hover:bg-secondary disabled:opacity-60"
+        className="flex h-8 shrink-0 items-center gap-2 rounded-sm border border-white/15 bg-filmstrip-btn px-3 text-small font-medium text-filmstrip-text/90 transition-colors hover:bg-secondary disabled:opacity-60"
       >
         <svg
           width="14"

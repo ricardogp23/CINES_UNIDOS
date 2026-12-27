@@ -392,7 +392,7 @@ export default function ChecklistsPage() {
         }
       />
 
-      {resumen && (
+      {resumen && tab !== "ejecutar" && (
         <MetricSummaryBand
           ariaLabel="Indicadores de auditoría operativa"
           items={[
@@ -475,41 +475,43 @@ export default function ChecklistsPage() {
           })}
         </nav>
 
-        {/* Filtros de reporte / historial: Turno + Rango de fechas Venezuela */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex h-9 items-center rounded-[8px] border border-subtle bg-page p-0.5">
-            {(
-              [
-                { value: "", label: "Todos" },
-                { value: "apertura", label: "Apertura" },
-                { value: "cierre", label: "Cierre" },
-              ] as const
-            ).map((opt) => {
-              const sel = filtroTurno === opt.value;
-              return (
-                <button
-                  key={opt.label}
-                  type="button"
-                  onClick={() => setFiltroTurno(opt.value)}
-                  className={`h-full rounded-[6px] px-2.5 text-[12px] font-medium transition-colors duration-150 ${
-                    sel ? "bg-surface font-semibold text-heading ring-1 ring-inset ring-subtle" : "text-muted hover:text-heading"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
+        {/* Filtros de reporte / historial: solo visibles en Ranking e Historial */}
+        {tab !== "ejecutar" && (
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex h-9 items-center rounded-[8px] border border-subtle bg-page p-0.5">
+              {(
+                [
+                  { value: "", label: "Todos" },
+                  { value: "apertura", label: "Apertura" },
+                  { value: "cierre", label: "Cierre" },
+                ] as const
+              ).map((opt) => {
+                const sel = filtroTurno === opt.value;
+                return (
+                  <button
+                    key={opt.label}
+                    type="button"
+                    onClick={() => setFiltroTurno(opt.value)}
+                    className={`h-full rounded-[6px] px-2.5 text-[12px] font-medium transition-colors duration-150 ${
+                      sel ? "bg-surface font-semibold text-heading ring-1 ring-inset ring-subtle" : "text-muted hover:text-heading"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
 
-          <CalendarioVenezuelaRange
-            fechaDesde={fechaDesde}
-            fechaHasta={fechaHasta}
-            onChange={(d, h) => {
-              setFechaDesde(d);
-              setFechaHasta(h);
-            }}
-          />
-        </div>
+            <CalendarioVenezuelaRange
+              fechaDesde={fechaDesde}
+              fechaHasta={fechaHasta}
+              onChange={(d, h) => {
+                setFechaDesde(d);
+                setFechaHasta(h);
+              }}
+            />
+          </div>
+        )}
       </div>
 
       {error && (
@@ -545,7 +547,7 @@ export default function ChecklistsPage() {
                   id="chk-sede-exec"
                   value={sedeEjecucionId}
                   onChange={(e) => setSedeEjecucionId(Number(e.target.value))}
-                  className="mt-1 h-11 w-full rounded-[8px] border border-subtle bg-page px-3 text-[14px] font-medium text-heading focus:border-primary focus:outline-none"
+                  className="mt-1 h-11 w-full rounded-[8px] border border-subtle bg-page px-3 text-[14px] font-medium text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                 >
                   {sedes.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -712,11 +714,15 @@ export default function ChecklistsPage() {
                             <div className="grid gap-3 rounded-[8px] border border-subtle bg-page p-3 sm:grid-cols-12">
                               {item.requiere_valor_numerico && (
                                 <div className="sm:col-span-4">
-                                  <label className="block text-[11.5px] font-semibold text-muted">
+                                  <label
+                                    htmlFor={`lectura-${item.id}`}
+                                    className="block text-[11.5px] font-semibold text-muted"
+                                  >
                                     Lectura ({item.unidad_medida}) · Rango {rangoMin} a {rangoMax} {item.unidad_medida}
                                   </label>
                                   <div className="mt-1 flex items-center gap-2">
                                     <input
+                                      id={`lectura-${item.id}`}
                                       type="number"
                                       step="0.1"
                                       value={valStr}
@@ -724,12 +730,17 @@ export default function ChecklistsPage() {
                                         setValoresDraft((prev) => ({ ...prev, [item.id]: e.target.value }))
                                       }
                                       onBlur={() => {
-                                        if (item.estado !== "pendiente") {
-                                          void handleMarcarItem(item, outOfRange ? "falla" : item.estado);
+                                        if (valStr.trim() !== "" && Number.isFinite(Number(valStr))) {
+                                          const nextEstado = outOfRange
+                                            ? "falla"
+                                            : item.estado === "pendiente"
+                                              ? "ok"
+                                              : item.estado;
+                                          void handleMarcarItem(item, nextEstado);
                                         }
                                       }}
                                       placeholder={`Ej. ${rangoMin ?? 2}`}
-                                      className="h-10 w-full rounded-[6px] border border-subtle bg-surface px-3 text-[14px] font-semibold tabular-nums text-heading focus:border-primary focus:outline-none"
+                                      className="h-10 w-full rounded-[6px] border border-subtle bg-surface px-3 text-[14px] font-semibold tabular-nums text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                                     />
                                     <span className="text-[12px] font-semibold text-muted">{item.unidad_medida}</span>
                                   </div>
@@ -742,18 +753,22 @@ export default function ChecklistsPage() {
                               )}
 
                               <div className={item.requiere_valor_numerico ? "sm:col-span-8" : "sm:col-span-12"}>
-                                <label className="block text-[11.5px] font-semibold text-muted">
+                                <label
+                                  htmlFor={`obs-${item.id}`}
+                                  className="block text-[11.5px] font-semibold text-muted"
+                                >
                                   Observación / Acción correctiva
                                 </label>
                                 <div className="mt-1 flex flex-col gap-2 sm:flex-row">
                                   <input
+                                    id={`obs-${item.id}`}
                                     type="text"
                                     value={obsDraft[item.id] ?? ""}
                                     onChange={(e) =>
                                       setObsDraft((prev) => ({ ...prev, [item.id]: e.target.value }))
                                     }
                                     placeholder="Detalle del hallazgo o medida tomada…"
-                                    className="h-10 flex-1 rounded-[6px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus:outline-none"
+                                    className="h-10 flex-1 rounded-[6px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                                   />
                                   {item.estado === "falla" && !item.incidencia_generada_id && (
                                     <button
@@ -787,7 +802,7 @@ export default function ChecklistsPage() {
                   value={obsGeneral}
                   onChange={(e) => setObsGeneral(e.target.value)}
                   placeholder="Novedades relevantes de apertura o cierre para Gerencia de Operaciones…"
-                  className="mt-1.5 w-full rounded-[8px] border border-subtle bg-page p-3 text-[13px] text-heading focus:border-primary focus:outline-none"
+                  className="mt-1.5 w-full rounded-[8px] border border-subtle bg-page p-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                 />
 
                 <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -939,7 +954,7 @@ export default function ChecklistsPage() {
             {/* Vista tabla tablet y desktop (md+) */}
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-left text-control">
-                <thead>
+                <thead className="sticky top-0 z-10">
                   <tr className="border-b border-subtle bg-thead text-small font-medium text-thead-text">
                     <th className="whitespace-nowrap px-4 py-3">Sede</th>
                     <th className="whitespace-nowrap px-3 py-3 text-right">Auditorías</th>

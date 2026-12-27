@@ -196,7 +196,7 @@ export function CalendarioVenezuelaRange({
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex h-9 items-center gap-2 rounded-[8px] border border-subtle bg-surface px-3 text-[12px] font-medium tabular-nums text-heading transition-colors duration-150 hover:border-primary-ink focus:outline-none"
+        className="inline-flex h-9 items-center gap-2 rounded-sm border border-subtle bg-surface px-3 text-small font-medium tabular-nums text-heading transition-colors duration-150 hover:border-primary-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink"
       >
         <svg
           width="14"
@@ -233,7 +233,7 @@ export function CalendarioVenezuelaRange({
                 aria-label="Mes"
                 value={viewMonth}
                 onChange={(e) => setViewMonth(Number(e.target.value))}
-                className="h-8 rounded-[6px] border border-subtle bg-page px-2 text-[12px] font-semibold text-heading focus:border-primary-ink focus:outline-none"
+                className="h-8 rounded-[6px] border border-subtle bg-page px-2 text-[12px] font-semibold text-heading focus:border-primary-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               >
                 {MESES_VE.map((nombre, idx) => (
                   <option key={nombre} value={idx + 1}>
@@ -246,7 +246,7 @@ export function CalendarioVenezuelaRange({
                 aria-label="Año"
                 value={viewYear}
                 onChange={(e) => setViewYear(Number(e.target.value))}
-                className="h-8 rounded-[6px] border border-subtle bg-page px-2 text-[12px] font-semibold tabular-nums text-heading focus:border-primary-ink focus:outline-none"
+                className="h-8 rounded-[6px] border border-subtle bg-page px-2 text-[12px] font-semibold tabular-nums text-heading focus:border-primary-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               >
                 {years.map((yr) => (
                   <option key={yr} value={yr}>
@@ -311,10 +311,10 @@ export function CalendarioVenezuelaRange({
                   }}
                   onClick={() => handleDayClick(c.iso)}
                   style={{
-                    ...(inRange ? { backgroundColor: "rgb(192 10 37 / 0.14)" } : {}),
+                    ...(inRange ? { backgroundColor: "color-mix(in srgb, var(--color-primary) 14%, transparent)" } : {}),
                     ...(!c.inMonth && !isEdge ? { opacity: 0.42 } : {}),
                   }}
-                  className={`relative flex h-9 w-full items-center justify-center text-[12px] tabular-nums transition-colors duration-100 focus:outline-none ${
+                  className={`relative flex h-9 w-full items-center justify-center text-small tabular-nums transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink ${
                     isEdge
                       ? "rounded-[6px] bg-primary font-semibold text-inverse"
                       : inRange

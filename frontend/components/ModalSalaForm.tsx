@@ -155,7 +155,7 @@ export function ModalSalaForm({
             required
             value={cineId}
             onChange={(e) => setCineId(e.target.value)}
-            className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body text-heading focus:border-primary focus:outline-none"
+            className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
           >
             <option value="">Selecciona una sede…</option>
             {sedes.map((s) => (
@@ -178,7 +178,7 @@ export function ModalSalaForm({
             value={numero}
             onChange={(e) => setNumero(e.target.value)}
             placeholder="Ej. 3, 4, VIP 1"
-            className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body text-heading focus:border-primary focus:outline-none"
+            className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
           />
         </div>
 
@@ -196,7 +196,7 @@ export function ModalSalaForm({
             value={capacidad}
             onChange={(e) => setCapacidad(e.target.value)}
             placeholder="Ej. 160"
-            className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body tabular-nums text-heading focus:border-primary focus:outline-none"
+            className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body tabular-nums text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
           />
         </div>
 
@@ -212,7 +212,7 @@ export function ModalSalaForm({
             value={vistaScreenNumber}
             onChange={(e) => setVistaScreenNumber(e.target.value)}
             placeholder="Ej. 1, 2, 04 (Screen_bytNum en VISTA)"
-            className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body text-heading focus:border-primary focus:outline-none"
+            className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
           />
         </div>
 

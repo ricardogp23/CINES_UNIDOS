@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { BcvFilmstripRibbon } from "@/components/BcvFilmstripRibbon";
+import { CommandPalette } from "@/components/CommandPalette";
 import { Sidebar } from "@/components/Sidebar";
 import { useAuth } from "@/context/AuthContext";
 import { useSedeActiva } from "@/context/SedeContext";
@@ -45,8 +46,20 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { isDark, toggleTheme } = useTheme();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [sinRed, setSinRed] = useState(false);
   const mainRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0 });
@@ -213,6 +226,33 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
 
           <div className="flex flex-shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              aria-label="Ir rápido a módulo (Ctrl+K)"
+              title="Buscar módulo (Ctrl+K)"
+              className="hidden h-9 items-center gap-2 rounded-sm border border-subtle bg-page px-3 text-small text-muted transition-colors hover:border-primary hover:text-heading md:inline-flex"
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <span>Ir a…</span>
+              <kbd className="rounded-sm border border-subtle bg-surface px-1.5 py-0.5 font-mono text-[11px] text-muted">
+                Ctrl K
+              </kbd>
+            </button>
+
             {sedes.length > 0 && (
               <div className="hidden items-center sm:flex">
                 <label htmlFor="sede-activa-global" className="sr-only">
@@ -374,6 +414,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </main>
       </div>
+
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
     </div>
   );
 }

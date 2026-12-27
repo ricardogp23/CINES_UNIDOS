@@ -356,7 +356,9 @@ export default function ResumenPage() {
           <div>
             <h2 className="text-h2 text-heading">Complejos del circuito</h2>
             <p className="mt-1 text-small text-muted">
-              Accesos directos a inventario de caramelería y cuadrante de turnos por sede
+              {sedeActiva
+                ? `Mostrando sede seleccionada · Accesos directos a inventario y turnos`
+                : `Mostrando ${sedesListado.length} de ${sedes.length || sedesListado.length} sedes · Accesos directos a inventario y turnos`}
             </p>
           </div>
           <Link

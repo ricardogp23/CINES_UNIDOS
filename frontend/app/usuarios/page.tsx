@@ -7,6 +7,7 @@ import { ConfirmModal } from "@/components/ConfirmModal";
 import { ModalCrearUsuario } from "@/components/ModalCrearUsuario";
 import { ModalGestionPermisos } from "@/components/ModalGestionPermisos";
 import { ModalResetPassword } from "@/components/ModalResetPassword";
+import { MetricSummaryBand, PageHeader } from "@/components/ModuloUI";
 import { TablaUsuarios } from "@/components/TablaUsuarios";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError, api } from "@/lib/api";
@@ -156,53 +157,31 @@ export default function UsuariosPage() {
 
   return (
     <section className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-subtle pb-4">
-        <div>
-          <h1 className="text-h1 text-heading">Gestión de usuarios y permisos</h1>
-          <p className="mt-1 text-body">
-            Administre cuentas del personal, estados de acceso, reseteo de contraseñas y
-            permisos granulares por módulo.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            setUsuarioEditar(null);
-            setModalCrearOpen(true);
-          }}
-          className="rounded-sm bg-primary px-4 py-2 text-small font-semibold text-inverse hover:bg-secondary"
-        >
-          + Crear usuario
-        </button>
-      </div>
+      <PageHeader
+        title="Gestión de usuarios y permisos"
+        subtitle="Administre cuentas del personal, estados de acceso, reseteo de contraseñas y permisos granulares por módulo."
+        actions={
+          <button
+            type="button"
+            onClick={() => {
+              setUsuarioEditar(null);
+              setModalCrearOpen(true);
+            }}
+            className="press-tactile inline-flex h-10 items-center rounded-sm bg-primary px-4 text-control font-semibold text-inverse hover:bg-secondary"
+          >
+            + Crear usuario
+          </button>
+        }
+      />
 
-      {/* KPIs rápidos */}
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-sm border border-subtle bg-surface px-4 py-3">
-          <p className="text-small font-semibold text-body">
-            Total mostrados
-          </p>
-          <p className="mt-1 text-h1 font-bold text-heading tabular-nums">
-            {usuarios.length}
-          </p>
-        </div>
-        <div className="rounded-sm border border-subtle bg-surface px-4 py-3">
-          <p className="text-small font-semibold text-body">
-            Cuentas activas
-          </p>
-          <p className="mt-1 text-h1 font-bold text-success tabular-nums">
-            {activosCount}
-          </p>
-        </div>
-        <div className="rounded-sm border border-subtle bg-surface px-4 py-3">
-          <p className="text-small font-semibold text-body">
-            Cuentas inactivas
-          </p>
-          <p className="mt-1 text-h1 font-bold text-danger tabular-nums">
-            {inactivosCount}
-          </p>
-        </div>
-      </div>
+      <MetricSummaryBand
+        ariaLabel="Indicadores de cuentas de usuario"
+        items={[
+          { label: "Total mostrados", value: usuarios.length },
+          { label: "Cuentas activas", value: activosCount, tone: "success" },
+          { label: "Cuentas inactivas", value: inactivosCount, tone: inactivosCount > 0 ? "danger" : "default" },
+        ]}
+      />
 
       {/* Filtros */}
       <div className="grid gap-3 rounded-md border border-subtle bg-surface p-4 sm:grid-cols-4">
@@ -214,7 +193,7 @@ export default function UsuariosPage() {
             id="f-rol"
             value={filtroRol}
             onChange={(e) => setFiltroRol(e.target.value)}
-            className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-small text-heading focus:border-primary focus:outline-none"
+            className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-small text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
           >
             <option value="">Todos los roles</option>
             {ROLES_FILTRO.map((r) => (
@@ -233,7 +212,7 @@ export default function UsuariosPage() {
             id="f-activo"
             value={filtroActivo}
             onChange={(e) => setFiltroActivo(e.target.value)}
-            className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-small text-heading focus:border-primary focus:outline-none"
+            className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-small text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
           >
             <option value="">Todos</option>
             <option value="true">Activos</option>
@@ -251,7 +230,7 @@ export default function UsuariosPage() {
             value={filtroEmail}
             onChange={(e) => setFiltroEmail(e.target.value)}
             placeholder="Filtrar por correo electrónico…"
-            className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-small text-heading focus:border-primary focus:outline-none"
+            className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-small text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
           />
         </div>
       </div>

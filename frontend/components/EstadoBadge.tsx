@@ -4,7 +4,7 @@ import type { EstadoIncidencia } from "@/types";
 /** Estado comunicado con forma + texto + color (no solo color). */
 const ESTILO: Record<EstadoIncidencia, { icono: string; clase: string }> = {
   abierta: { icono: "●", clase: "border-warning text-warning" },
-  en_proceso: { icono: "◐", clase: "border-primary text-primary" },
+  en_proceso: { icono: "◐", clase: "border-primary text-primary-ink" },
   cerrada: { icono: "✓", clase: "border-success text-success" },
 };
 

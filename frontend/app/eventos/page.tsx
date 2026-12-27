@@ -819,7 +819,7 @@ export default function EventosB2BPage() {
             {/* Tabla en desktop (lg+) */}
             <div className="hidden overflow-x-auto lg:block">
               <table className="w-full text-left text-[13px]">
-                <thead>
+                <thead className="sticky top-0 z-10">
                   <tr className="border-b border-subtle bg-page text-[11px] font-semibold text-muted">
                     <th className="px-4 py-3">Código / Tipo</th>
                     <th className="px-3 py-3">Cliente y Evento</th>
@@ -1543,7 +1543,7 @@ export default function EventosB2BPage() {
 
                 <div className="overflow-x-auto rounded-[8px] border border-subtle">
                   <table className="w-full text-left text-[12.5px]">
-                    <thead>
+                    <thead className="sticky top-0 z-10">
                       <tr className="border-b border-subtle bg-page text-[11px] font-semibold text-muted">
                         <th className="px-3 py-2">Rubro</th>
                         <th className="px-3 py-2">Descripción</th>

@@ -11,6 +11,7 @@ import {
   ExportPairButtons,
   InlineAlertBanner,
   MetricSummaryBand,
+  PageHeader,
   SegmentedTabs,
 } from "@/components/ModuloUI";
 import { useSedeActiva } from "@/context/SedeContext";
@@ -377,35 +378,31 @@ export default function ComprasPage() {
         onComplete={() => setExito(null)}
       />
 
-      {/* Cabecera unificada Operate */}
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-[26px] font-semibold leading-[1.15] tracking-[-0.02em] text-heading sm:text-[28px]">
-            Órdenes de Compra y Reabastecimiento
-          </h1>
-          <p className="mt-1.5 text-[13.5px] text-muted">
-            Abastecimiento de red, quiebres de stock, traslados 303 y recepción ERP 101 ·{" "}
-            {sedeActiva ? sedeActiva.nombre : `Circuito (${sedes.length || 20} sedes)`}
-          </p>
-        </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <ExportPairButtons exportando={exportando} onExport={(f) => void handleExport(f)} />
-          <button
-            type="button"
-            onClick={() => setModalProv(true)}
-            className="press-tactile h-10 rounded-[8px] border border-subtle bg-surface px-3.5 text-[13px] font-semibold text-heading transition-colors duration-150 hover:border-primary-ink hover:bg-page"
-          >
-            + Proveedor
-          </button>
-          <button
-            type="button"
-            onClick={() => abrirNuevaOc()}
-            className="press-tactile h-10 rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-inverse transition-colors duration-150 hover:bg-secondary"
-          >
-            + Nueva OC
-          </button>
-        </div>
-      </header>
+      <PageHeader
+        title="Órdenes de Compra y Reabastecimiento"
+        subtitle={`Abastecimiento de red, quiebres de stock, traslados internos (303) y recepción de mercancía (101) · ${
+          sedeActiva ? sedeActiva.nombre : `Circuito (${sedes.length || 20} sedes)`
+        }`}
+        actions={
+          <>
+            <ExportPairButtons exportando={exportando} onExport={(f) => void handleExport(f)} />
+            <button
+              type="button"
+              onClick={() => setModalProv(true)}
+              className="press-tactile h-10 rounded-sm border border-subtle bg-surface px-4 text-control font-semibold text-heading transition-colors duration-150 hover:border-primary-ink hover:bg-page"
+            >
+              + Proveedor
+            </button>
+            <button
+              type="button"
+              onClick={() => abrirNuevaOc()}
+              className="press-tactile h-10 rounded-sm bg-primary px-4 text-control font-semibold text-inverse transition-colors duration-150 hover:bg-secondary"
+            >
+              + Nueva OC
+            </button>
+          </>
+        }
+      />
 
       {error && <InlineAlertBanner message={error} />}
 
@@ -474,7 +471,7 @@ export default function ComprasPage() {
               id="filtro-estado-oc"
               value={filtroEstado}
               onChange={(e) => setFiltroEstado(e.target.value)}
-              className="h-9 rounded-[8px] border border-subtle bg-surface px-3 text-[12.5px] font-medium text-heading focus:border-primary focus:outline-none"
+              className="h-9 rounded-[8px] border border-subtle bg-surface px-3 text-[12.5px] font-medium text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
             >
               <option value="">Todos los estados</option>
               <option value="borrador">Borrador</option>
@@ -492,7 +489,7 @@ export default function ComprasPage() {
         <section className="overflow-hidden rounded-[12px] border border-subtle bg-surface">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[860px] border-collapse text-left text-[12.5px]">
-              <thead className="border-b border-subtle bg-thead text-small font-medium text-thead-text">
+              <thead className="sticky top-0 z-10 border-b border-subtle bg-thead text-small font-medium text-thead-text">
                 <tr>
                   <th className="px-4 py-2.5">Código OC</th>
                   <th className="px-3.5 py-2.5">Proveedor</th>
@@ -636,7 +633,7 @@ export default function ComprasPage() {
           </div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] border-collapse text-left text-[12.5px]">
-              <thead className="border-b border-subtle bg-thead text-small font-medium text-thead-text">
+              <thead className="sticky top-0 z-10 border-b border-subtle bg-thead text-small font-medium text-thead-text">
                 <tr>
                   <th className="px-4 py-2.5">Sede</th>
                   <th className="px-3.5 py-2.5">Producto</th>
@@ -738,7 +735,7 @@ export default function ComprasPage() {
         <section className="overflow-hidden rounded-[12px] border border-subtle bg-surface">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] border-collapse text-left text-[12.5px]">
-              <thead className="border-b border-subtle bg-thead text-small font-medium text-thead-text">
+              <thead className="sticky top-0 z-10 border-b border-subtle bg-thead text-small font-medium text-thead-text">
                 <tr>
                   <th className="px-4 py-2.5">Código</th>
                   <th className="px-3.5 py-2.5">Razón Social / RIF</th>
@@ -835,7 +832,7 @@ export default function ComprasPage() {
 
             <div className="overflow-x-auto rounded-[8px] border border-subtle">
               <table className="w-full border-collapse text-left text-[12.5px]">
-                <thead className="bg-thead text-small font-medium text-thead-text">
+                <thead className="sticky top-0 z-10 bg-thead text-small font-medium text-thead-text">
                   <tr>
                     <th className="px-3 py-2.5">SKU</th>
                     <th className="px-3 py-2.5">Descripción</th>
@@ -947,7 +944,7 @@ export default function ComprasPage() {
                 required
                 value={ocProveedorId}
                 onChange={(e) => setOcProveedorId(Number(e.target.value))}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               >
                 <option value={0} disabled>
                   Seleccione proveedor…
@@ -967,7 +964,7 @@ export default function ComprasPage() {
                 type="date"
                 value={ocFechaEntrega}
                 onChange={(e) => setOcFechaEntrega(e.target.value)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               />
             </div>
           </div>
@@ -980,7 +977,7 @@ export default function ComprasPage() {
               <select
                 value={ocCineId}
                 onChange={(e) => setOcCineId(e.target.value)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               >
                 <option value="">Centralizado (Almacén Maestro)</option>
                 {sedes.map((s) => (
@@ -999,7 +996,7 @@ export default function ComprasPage() {
                 value={ocObservacion}
                 onChange={(e) => setOcObservacion(e.target.value)}
                 placeholder="Ej. Reposición fin de semana estreno"
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               />
             </div>
           </div>
@@ -1029,7 +1026,7 @@ export default function ComprasPage() {
                     placeholder="SKU (auto)"
                     value={it.sku}
                     onChange={(e) => actualizarLineaOc(idx, "sku", e.target.value)}
-                    className="h-9 rounded-[6px] border border-subtle bg-surface px-2.5 font-mono text-[12px] font-semibold uppercase text-heading sm:col-span-2 focus:border-primary focus:outline-none"
+                    className="h-9 rounded-[6px] border border-subtle bg-surface px-2.5 font-mono text-[12px] font-semibold uppercase text-heading sm:col-span-2 focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                   />
                   <input
                     type="text"
@@ -1037,14 +1034,14 @@ export default function ComprasPage() {
                     placeholder="Descripción del insumo o producto"
                     value={it.descripcion}
                     onChange={(e) => actualizarLineaOc(idx, "descripcion", e.target.value)}
-                    className="h-9 rounded-[6px] border border-subtle bg-surface px-2.5 text-[13px] text-heading sm:col-span-4 focus:border-primary focus:outline-none"
+                    className="h-9 rounded-[6px] border border-subtle bg-surface px-2.5 text-[13px] text-heading sm:col-span-4 focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                   />
                   <input
                     type="text"
                     placeholder="Und"
                     value={it.unidad}
                     onChange={(e) => actualizarLineaOc(idx, "unidad", e.target.value)}
-                    className="h-9 rounded-[6px] border border-subtle bg-surface px-2 text-[12.5px] text-heading sm:col-span-1 focus:border-primary focus:outline-none"
+                    className="h-9 rounded-[6px] border border-subtle bg-surface px-2 text-[12.5px] text-heading sm:col-span-1 focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                   />
                   <input
                     type="number"
@@ -1054,7 +1051,7 @@ export default function ComprasPage() {
                     placeholder="Cant."
                     value={it.cantidad_solicitada}
                     onChange={(e) => actualizarLineaOc(idx, "cantidad_solicitada", e.target.value)}
-                    className="h-9 rounded-[6px] border border-subtle bg-surface px-2.5 text-right text-[13px] text-heading tabular-nums sm:col-span-2 focus:border-primary focus:outline-none"
+                    className="h-9 rounded-[6px] border border-subtle bg-surface px-2.5 text-right text-[13px] text-heading tabular-nums sm:col-span-2 focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                   />
                   <input
                     type="number"
@@ -1064,7 +1061,7 @@ export default function ComprasPage() {
                     placeholder="USD Unit."
                     value={it.costo_unitario_usd}
                     onChange={(e) => actualizarLineaOc(idx, "costo_unitario_usd", e.target.value)}
-                    className="h-9 rounded-[6px] border border-subtle bg-surface px-2.5 text-right text-[13px] text-heading tabular-nums sm:col-span-2 focus:border-primary focus:outline-none"
+                    className="h-9 rounded-[6px] border border-subtle bg-surface px-2.5 text-right text-[13px] text-heading tabular-nums sm:col-span-2 focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                   />
                   <div className="flex items-center justify-end sm:col-span-1">
                     <button
@@ -1137,7 +1134,7 @@ export default function ComprasPage() {
                 value={provRazon}
                 onChange={(e) => setProvRazon(e.target.value)}
                 placeholder="Ej. Distribuidora Nacional de Maíz, C.A."
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               />
             </div>
             <div>
@@ -1149,7 +1146,7 @@ export default function ComprasPage() {
                 value={provRif}
                 onChange={(e) => setProvRif(e.target.value)}
                 placeholder="J-30123456-7"
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               />
             </div>
           </div>
@@ -1160,7 +1157,7 @@ export default function ComprasPage() {
               <select
                 value={provCat}
                 onChange={(e) => setProvCat(e.target.value)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               >
                 {CATEGORIAS_PROVEEDOR.map((c) => (
                   <option key={c.value} value={c.value}>
@@ -1177,7 +1174,7 @@ export default function ComprasPage() {
                 type="text"
                 value={provPago}
                 onChange={(e) => setProvPago(e.target.value)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               />
             </div>
           </div>
@@ -1190,7 +1187,7 @@ export default function ComprasPage() {
                 value={provContacto}
                 onChange={(e) => setProvContacto(e.target.value)}
                 placeholder="Nombre ejecutivo"
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               />
             </div>
             <div>
@@ -1200,7 +1197,7 @@ export default function ComprasPage() {
                 value={provTel}
                 onChange={(e) => setProvTel(e.target.value)}
                 placeholder="0414-0000000"
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               />
             </div>
             <div>
@@ -1213,7 +1210,7 @@ export default function ComprasPage() {
                 max={90}
                 value={provLeadTime}
                 onChange={(e) => setProvLeadTime(e.target.value)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading tabular-nums focus:border-primary focus:outline-none"
+                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading tabular-nums focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               />
             </div>
           </div>
@@ -1225,7 +1222,7 @@ export default function ComprasPage() {
               value={provEmail}
               onChange={(e) => setProvEmail(e.target.value)}
               placeholder="ventas@proveedor.com"
-              className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus:outline-none"
+              className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
             />
           </div>
 

@@ -294,7 +294,7 @@ export function ModalDetalleProducto({
               onChange={(e) => setBusquedaTienda(e.target.value)}
               placeholder="Filtrar por nombre de tienda o ciudad…"
               aria-label="Filtrar tiendas del producto"
-              className="h-9 w-full rounded-sm border border-subtle bg-surface px-3 text-small text-heading placeholder:text-muted focus:border-primary focus:outline-none sm:max-w-sm"
+              className="h-9 w-full rounded-sm border border-subtle bg-surface px-3 text-small text-heading placeholder:text-muted focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60 sm:max-w-sm"
             />
 
             <div className="flex flex-wrap items-center gap-1.5">

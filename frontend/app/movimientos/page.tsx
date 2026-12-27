@@ -6,6 +6,7 @@ import { AnimatedNumber } from "@/components/AnimatedNumber";
 import { DetalleDocumentoErpModal } from "@/components/DetalleDocumentoErpModal";
 import { ExportarReporteButtons } from "@/components/ExportarReporteButtons";
 import { ModalIngestaPOS } from "@/components/ModalIngestaPOS";
+import { PageHeader } from "@/components/ModuloUI";
 import { OperacionInventarioModal } from "@/components/OperacionInventarioModal";
 import { RecibirTransitoModal } from "@/components/RecibirTransitoModal";
 import { useAuth } from "@/context/AuthContext";
@@ -62,7 +63,7 @@ export default function MovimientosPage() {
   const puedeConteo = hasRole(["supervisor", "gerente", "sistema"]);
 
   const [tab, setTab] = useState<TabKey>("documentos");
-  const [cineId, setCineId] = useState<number | null>(null);
+  const cineId = sedeActivaId ?? null;
 
   const [resumen, setResumen] = useState<ResumenInventarioERP | null>(null);
   const [almacenes, setAlmacenes] = useState<Almacen[]>([]);
@@ -107,10 +108,6 @@ export default function MovimientosPage() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
-
-  useEffect(() => {
-    setCineId(sedeActivaId ?? null);
-  }, [sedeActivaId]);
 
   const cargarTodo = useCallback(async () => {
     setCargando(true);
@@ -358,51 +355,33 @@ export default function MovimientosPage() {
 
   return (
     <div className="space-y-6">
-      {/* Cabecera */}
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-subtle pb-4">
-        <div>
-          <h1 className="text-h1 text-heading">Inventario ERP · Almacenes y Tránsito</h1>
-          <p className="mt-1 max-w-prose text-body text-muted">
-            Control de doble partida por almacén, trazabilidad inmutable de saldos, valorización en tránsito y conteo físico.
-          </p>
-        </div>
+      <PageHeader
+        title="Inventario · Almacenes y Tránsito"
+        subtitle="Control de doble partida por almacén, trazabilidad inmutable de saldos, valorización en tránsito y conteo físico."
+        actions={
+          <>
+            {puedeIngestaPOS && (
+              <button
+                type="button"
+                onClick={() => setModalPOSAbierto(true)}
+                className="press-tactile h-10 rounded-sm border border-subtle bg-surface px-3 text-control font-semibold text-heading hover:border-primary hover:text-primary-ink"
+              >
+                Sincronizar POS
+              </button>
+            )}
 
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            aria-label="Filtrar por sede"
-            value={cineId ?? ""}
-            onChange={(e) => setCineId(e.target.value ? Number(e.target.value) : null)}
-            className="login-input-themed h-9 rounded-sm border border-subtle bg-surface px-3 text-small font-medium text-heading focus:border-primary focus:outline-none"
-          >
-            <option value="">Todas las sedes ({sedes.length})</option>
-            {sedes.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.nombre}
-              </option>
-            ))}
-          </select>
-
-          {puedeIngestaPOS && (
-            <button
-              type="button"
-              onClick={() => setModalPOSAbierto(true)}
-              className="press-tactile h-9 rounded-sm border border-subtle bg-surface px-3 text-small font-semibold text-heading hover:border-primary hover:text-primary-ink"
-            >
-              Sincronizar POS
-            </button>
-          )}
-
-          {puedeCrearOp && (
-            <button
-              type="button"
-              onClick={() => setModalNuevaOp(true)}
-              className="press-tactile btn-primary-dark h-9 rounded-sm bg-primary px-4 text-small font-semibold text-inverse hover:bg-secondary"
-            >
-              + Nueva operación
-            </button>
-          )}
-        </div>
-      </div>
+            {puedeCrearOp && (
+              <button
+                type="button"
+                onClick={() => setModalNuevaOp(true)}
+                className="press-tactile btn-primary-dark h-10 rounded-sm bg-primary px-4 text-control font-semibold text-inverse hover:bg-secondary"
+              >
+                + Nueva operación
+              </button>
+            )}
+          </>
+        }
+      />
 
       {/* 4 Tarjetas KPI Valorizadas (Sedes + Tránsito = Total Empresa) */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -596,7 +575,7 @@ export default function MovimientosPage() {
 
           <div className="overflow-x-auto rounded-md border border-subtle bg-surface">
             <table className="w-full text-left text-small">
-              <thead className="border-b border-subtle bg-page text-[11px] font-semibold text-muted">
+              <thead className="sticky top-0 z-10 border-b border-subtle bg-thead text-small font-medium text-thead-text">
                 <tr>
                   <th className="px-4 py-3">Documento / Código</th>
                   <th className="px-4 py-3">Tipo</th>
@@ -636,7 +615,7 @@ export default function MovimientosPage() {
                             setDetalleModal({ documentoId: doc.id, kardexFallback: null });
                           }
                         }}
-                        className="group cursor-pointer transition-colors hover:bg-page/70 focus-visible:bg-page/80 focus-visible:outline-none"
+                        className="group cursor-pointer transition-colors hover:bg-page/70 focus-visible:bg-page/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-ink"
                       >
                         <td className="px-4 py-3">
                           <p className="font-mono font-semibold text-heading group-hover:text-primary-ink group-hover:underline">
@@ -759,7 +738,7 @@ export default function MovimientosPage() {
 
           <div className="overflow-x-auto rounded-md border border-subtle bg-surface">
             <table className="w-full text-left text-small">
-              <thead className="border-b border-subtle bg-page text-[11px] font-semibold text-muted">
+              <thead className="sticky top-0 z-10 border-b border-subtle bg-thead text-small font-medium text-thead-text">
                 <tr>
                   <th className="px-4 py-3">Guía / Doc.</th>
                   <th className="px-4 py-3">Producto / Lote</th>
@@ -791,7 +770,7 @@ export default function MovimientosPage() {
                           setDetalleModal({ documentoId: it.documento_id, kardexFallback: null });
                         }
                       }}
-                      className="group cursor-pointer transition-colors hover:bg-page/70 focus-visible:bg-page/80 focus-visible:outline-none"
+                      className="group cursor-pointer transition-colors hover:bg-page/70 focus-visible:bg-page/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-ink"
                     >
                       <td className="px-4 py-3">
                         <p className="font-mono font-semibold text-heading group-hover:text-primary-ink group-hover:underline">
@@ -912,7 +891,7 @@ export default function MovimientosPage() {
 
           <div className="overflow-x-auto rounded-md border border-subtle bg-surface">
             <table className="w-full text-left text-small">
-              <thead className="border-b border-subtle bg-page text-[11px] font-semibold text-muted">
+              <thead className="sticky top-0 z-10 border-b border-subtle bg-thead text-small font-medium text-thead-text">
                 <tr>
                   <th className="px-3.5 py-3">Fecha / Doc.</th>
                   <th className="px-3.5 py-3 text-center">Cód.</th>
@@ -955,7 +934,7 @@ export default function MovimientosPage() {
                           });
                         }
                       }}
-                      className="group cursor-pointer transition-colors hover:bg-page/70 focus-visible:bg-page/80 focus-visible:outline-none"
+                      className="group cursor-pointer transition-colors hover:bg-page/70 focus-visible:bg-page/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-ink"
                     >
                       <td className="px-3.5 py-2.5">
                         <p className="font-mono text-[12px] font-semibold text-heading group-hover:text-primary-ink group-hover:underline">
@@ -1153,7 +1132,7 @@ export default function MovimientosPage() {
 
           <div className="overflow-x-auto rounded-md border border-subtle bg-surface">
             <table className="w-full text-left text-small">
-              <thead className="border-b border-subtle bg-page text-[11px] font-semibold text-muted">
+              <thead className="sticky top-0 z-10 border-b border-subtle bg-thead text-small font-medium text-thead-text">
                 <tr>
                   <th className="px-4 py-3">Almacén</th>
                   <th className="px-4 py-3">Producto / Categoría</th>
@@ -1290,7 +1269,7 @@ export default function MovimientosPage() {
 
               <div className="overflow-x-auto rounded-md border border-subtle bg-surface">
                 <table className="w-full text-left text-small">
-                  <thead className="border-b border-subtle bg-page text-[11px] font-semibold text-muted">
+                  <thead className="sticky top-0 z-10 border-b border-subtle bg-thead text-small font-medium text-thead-text">
                     <tr>
                       <th className="px-4 py-3">Producto / Lote</th>
                       <th className="px-4 py-3 text-right">Stock teórico</th>

@@ -128,7 +128,7 @@ export function RecibirTransitoModal({
 
             <div className="overflow-x-auto rounded-sm border border-subtle">
               <table className="w-full text-left text-small">
-                <thead className="border-b border-subtle bg-page text-[11px] font-semibold text-muted">
+                <thead className="sticky top-0 z-10 border-b border-subtle bg-thead text-small font-medium text-thead-text">
                   <tr>
                     <th className="px-3 py-2.5">Producto / Lote</th>
                     <th className="px-3 py-2.5 text-right">Pendiente</th>
@@ -162,7 +162,7 @@ export function RecibirTransitoModal({
                                 [ln.id]: { ...v, recibir: Number(e.target.value) },
                               }))
                             }
-                            className="login-input-themed h-9 w-24 rounded-sm border border-subtle bg-surface px-2 text-right tabular-nums text-heading focus:border-primary focus:outline-none"
+                            className="login-input-themed h-9 w-24 rounded-sm border border-subtle bg-surface px-2 text-right tabular-nums text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                           />
                         </td>
                         <td className="px-3 py-2.5 text-right">
@@ -177,7 +177,7 @@ export function RecibirTransitoModal({
                                 [ln.id]: { ...v, merma: Number(e.target.value) },
                               }))
                             }
-                            className="login-input-themed h-9 w-24 rounded-sm border border-subtle bg-surface px-2 text-right tabular-nums text-heading focus:border-primary focus:outline-none"
+                            className="login-input-themed h-9 w-24 rounded-sm border border-subtle bg-surface px-2 text-right tabular-nums text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                           />
                         </td>
                       </tr>
@@ -198,7 +198,7 @@ export function RecibirTransitoModal({
                   onChange={(e) => setMotivoDiferencia(e.target.value)}
                   required
                   placeholder="Ej. Cajas dañadas durante el traslado entre sedes…"
-                  className="login-input-themed h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-small text-heading focus:border-primary focus:outline-none"
+                  className="login-input-themed h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-small text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                 />
               </div>
             )}

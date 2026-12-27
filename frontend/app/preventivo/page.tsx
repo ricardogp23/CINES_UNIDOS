@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type CSSProperties, type For
 
 import { CinesLoaderOverlay } from "@/components/CinesLoaderOverlay";
 import { CinesSuccessOverlay } from "@/components/CinesSuccessOverlay";
+import { ConfirmModal } from "@/components/ConfirmModal";
 import { Modal } from "@/components/Modal";
 import {
   ExportPairButtons,
@@ -86,6 +87,8 @@ export default function PreventivoPage() {
   const [nVida, setNVida] = useState("20000");
   const [nFreq, setNFreq] = useState("60");
   const [guardandoEq, setGuardandoEq] = useState(false);
+  const [eqOrdenConfirm, setEqOrdenConfirm] = useState<HorometroEquipo | null>(null);
+  const [generandoOrden, setGenerandoOrden] = useState(false);
 
   useEffect(() => {
     const def = sedeActivaId ?? sedes[0]?.id ?? 0;
@@ -415,7 +418,7 @@ export default function PreventivoPage() {
           ]}
         />
         <div className="flex flex-wrap items-center gap-2">
-          <select value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)} className="h-9 rounded-[8px] border border-subtle bg-surface px-3 text-[12.5px] font-medium text-heading focus:border-primary focus:outline-none">
+          <select aria-label="Filtrar por tipo de equipo" value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)} className="h-9 rounded-[8px] border border-subtle bg-surface px-3 text-[12.5px] font-medium text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60">
             <option value="">Todos los equipos</option>
             <option value="proyector_lampara">Proyector Lámpara Xenón</option>
             <option value="proyector_laser">Proyector Láser DCP</option>
@@ -423,7 +426,7 @@ export default function PreventivoPage() {
             <option value="planta_electrica">Planta Eléctrica</option>
             <option value="cotufera">Cotufera Industrial</option>
           </select>
-          <select value={filtroSalud} onChange={(e) => setFiltroSalud(e.target.value)} className="h-9 rounded-[8px] border border-subtle bg-surface px-3 text-[12.5px] font-medium text-heading focus:border-primary focus:outline-none">
+          <select aria-label="Filtrar por estado de salud" value={filtroSalud} onChange={(e) => setFiltroSalud(e.target.value)} className="h-9 rounded-[8px] border border-subtle bg-surface px-3 text-[12.5px] font-medium text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60">
             <option value="">Todos los estados</option>
             <option value="critico">Crítico (&gt;=92%)</option>
             <option value="preventivo_proximo">Preventivo Próximo</option>
@@ -489,7 +492,7 @@ export default function PreventivoPage() {
         <section className="overflow-hidden rounded-[12px] border border-subtle bg-surface">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[12.5px]">
-              <thead>
+              <thead className="sticky top-0 z-10">
                 <tr className="border-b border-subtle bg-thead text-small font-medium text-thead-text">
                   <th className="px-4 py-2.5">Equipo / Sede</th>
                   <th className="px-3 py-2.5">Tipo</th>
@@ -547,7 +550,7 @@ export default function PreventivoPage() {
                         </span>
                       </td>
                       <td className="px-4 py-3 text-right">
-                        <div className="flex justify-end gap-1.5">
+                        <div className="flex justify-end gap-2">
                           <button
                             type="button"
                             onClick={() => {
@@ -556,17 +559,17 @@ export default function PreventivoPage() {
                               setTipoEvento("lectura_diaria");
                               setReiniciar(false);
                             }}
-                            className="press-tactile rounded-[6px] border border-subtle bg-page px-2.5 py-1 text-[11.5px] font-semibold text-heading hover:border-primary"
+                            className="press-tactile rounded-sm border border-subtle bg-page px-3 py-1.5 text-small font-semibold text-heading hover:border-primary"
                           >
                             + Horas
                           </button>
                           {eq.estado_salud !== "en_mantenimiento" && (
                             <button
                               type="button"
-                              onClick={() => void handleGenerarOrden(eq)}
-                              className="press-tactile rounded-[6px] bg-primary px-2.5 py-1 text-[11.5px] font-semibold text-inverse hover:bg-secondary"
+                              onClick={() => setEqOrdenConfirm(eq)}
+                              className="press-tactile rounded-sm bg-primary px-3 py-1.5 text-small font-semibold text-inverse hover:bg-secondary"
                             >
-                              Orden CMMS
+                              Orden trabajo
                             </button>
                           )}
                         </div>
@@ -580,7 +583,7 @@ export default function PreventivoPage() {
         </section>
       )}
 
-      <Modal open={eqLectura !== null} onClose={() => setEqLectura(null)} title={eqLectura ? `Horómetro · ${eqLectura.codigo}` : "Lectura"} description={eqLectura?.nombre_equipo} maxWidthClass="max-w-md">
+      <Modal open={eqLectura !== null} closeOnBackdrop={!obsLectura.trim() && !guardandoLec} onClose={() => setEqLectura(null)} title={eqLectura ? `Horómetro · ${eqLectura.codigo}` : "Lectura"} description={eqLectura?.nombre_equipo} maxWidthClass="max-w-md">
         <form onSubmit={(e) => void handleRegistrarLectura(e)} className="space-y-3.5">
           <div>
             <label className="mb-1 block text-[12px] font-semibold text-heading">Tipo de evento</label>
@@ -611,7 +614,7 @@ export default function PreventivoPage() {
         </form>
       </Modal>
 
-      <Modal open={modalNuevo} onClose={() => setModalNuevo(false)} title="Registrar Equipo en Plan Preventivo" maxWidthClass="max-w-md">
+      <Modal open={modalNuevo} closeOnBackdrop={!nNombre.trim() && !guardandoEq} onClose={() => setModalNuevo(false)} title="Registrar Equipo en Plan Preventivo" maxWidthClass="max-w-md">
         <form onSubmit={(e) => void handleCrearEquipo(e)} className="space-y-3.5">
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
@@ -661,6 +664,29 @@ export default function PreventivoPage() {
           </div>
         </form>
       </Modal>
+
+      <ConfirmModal
+        open={eqOrdenConfirm !== null}
+        title="Generar orden de mantenimiento"
+        description={
+          eqOrdenConfirm
+            ? `¿Confirma crear una orden de trabajo preventiva para ${eqOrdenConfirm.nombre_equipo} (${eqOrdenConfirm.codigo})?`
+            : ""
+        }
+        impacto="El equipo pasará a estado «En mantenimiento» y se abrirá un ticket activo en Órdenes."
+        confirmLabel="Crear orden"
+        variant="primary"
+        loading={generandoOrden}
+        onCancel={() => !generandoOrden && setEqOrdenConfirm(null)}
+        onConfirm={() => {
+          if (!eqOrdenConfirm) return;
+          setGenerandoOrden(true);
+          void handleGenerarOrden(eqOrdenConfirm).finally(() => {
+            setGenerandoOrden(false);
+            setEqOrdenConfirm(null);
+          });
+        }}
+      />
     </div>
   );
 }

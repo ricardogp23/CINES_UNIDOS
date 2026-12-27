@@ -584,7 +584,7 @@ export default function ConfiguracionPage() {
 
           <div className="overflow-x-auto rounded-md border border-subtle bg-surface">
             <table className="w-full text-left text-small">
-              <thead className="border-b border-subtle bg-page text-[11px] font-semibold text-muted">
+              <thead className="sticky top-0 z-10 border-b border-subtle bg-thead text-small font-medium text-thead-text">
                 <tr>
                   <th className="px-4 py-3">Sede / Dirección</th>
                   <th className="px-4 py-3">Ciudad</th>
@@ -775,7 +775,7 @@ export default function ConfiguracionPage() {
 
           <div className="overflow-x-auto rounded-md border border-subtle bg-surface">
             <table className="w-full text-left text-small">
-              <thead className="border-b border-subtle bg-page text-[11px] font-semibold text-muted">
+              <thead className="sticky top-0 z-10 border-b border-subtle bg-thead text-small font-medium text-thead-text">
                 <tr>
                   <th className="px-4 py-3">Sala</th>
                   <th className="px-4 py-3">Sede</th>
@@ -992,7 +992,7 @@ export default function ConfiguracionPage() {
 
           <div className="overflow-x-auto rounded-md border border-subtle bg-surface">
             <table className="w-full text-left text-small">
-              <thead className="border-b border-subtle bg-page text-[11px] font-semibold text-muted">
+              <thead className="sticky top-0 z-10 border-b border-subtle bg-thead text-small font-medium text-thead-text">
                 <tr>
                   <th className="px-4 py-3">Código</th>
                   <th className="px-4 py-3">Nombre del almacén</th>
@@ -1194,7 +1194,7 @@ export default function ConfiguracionPage() {
 
           <div className="overflow-x-auto rounded-md border border-subtle bg-surface">
             <table className="w-full text-left text-small">
-              <thead className="border-b border-subtle bg-page text-[11px] font-semibold text-muted">
+              <thead className="sticky top-0 z-10 border-b border-subtle bg-thead text-small font-medium text-thead-text">
                 <tr>
                   <th className="px-4 py-3">Código</th>
                   <th className="px-4 py-3">Nombre del tránsito</th>

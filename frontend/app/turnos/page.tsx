@@ -7,8 +7,9 @@ import { CuadranteTurnos } from "@/components/CuadranteTurnos";
 import { ExportarReporteButtons } from "@/components/ExportarReporteButtons";
 import { ModalCrearTurno } from "@/components/ModalCrearTurno";
 import { ModalDetalleTurno } from "@/components/ModalDetalleTurno";
-import { MetricSummaryBand } from "@/components/ModuloUI";
+import { MetricSummaryBand, PageHeader } from "@/components/ModuloUI";
 import { useAuth } from "@/context/AuthContext";
+import { useSedeActiva } from "@/context/SedeContext";
 import { api, errorMessage } from "@/lib/api";
 import { AREA_TURNO_LABEL, ROL_LABEL, ROLES_GESTIONAR_TURNOS } from "@/lib/format";
 import {
@@ -50,13 +51,15 @@ function construirDiasSemana(lunes: Date): DiaSemana[] {
 
 export default function TurnosPage() {
   const { user, hasRole } = useAuth();
+  const { sedes: sedesGlobales, sedeActivaId, setSedeActivaId } = useSedeActiva();
   const puedeGestionar = hasRole(ROLES_GESTIONAR_TURNOS);
 
-  const [sedes, setSedes] = useState<Sede[]>([]);
+  const [sedesLocales, setSedesLocales] = useState<Sede[]>([]);
   const [salas, setSalas] = useState<Sala[]>([]);
   const [empleados, setEmpleados] = useState<Empleado[]>([]);
 
-  const [sedeId, setSedeId] = useState<number | null>(null);
+  const sedes = sedesGlobales.length > 0 ? sedesGlobales : sedesLocales;
+  const sedeId = sedeActivaId;
   const [sedeInicializada, setSedeInicializada] = useState(false);
   const [vista, setVista] = useState<"semana" | "dia">("semana");
   const [semanaLunes, setSemanaLunes] = useState<Date>(() => inicioSemanaLunes(new Date()));
@@ -103,18 +106,16 @@ export default function TurnosPage() {
       api.listarSalas().catch(() => ({ items: [] as Sala[] })),
       api.getEmpleados({ activo: true }).catch(() => ({ items: [] as Empleado[] })),
     ]).then(([resSedes, resSalas, resEmpleados]) => {
-      setSedes(resSedes.items);
+      setSedesLocales(resSedes.items);
       setSalas(resSalas.items);
       setEmpleados(resEmpleados.items);
 
       if (Number.isInteger(paramCine) && paramCine > 0) {
-        setSedeId(paramCine);
-      } else if (resSedes.items[0]) {
-        setSedeId(resSedes.items[0].id);
+        setSedeActivaId(paramCine);
       }
       setSedeInicializada(true);
     });
-  }, []);
+  }, [setSedeActivaId]);
 
   const sedePorId = useMemo(() => new Map(sedes.map((s) => [s.id, s])), [sedes]);
   const salaPorId = useMemo(() => new Map(salas.map((s) => [s.id, s.nombre])), [salas]);
@@ -302,68 +303,66 @@ export default function TurnosPage() {
 
   return (
     <div className="space-y-6">
-      {/* Cabecera ejecutiva RRHH */}
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-subtle pb-4">
-        <div>
-          <h1 className="text-h1 text-heading">Cuadrante de horarios</h1>
-          <p className="mt-1 max-w-prose text-body">
-            {puedeGestionar
-              ? "Asigne turnos diarios o semanales por sede y área haciendo clic en cualquier celda del cuadrante."
-              : "Consulte sus turnos programados por semana y día."}
-          </p>
-        </div>
+      <PageHeader
+        title="Cuadrante de horarios"
+        subtitle={
+          puedeGestionar
+            ? "Asigne turnos diarios o semanales por sede y área haciendo clic en cualquier celda del cuadrante."
+            : "Consulte sus turnos programados por semana y día."
+        }
+        actions={
+          <>
+            <ExportarReporteButtons
+              path="/reportes/turnos"
+              params={{
+                cine_id: sedeId,
+                area: areaFiltro || undefined,
+                fecha_desde: diasSemana[0] ? `${diasSemana[0].iso}T00:00:00` : undefined,
+                fecha_hasta: diasSemana[diasSemana.length - 1]
+                  ? `${diasSemana[diasSemana.length - 1]!.iso}T23:59:59`
+                  : undefined,
+              }}
+              fallbackName="cuadrante_turnos"
+              onError={(msg) => setError(msg)}
+            />
 
-        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-          <ExportarReporteButtons
-            path="/reportes/turnos"
-            params={{
-              cine_id: sedeId,
-              area: areaFiltro || undefined,
-              fecha_desde: diasSemana[0] ? `${diasSemana[0].iso}T00:00:00` : undefined,
-              fecha_hasta: diasSemana[diasSemana.length - 1]
-                ? `${diasSemana[diasSemana.length - 1]!.iso}T23:59:59`
-                : undefined,
-            }}
-            fallbackName="cuadrante_turnos"
-            onError={(msg) => setError(msg)}
-          />
-
-          <button
-            type="button"
-            onClick={handleImprimir}
-            className="flex-1 rounded-sm border border-subtle bg-surface px-3.5 py-2 text-small font-semibold text-heading transition-colors hover:border-secondary sm:flex-none"
-          >
-            Imprimir
-          </button>
-
-          {puedeGestionar && sedeId !== null && (
             <button
               type="button"
-              onClick={() => setConfirmCopiar(true)}
-              disabled={copiando}
-              className="flex-1 rounded-sm border border-secondary bg-surface px-3.5 py-2 text-small font-semibold text-secondary-ink transition-colors hover:bg-secondary hover:text-inverse disabled:opacity-60 sm:flex-none"
+              onClick={handleImprimir}
+              className="press-tactile h-10 rounded-sm border border-subtle bg-surface px-4 text-control font-semibold text-heading transition-colors hover:border-secondary"
             >
-              {copiando ? "Copiando…" : "Copiar semana anterior"}
+              Imprimir
             </button>
-          )}
 
-          {puedeGestionar && (
-            <button
-              type="button"
-              onClick={() =>
-                setModalCrear({
-                  open: true,
-                  empleadoId: null,
-                  fechaIso: diaActivoIso,
-                })
-              }
-              className="w-full rounded-sm bg-primary px-4 py-2 text-small font-semibold text-inverse transition-colors hover:bg-secondary sm:w-auto"
-            >
-              + Asignar horario
-            </button>
-          )}
-        </div>
-      </div>
+            {puedeGestionar && sedeId !== null && (
+              <button
+                type="button"
+                onClick={() => setConfirmCopiar(true)}
+                disabled={copiando}
+                className="press-tactile h-10 rounded-sm border border-secondary bg-surface px-4 text-control font-semibold text-secondary-ink transition-colors hover:bg-secondary hover:text-inverse disabled:opacity-60"
+              >
+                {copiando ? "Copiando…" : "Copiar semana anterior"}
+              </button>
+            )}
+
+            {puedeGestionar && (
+              <button
+                type="button"
+                onClick={() =>
+                  setModalCrear({
+                    open: true,
+                    empleadoId: null,
+                    fechaIso: diaActivoIso,
+                  })
+                }
+                className="press-tactile h-10 rounded-sm bg-primary px-4 text-control font-semibold text-inverse transition-colors hover:bg-secondary"
+              >
+                + Asignar horario
+              </button>
+            )}
+          </>
+        }
+      />
 
       {/* KPIs ejecutivos de la semana */}
       <MetricSummaryBand
@@ -433,29 +432,10 @@ export default function TurnosPage() {
         </div>
       )}
 
-      {/* Barra de control: Sede + Navegador de semana + Vista Semana/Día */}
+      {/* Barra de control: Navegador de semana + Vista Semana/Día (la sede se controla arriba) */}
       <div className="flex flex-col gap-3 rounded-md border border-subtle bg-surface p-3 sm:p-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
-            <div className="w-full sm:w-auto">
-              <label htmlFor="plan-sede" className="mb-1 block text-small font-semibold text-heading">
-                Sede
-              </label>
-              <select
-                id="plan-sede"
-                value={sedeId ?? ""}
-                onChange={(e) => setSedeId(e.target.value ? Number(e.target.value) : null)}
-                className="w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body font-medium sm:min-w-56"
-              >
-                <option value="">Todas las sedes ({sedes.length})</option>
-                {sedes.map((sede) => (
-                  <option key={sede.id} value={sede.id}>
-                    {sede.nombre} ({sede.ciudad})
-                  </option>
-                ))}
-              </select>
-            </div>
-
             <div className="w-full sm:w-auto">
               <span className="mb-1 block text-small font-semibold text-heading">
                 Semana: {diasSemana[0]?.labelCompleto} – {diasSemana[6]?.labelCompleto}

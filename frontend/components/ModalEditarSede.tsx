@@ -136,7 +136,7 @@ export function ModalEditarSede({
               value={nombre}
               onChange={(e) => setNombre(e.target.value)}
               placeholder="Ej. Sambil Chacao"
-              className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body text-heading focus:border-primary focus:outline-none"
+              className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
             />
           </div>
 
@@ -151,7 +151,7 @@ export function ModalEditarSede({
               value={ciudad}
               onChange={(e) => setCiudad(e.target.value)}
               placeholder="Ej. Caracas"
-              className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body text-heading focus:border-primary focus:outline-none"
+              className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
             />
           </div>
         </div>
@@ -174,7 +174,7 @@ export function ModalEditarSede({
                 required
                 value={numSalas}
                 onChange={(e) => setNumSalas(e.target.value)}
-                className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body font-semibold tabular-nums text-heading focus:border-primary focus:outline-none"
+                className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body font-semibold tabular-nums text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               />
             </div>
 
@@ -190,7 +190,7 @@ export function ModalEditarSede({
                 required
                 value={capacidadDefault}
                 onChange={(e) => setCapacidadDefault(e.target.value)}
-                className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body tabular-nums text-heading focus:border-primary focus:outline-none"
+                className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body tabular-nums text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               />
             </div>
           </div>
@@ -210,7 +210,7 @@ export function ModalEditarSede({
               value={codigoExterno}
               onChange={(e) => setCodigoExterno(e.target.value)}
               placeholder="Ej. 1024"
-              className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body text-heading focus:border-primary focus:outline-none"
+              className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
             />
           </div>
 
@@ -224,7 +224,7 @@ export function ModalEditarSede({
               value={fotoUrl}
               onChange={(e) => setFotoUrl(e.target.value)}
               placeholder="/sedes/1019.jpg"
-              className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body text-heading focus:border-primary focus:outline-none"
+              className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
             />
           </div>
         </div>
@@ -239,7 +239,7 @@ export function ModalEditarSede({
             value={direccion}
             onChange={(e) => setDireccion(e.target.value)}
             placeholder="Centro Comercial, Avenida, Municipio..."
-            className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body text-heading focus:border-primary focus:outline-none"
+            className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
           />
         </div>
 

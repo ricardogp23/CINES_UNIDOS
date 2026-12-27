@@ -106,7 +106,7 @@ html.dark .login-input-themed {
 
 html.dark .login-input-themed:focus {
   border-color: var(--color-primary-ink);
-  background-color: #26262a;
+  background-color: var(--bg-surface);
 }
 
 html.dark .login-input-themed:-webkit-autofill,

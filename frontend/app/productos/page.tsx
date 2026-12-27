@@ -6,7 +6,7 @@ import { CombosBomPanel } from "@/components/CombosBomPanel";
 import { ModalCrearProducto } from "@/components/ModalCrearProducto";
 import { ESTADO_STOCK_META, ModalDetalleProducto } from "@/components/ModalDetalleProducto";
 import { ModalEditarProducto } from "@/components/ModalEditarProducto";
-import { SegmentedTabs } from "@/components/ModuloUI";
+import { PageHeader, SegmentedTabs } from "@/components/ModuloUI";
 import { OperacionInventarioModal } from "@/components/OperacionInventarioModal";
 import { ExportarReporteButtons } from "@/components/ExportarReporteButtons";
 import { useAuth } from "@/context/AuthContext";
@@ -44,14 +44,14 @@ const OPCIONES_CATEGORIA: { valor: CategoriaProducto | ""; etiqueta: string }[] 
 
 export default function ProductosPage() {
   const { user, hasRole } = useAuth();
-  const { sedeActivaId } = useSedeActiva();
+  const { sedeActivaId, setSedeActivaId } = useSedeActiva();
   const puedeCrud = hasRole(ROLES_CRUD_PRODUCTO);
   const puedeRegistrarMovimiento = hasRole(ROLES_REGISTRAR_MOVIMIENTO);
 
   const [vistaCarameleria, setVistaCarameleria] = useState<"catalogo" | "combos">("catalogo");
   const [sedes, setSedes] = useState<Sede[]>([]);
   const [tasaBcv, setTasaBcv] = useState<TasaBcv | null>(null);
-  const [cineId, setCineId] = useState<number | null>(null);
+  const cineId = sedeActivaId ?? null;
   const [categoria, setCategoria] = useState<CategoriaProducto | null>(null);
   const [estadoStock, setEstadoStock] = useState<EstadoStock | "">("");
   const [busqueda, setBusqueda] = useState("");
@@ -77,8 +77,12 @@ export default function ProductosPage() {
   const tablaRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    setCineId(sedeActivaId ?? null);
-  }, [sedeActivaId]);
+    const params = new URLSearchParams(window.location.search);
+    const paramCine = Number(params.get("cine_id"));
+    if (Number.isInteger(paramCine) && paramCine > 0) {
+      setSedeActivaId(paramCine);
+    }
+  }, [setSedeActivaId]);
 
   useEffect(() => {
     const t = setTimeout(() => setBusquedaDebounced(busqueda.trim()), 250);
@@ -193,11 +197,10 @@ export default function ProductosPage() {
   }
 
   const hayFiltros = Boolean(
-    cineId || categoria || estadoStock || soloBajoStock || busqueda.trim(),
+    categoria || estadoStock || soloBajoStock || busqueda.trim(),
   );
 
   function limpiarFiltros() {
-    setCineId(null);
     setCategoria(null);
     setEstadoStock("");
     setSoloBajoStock(false);
@@ -207,46 +210,45 @@ export default function ProductosPage() {
   const tasaUsd = tasaBcv?.tasa_usd ?? null;
 
   return (
-    <>
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-h1 text-heading">Caramelería</h1>
-          <p className="mt-1 max-w-prose text-body text-muted">
-            {vistaCarameleria === "combos"
-              ? "Recetas de combos (BOM), cálculo de costo real, Food Cost %, margen bruto y rebaje automático en Salida POS 261."
-              : "Cada producto aparece una sola vez con su stock total consolidado en la red. Haga clic en cualquier producto para revisar el inventario y estado por tienda."}
-          </p>
-        </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Caramelería"
+        subtitle={
+          vistaCarameleria === "combos"
+            ? "Recetas de combos, cálculo de costo real, margen bruto y rebaje automático en ventas POS (261)."
+            : "Cada producto aparece una sola vez con su stock total consolidado en la red. Haga clic en cualquier producto para revisar el inventario y estado por tienda."
+        }
+        actions={
+          vistaCarameleria === "catalogo" ? (
+            <>
+              <ExportarReporteButtons
+                path="/reportes/productos"
+                params={{
+                  cine_id: cineId,
+                  categoria,
+                  bajo_stock: soloBajoStock ? true : undefined,
+                  estado_stock: estadoStock || undefined,
+                  q: busquedaDebounced || undefined,
+                }}
+                fallbackName="inventario_carameleria"
+                onError={(msg) => setError(msg)}
+              />
+              {puedeCrud && (
+                <button
+                  type="button"
+                  onClick={() => setModalCrearAbierto(true)}
+                  className="press-tactile inline-flex h-10 items-center rounded-sm bg-primary px-4 text-control font-semibold text-inverse transition-colors hover:bg-secondary"
+                >
+                  + Crear producto
+                </button>
+              )}
+            </>
+          ) : undefined
+        }
+      />
 
-        {vistaCarameleria === "catalogo" && (
-          <div className="flex flex-wrap items-center gap-2">
-            <ExportarReporteButtons
-              path="/reportes/productos"
-              params={{
-                cine_id: cineId,
-                categoria,
-                bajo_stock: soloBajoStock ? true : undefined,
-                estado_stock: estadoStock || undefined,
-                q: busquedaDebounced || undefined,
-              }}
-              fallbackName="inventario_carameleria"
-              onError={(msg) => setError(msg)}
-            />
-            {puedeCrud && (
-              <button
-                type="button"
-                onClick={() => setModalCrearAbierto(true)}
-                className="press-tactile rounded-[8px] bg-primary px-4 py-2 text-small font-semibold text-inverse transition-colors hover:bg-secondary"
-              >
-                + Crear producto
-              </button>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Pestañas Segmented Control: Catálogo vs. Combos y Recetas BOM */}
-      <div className="mb-5 border-b border-subtle pb-3">
+      {/* Pestañas Segmented Control: Catálogo vs. Combos y Recetas */}
+      <div className="border-b border-subtle pb-3">
         <SegmentedTabs
           ariaLabel="Vistas de Caramelería"
           value={vistaCarameleria}
@@ -350,27 +352,8 @@ export default function ProductosPage() {
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
               placeholder="Combo, cotufas, refresco, golosina…"
-              className="h-9 w-full rounded-sm border border-subtle bg-page px-3 text-small text-heading placeholder:text-muted focus:border-primary focus:outline-none"
+              className="h-9 w-full rounded-sm border border-subtle bg-page px-3 text-small text-heading placeholder:text-muted focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
             />
-          </div>
-
-          <div>
-            <label htmlFor="filtro-prod-sede" className="mb-1 block text-small font-semibold text-heading">
-              Tienda / Sede
-            </label>
-            <select
-              id="filtro-prod-sede"
-              value={cineId ?? ""}
-              onChange={(e) => setCineId(e.target.value ? Number(e.target.value) : null)}
-              className="h-9 min-w-48 rounded-sm border border-subtle bg-page px-3 text-small text-heading focus:border-primary focus:outline-none"
-            >
-              <option value="">Todas las tiendas ({sedes.length})</option>
-              {sedes.map((sede) => (
-                <option key={sede.id} value={sede.id}>
-                  {sede.nombre} ({sede.ciudad})
-                </option>
-              ))}
-            </select>
           </div>
 
           <div>
@@ -383,7 +366,7 @@ export default function ProductosPage() {
               onChange={(e) =>
                 setCategoria(e.target.value ? (e.target.value as CategoriaProducto) : null)
               }
-              className="h-9 min-w-40 rounded-sm border border-subtle bg-page px-3 text-small text-heading focus:border-primary focus:outline-none"
+              className="h-9 min-w-40 rounded-sm border border-subtle bg-page px-3 text-small text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
             >
               {OPCIONES_CATEGORIA.map((op) => (
                 <option key={op.etiqueta} value={op.valor}>
@@ -401,7 +384,7 @@ export default function ProductosPage() {
               id="filtro-prod-estado"
               value={estadoStock}
               onChange={(e) => setEstadoStock(e.target.value as EstadoStock | "")}
-              className="h-9 min-w-40 rounded-sm border border-subtle bg-page px-3 text-small text-heading focus:border-primary focus:outline-none"
+              className="h-9 min-w-40 rounded-sm border border-subtle bg-page px-3 text-small text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
             >
               <option value="">Todos los estados</option>
               <option value="agotado">✕ Agotado</option>
@@ -490,7 +473,7 @@ export default function ProductosPage() {
                 <col className="lg:w-[104px]" />
                 <col className="lg:w-[112px]" />
               </colgroup>
-              <thead>
+              <thead className="sticky top-0 z-10">
                 <tr className="border-b border-subtle bg-thead text-small font-semibold text-thead-text">
                   <th className="px-3 py-3">Producto</th>
                   <th className="px-2.5 py-3">Categoría</th>
@@ -531,12 +514,19 @@ export default function ProductosPage() {
                     return (
                       <tr
                         key={prod.clave}
+                        tabIndex={0}
                         onClick={() => setDetalleClave(prod.clave)}
-                        className="group cursor-pointer transition-colors hover:bg-page"
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            setDetalleClave(prod.clave);
+                          }
+                        }}
+                        className="group cursor-pointer transition-colors hover:bg-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-ink"
                       >
-                        <td className="px-3 py-2.5">
+                        <td className="px-3 py-3">
                           <div className="flex min-w-0 items-center gap-3">
-                            <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-subtle bg-white p-0.5">
+                            <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-subtle bg-page p-1">
                               {prod.foto_url ? (
                                 <img
                                   src={prod.foto_url}
@@ -729,6 +719,6 @@ export default function ProductosPage() {
       )}
         </>
       )}
-    </>
+    </div>
   );
 }

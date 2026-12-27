@@ -182,7 +182,7 @@ export function ModalCrearUsuario({
             value={nombre}
             onChange={(e) => setNombre(e.target.value)}
             placeholder="Ej. María González"
-            className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body text-heading focus:border-primary focus:outline-none"
+            className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
           />
         </div>
 
@@ -197,7 +197,7 @@ export function ModalCrearUsuario({
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="colaborador@cinesunidos.com"
-            className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body text-heading focus:border-primary focus:outline-none"
+            className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
           />
         </div>
 
@@ -209,7 +209,7 @@ export function ModalCrearUsuario({
             id="usr-rol"
             value={rol}
             onChange={(e) => handleRolChange(e.target.value as Rol)}
-            className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body text-heading focus:border-primary focus:outline-none"
+            className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
           >
             {ROLES_EDITABLES.map((r) => (
               <option key={r} value={r}>
@@ -248,7 +248,7 @@ export function ModalCrearUsuario({
                     value={passwordInicial}
                     onChange={(e) => setPasswordInicial(e.target.value)}
                     placeholder="••••••••"
-                    className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body text-heading focus:border-primary focus:outline-none"
+                    className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                   />
                 </div>
               )}

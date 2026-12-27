@@ -9,7 +9,7 @@ interface SedeCardProps {
 
 export function SedeCard({ sede, onVerDetalle }: SedeCardProps) {
   return (
-    <article className="group relative flex flex-col overflow-hidden rounded-md border border-subtle bg-surface transition-colors duration-150 hover:border-primary">
+    <article className="group relative flex flex-col overflow-hidden rounded-md border border-subtle bg-surface transition-colors duration-150 hover:border-primary focus-within:border-primary focus-within:ring-2 focus-within:ring-primary-ink">
       <div className="relative h-48 w-full overflow-hidden bg-secondary">
         {sede.foto_url ? (
           // eslint-disable-next-line @next/next/no-img-element

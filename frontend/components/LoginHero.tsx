@@ -104,7 +104,7 @@ export function LoginHero() {
         <div className="absolute inset-x-0 bottom-0 z-10 flex items-end justify-between gap-4 px-6 pb-6">
           <div>
             <p className="text-h2 font-semibold text-inverse">{escenaActual.titulo}</p>
-            <p className="mt-1 text-small text-shell-muted">{escenaActual.descripcion}</p>
+            <p className="mt-1 text-small text-white/80">{escenaActual.descripcion}</p>
           </div>
 
           <div className="flex items-center gap-1" role="group" aria-label="Controles de galería">

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { GestionarEstadosIncidenciaModal } from "@/components/GestionarEstadosIncidenciaModal";
+import { MetricSummaryBand, PageHeader } from "@/components/ModuloUI";
 import { ReportarIncidenciaModal } from "@/components/ReportarIncidenciaModal";
 import { useAuth } from "@/context/AuthContext";
 import { useSedeActiva } from "@/context/SedeContext";
@@ -68,7 +69,7 @@ export default function IncidenciasPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [estadoFilter, setEstadoFilter] = useState("");
   const [prioridadFilter, setPrioridadFilter] = useState<PrioridadIncidencia | "">("");
-  const [sedeFilter, setSedeFilter] = useState("");
+  const sedeFilter = sedeActivaId ? String(sedeActivaId) : "";
   const [desde, setDesde] = useState("");
   const [hasta, setHasta] = useState("");
   const [activePreset, setActivePreset] = useState<"semanal" | "mensual" | null>(null);
@@ -89,7 +90,6 @@ export default function IncidenciasPage() {
   const esGerente = user?.rol === "gerente";
 
   useEffect(() => {
-    setSedeFilter(sedeActivaId ? String(sedeActivaId) : "");
     setPage(1);
   }, [sedeActivaId]);
 
@@ -201,7 +201,6 @@ export default function IncidenciasPage() {
     setSearchTerm("");
     setEstadoFilter("");
     setPrioridadFilter("");
-    setSedeFilter("");
     setDesde("");
     setHasta("");
     setActivePreset(null);
@@ -242,77 +241,58 @@ export default function IncidenciasPage() {
   }
 
   const hayFiltros = Boolean(
-    searchTerm || estadoFilter || prioridadFilter || sedeFilter || desde || hasta,
+    searchTerm || estadoFilter || prioridadFilter || desde || hasta,
   );
 
   return (
-    <>
-      {/* Cabecera estilo Venelectronics CRM */}
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-h1 text-heading">Seguimiento Interno de Incidencias</h1>
-            <span className="inline-flex items-center gap-1.5 rounded-sm border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-small font-semibold text-primary-ink">
-              Uso Interno Cines Unidos
-            </span>
-          </div>
-          <p className="mt-1 max-w-prose text-body">
-            Control interno de fallas de sala y equipos, estatus configurables, bitácora cronológica y exportación membretada PDF/Excel.
-          </p>
-        </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Seguimiento Interno de Incidencias"
+        subtitle="Control interno de fallas de sala y equipos, estatus configurables, bitácora cronológica y exportación membretada PDF/Excel."
+        actions={
+          <>
+            {esGerente && (
+              <button
+                type="button"
+                onClick={() => setEstadosModalOpen(true)}
+                className="inline-flex h-10 items-center gap-2 rounded-sm border border-subtle bg-surface px-3 text-control font-semibold text-heading transition-colors hover:bg-page"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} className="h-4 w-4" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M10.3 4.3a1.7 1.7 0 013.4 0l.4 1.4a1 1 0 001.3.6l1.3-.7a1.7 1.7 0 012.4 2.4l-.7 1.3a1 1 0 00.6 1.3l1.4.4a1.7 1.7 0 010 3.4l-1.4.4a1 1 0 00-.6 1.3l.7 1.3a1.7 1.7 0 01-2.4 2.4l-1.3-.7a1 1 0 00-1.3.6l-.4 1.4a1.7 1.7 0 01-3.4 0l-.4-1.4a1 1 0 00-1.3-.6l-1.3.7a1.7 1.7 0 01-2.4-2.4l.7-1.3a1 1 0 00-.6-1.3l-1.4-.4a1.7 1.7 0 010-3.4l1.4-.4a1 1 0 00.6-1.3l-.7-1.3a1.7 1.7 0 012.4-2.4l1.3.7a1 1 0 001.3-.6l.4-1.4z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                Estatus
+              </button>
+            )}
 
-        <div className="flex flex-wrap items-center gap-2">
-          {esGerente && (
-            <button
-              type="button"
-              onClick={() => setEstadosModalOpen(true)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-sm border border-subtle bg-surface px-3 text-small font-semibold text-heading transition-colors hover:bg-page"
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-4 w-4" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M10.3 4.3a1.7 1.7 0 013.4 0l.4 1.4a1 1 0 001.3.6l1.3-.7a1.7 1.7 0 012.4 2.4l-.7 1.3a1 1 0 00.6 1.3l1.4.4a1.7 1.7 0 010 3.4l-1.4.4a1 1 0 00-.6 1.3l.7 1.3a1.7 1.7 0 01-2.4 2.4l-1.3-.7a1 1 0 00-1.3.6l-.4 1.4a1.7 1.7 0 01-3.4 0l-.4-1.4a1 1 0 00-1.3-.6l-1.3.7a1.7 1.7 0 01-2.4-2.4l.7-1.3a1 1 0 00-.6-1.3l-1.4-.4a1.7 1.7 0 010-3.4l1.4-.4a1 1 0 00.6-1.3l-.7-1.3a1.7 1.7 0 012.4-2.4l1.3.7a1 1 0 001.3-.6l.4-1.4z" />
-                <circle cx="12" cy="12" r="3" />
-              </svg>
-              Estatus
-            </button>
-          )}
+            {puedeReportar && (
+              <button
+                type="button"
+                onClick={() => setModalOpen(true)}
+                className="inline-flex h-10 items-center gap-2 rounded-sm bg-primary px-4 text-control font-semibold text-inverse transition-colors hover:bg-secondary"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-4 w-4" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v14M5 12h14" />
+                </svg>
+                Nueva incidencia
+              </button>
+            )}
+          </>
+        }
+      />
 
-          {puedeReportar && (
-            <button
-              type="button"
-              onClick={() => setModalOpen(true)}
-              className="inline-flex h-9 items-center gap-2 rounded-sm bg-primary px-4 text-small font-semibold text-inverse transition-colors hover:bg-secondary"
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="h-4 w-4" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v14M5 12h14" />
-              </svg>
-              Nueva incidencia
-            </button>
-          )}
-        </div>
-      </div>
+      <MetricSummaryBand
+        ariaLabel="Indicadores de incidencias"
+        items={[
+          { label: "Casos filtrados (total)", value: totalCount },
+          { label: "Abiertas (en vista)", value: resumenPagina.abiertas, tone: "danger" },
+          { label: "En atención / taller (en vista)", value: resumenPagina.enAtencion, tone: "warning" },
+          { label: "Prioridad alta (en vista)", value: resumenPagina.altas, tone: "primary" },
+        ]}
+      />
 
-      {/* 4 KPI compactos */}
-      <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-md border border-subtle bg-surface px-4 py-3">
-          <p className="text-small text-muted">Casos filtrados</p>
-          <p className="mt-1 text-h2 font-semibold tabular-nums text-heading">{totalCount}</p>
-        </div>
-        <div className="rounded-md border border-subtle bg-surface px-4 py-3">
-          <p className="text-small text-muted">Abiertas (página)</p>
-          <p className="mt-1 text-h2 font-semibold tabular-nums text-danger">{resumenPagina.abiertas}</p>
-        </div>
-        <div className="rounded-md border border-subtle bg-surface px-4 py-3">
-          <p className="text-small text-muted">En atención / taller</p>
-          <p className="mt-1 text-h2 font-semibold tabular-nums text-warning">{resumenPagina.enAtencion}</p>
-        </div>
-        <div className="rounded-md border border-subtle bg-surface px-4 py-3">
-          <p className="text-small text-muted">Prioridad alta activa</p>
-          <p className="mt-1 text-h2 font-semibold tabular-nums text-primary-ink">{resumenPagina.altas}</p>
-        </div>
-      </div>
-
-      {/* Barra de Búsqueda, Filtros y Exportación Membretada PDF/Excel (1:1 Venelectronics) */}
-      <div className="mb-4 flex flex-col gap-3 rounded-md border border-subtle bg-surface p-3.5">
+      {/* Barra de Búsqueda, Filtros y Exportación Membretada PDF/Excel */}
+      <div className="flex flex-col gap-3 rounded-lg border border-subtle bg-surface p-4">
         <div className="flex flex-col gap-2.5 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex flex-1 flex-wrap items-center gap-2">
             {/* Buscador */}
@@ -337,7 +317,7 @@ export default function IncidenciasPage() {
                 }}
                 placeholder="Buscar por #ID, asunto, sala o responsable…"
                 aria-label="Buscar incidencias"
-                className="h-9 w-full rounded-sm border border-subtle bg-page pl-9 pr-3 text-small text-heading placeholder:text-muted focus:border-primary focus:outline-none"
+                className="h-9 w-full rounded-sm border border-subtle bg-page pl-9 pr-3 text-small text-heading placeholder:text-muted focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               />
             </div>
 
@@ -349,30 +329,12 @@ export default function IncidenciasPage() {
                 setPage(1);
               }}
               aria-label="Filtrar por estatus"
-              className="h-9 rounded-sm border border-subtle bg-page px-3 text-small font-medium text-heading focus:border-primary focus:outline-none"
+              className="h-9 rounded-sm border border-subtle bg-page px-3 text-small font-medium text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
             >
               <option value="">Todos los estatus</option>
               {estadosConfig.map((est) => (
                 <option key={est.id} value={est.codigo}>
                   {est.nombre}
-                </option>
-              ))}
-            </select>
-
-            {/* Sede */}
-            <select
-              value={sedeFilter}
-              onChange={(e) => {
-                setSedeFilter(e.target.value);
-                setPage(1);
-              }}
-              aria-label="Filtrar por sede"
-              className="h-9 max-w-[210px] rounded-sm border border-subtle bg-page px-3 text-small font-medium text-heading focus:border-primary focus:outline-none"
-            >
-              <option value="">Todas las sedes</option>
-              {sedes.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.nombre}
                 </option>
               ))}
             </select>
@@ -385,7 +347,7 @@ export default function IncidenciasPage() {
                 setPage(1);
               }}
               aria-label="Filtrar por prioridad"
-              className="h-9 rounded-sm border border-subtle bg-page px-3 text-small font-medium text-heading focus:border-primary focus:outline-none"
+              className="h-9 rounded-sm border border-subtle bg-page px-3 text-small font-medium text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
             >
               <option value="">Todas las prioridades</option>
               <option value="alta">Prioridad Alta</option>
@@ -485,7 +447,7 @@ export default function IncidenciasPage() {
               setPage(1);
             }}
             aria-label="Fecha desde"
-            className="h-8 rounded-sm border border-subtle bg-page px-2.5 text-small text-heading focus:border-primary focus:outline-none"
+            className="h-8 rounded-sm border border-subtle bg-page px-2.5 text-small text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
           />
           <span className="text-small font-medium text-muted">Hasta</span>
           <input
@@ -497,7 +459,7 @@ export default function IncidenciasPage() {
               setPage(1);
             }}
             aria-label="Fecha hasta"
-            className="h-8 rounded-sm border border-subtle bg-page px-2.5 text-small text-heading focus:border-primary focus:outline-none"
+            className="h-8 rounded-sm border border-subtle bg-page px-2.5 text-small text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
           />
           <button
             type="button"
@@ -558,7 +520,7 @@ export default function IncidenciasPage() {
         </div>
       )}
 
-      {/* Tabla estilo Venelectronics */}
+      {/* Tabla de seguimiento de incidencias */}
       <div className="overflow-hidden rounded-md border border-subtle bg-surface">
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left lg:table-fixed">
@@ -572,7 +534,7 @@ export default function IncidenciasPage() {
               <col className="lg:w-[68px]" />
               <col className="lg:w-[162px]" />
             </colgroup>
-            <thead>
+            <thead className="sticky top-0 z-10">
               <tr className="border-b border-subtle bg-thead text-small font-semibold text-thead-text">
                 <th className="px-3 py-3">Caso</th>
                 <th className="px-3 py-3">Asunto / Equipos</th>
@@ -616,8 +578,15 @@ export default function IncidenciasPage() {
                   return (
                     <tr
                       key={inc.id}
+                      tabIndex={0}
                       onClick={() => router.push(`/incidencias/${inc.id}`)}
-                      className="group cursor-pointer transition-colors hover:bg-page"
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          router.push(`/incidencias/${inc.id}`);
+                        }
+                      }}
+                      className="group cursor-pointer transition-colors hover:bg-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-ink"
                     >
                       <td className="whitespace-nowrap px-3 py-3.5 font-mono font-semibold tabular-nums text-heading">
                         {codigo}
@@ -790,6 +759,6 @@ export default function IncidenciasPage() {
         onCancel={() => !eliminando && setDeleteTarget(null)}
         onConfirm={() => void confirmarEliminacion()}
       />
-    </>
+    </div>
   );
 }

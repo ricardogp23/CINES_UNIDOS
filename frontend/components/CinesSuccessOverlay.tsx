@@ -39,9 +39,14 @@ export function CinesSuccessOverlay({
     const tDone = window.setTimeout(() => {
       onComplete?.();
     }, durationMs);
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") onComplete?.();
+    }
+    document.addEventListener("keydown", onKeyDown);
     return () => {
       window.clearTimeout(tFade);
       window.clearTimeout(tDone);
+      document.removeEventListener("keydown", onKeyDown);
     };
   }, [visible, durationMs, onComplete]);
 

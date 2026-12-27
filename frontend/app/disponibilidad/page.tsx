@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { FormDisponibilidad } from "@/components/FormDisponibilidad";
+import { PageHeader } from "@/components/ModuloUI";
 import { useAuth } from "@/context/AuthContext";
 import { ROLES_GESTIONAR_TURNOS } from "@/lib/format";
 
@@ -28,15 +29,13 @@ export default function DisponibilidadPage() {
   }
 
   return (
-    <>
-      <div className="pb-6">
-        <h1 className="text-h1 text-heading">Disponibilidad de personal</h1>
-        <p className="mt-1 max-w-prose text-body">
-          Identifica empleados activos sin turnos solapados en un rango horario para asignar turnos u órdenes de trabajo.
-        </p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Disponibilidad de personal"
+        subtitle="Identifica empleados activos sin turnos solapados en un rango horario para asignar turnos u órdenes de trabajo."
+      />
 
       <FormDisponibilidad />
-    </>
+    </div>
   );
 }

@@ -247,7 +247,7 @@ export default function IncidenciaDetallePage() {
               disabled={actualizando || estadosConfig.length === 0}
               onChange={(e) => void handleActualizarCampo({ estado: e.target.value })}
               aria-label="Cambiar estatus de la incidencia"
-              className="h-9 rounded-sm border border-subtle bg-page px-3 text-small font-semibold text-heading focus:border-primary focus:outline-none disabled:opacity-50"
+              className="h-9 rounded-sm border border-subtle bg-page px-3 text-small font-semibold text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60 disabled:opacity-50"
             >
               {estadosConfig.map((est) => (
                 <option key={est.id} value={est.codigo}>
@@ -366,7 +366,7 @@ export default function IncidenciaDetallePage() {
                           void handleActualizarCampo({ responsable_id: Number(val) });
                         }
                       }}
-                      className="h-9 w-full rounded-sm border border-subtle bg-page px-3 text-small font-medium text-heading focus:border-primary focus:outline-none disabled:opacity-50"
+                      className="h-9 w-full rounded-sm border border-subtle bg-page px-3 text-small font-medium text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60 disabled:opacity-50"
                     >
                       <option value="">Sin asignar</option>
                       {empleados.map((emp) => (
@@ -396,7 +396,7 @@ export default function IncidenciaDetallePage() {
                           prioridad: e.target.value as PrioridadIncidencia,
                         })
                       }
-                      className="h-9 w-full rounded-sm border border-subtle bg-page px-3 text-small font-medium text-heading focus:border-primary focus:outline-none disabled:opacity-50"
+                      className="h-9 w-full rounded-sm border border-subtle bg-page px-3 text-small font-medium text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60 disabled:opacity-50"
                     >
                       <option value="alta">▲ Prioridad Alta</option>
                       <option value="media">● Prioridad Media</option>

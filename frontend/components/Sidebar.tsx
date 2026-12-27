@@ -89,6 +89,27 @@ const NAV_GROUPS: readonly NavGroup[] = [
           </svg>
         ),
       },
+      {
+        href: "/reclamos",
+        label: "Reclamos y NPS",
+        hint: "Devoluciones, cortesías y pulso del invitado",
+        icon: (
+          <svg {...iconProps}>
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+          </svg>
+        ),
+      },
+      {
+        href: "/bitacora",
+        label: "Bitácora y Circulares",
+        hint: "Plantas eléctricas, seguridad y circulares",
+        icon: (
+          <svg {...iconProps}>
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+          </svg>
+        ),
+      },
     ],
   },
   {
@@ -445,9 +466,7 @@ export function Sidebar({
       <nav
         ref={isDesktop ? desktopNavRef : undefined}
         aria-label="Navegación principal"
-        className={`relative flex-1 px-3 py-3 ${
-          collapsed ? "overflow-visible" : "sidebar-scroll"
-        }`}
+        className="sidebar-scroll relative flex-1 px-3 py-3"
       >
         {isDesktop && pillRect.ready && (
           <div
@@ -477,6 +496,7 @@ export function Sidebar({
                     <Link
                       href={item.href}
                       onClick={onCloseMobile}
+                      title={collapsed ? `${item.label} — ${item.hint}` : undefined}
                       aria-current={activo ? "page" : undefined}
                       className={`press-tactile flex h-9 items-center gap-2 rounded-sm px-3 text-body font-medium transition-[background-color,color,transform] duration-150 ${
                         collapsed ? "justify-center px-2" : ""

@@ -156,7 +156,8 @@ export function SegmentedTabs<T extends string>({
   ariaLabel: string;
 }) {
   return (
-    <nav
+    <div
+      role="tablist"
       aria-label={ariaLabel}
       className="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-md border border-subtle bg-page p-1"
     >
@@ -166,7 +167,8 @@ export function SegmentedTabs<T extends string>({
           <button
             key={item.id}
             type="button"
-            aria-current={active ? "page" : undefined}
+            role="tab"
+            aria-selected={active}
             onClick={() => onChange(item.id)}
             className={`press-tactile inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-sm px-3 py-2 text-control transition-colors duration-150 ${
               active
@@ -187,7 +189,7 @@ export function SegmentedTabs<T extends string>({
           </button>
         );
       })}
-    </nav>
+    </div>
   );
 }
 
