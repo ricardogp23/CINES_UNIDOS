@@ -13,15 +13,15 @@
   --color-warning: #b45309;
   --color-danger: #991b1b;
 
-  --bg-page: #faf8f7;
+  --bg-page: #faf7f5;
   --bg-surface: #ffffff;
-  --bg-overlay: rgb(28 18 20 / 0.56);
+  --bg-overlay: rgb(31 20 18 / 0.56);
   --bg-shell: #ffffff;
-  --bg-shell-deep: #f6f2f1;
-  --bg-shell-hover: #efe9e7;
-  --border-shell: #ded5d3;
-  --text-shell: #1c1214;
-  --text-shell-muted: #665559;
+  --bg-shell-deep: #f4eeec;
+  --bg-shell-hover: #ece4e1;
+  --border-shell: #e2d9d6;
+  --text-shell: #1f1412;
+  --text-shell-muted: #6e5854;
 
   --bg-filmstrip: #18080c;
   --bg-filmstrip-btn: #230b11;
@@ -30,14 +30,14 @@
   --text-filmstrip-muted: #fde68a;
   --color-filmstrip-dot: #facc15;
 
-  --text-body: #332629;
-  --text-heading: #1c1214;
-  --text-muted: #665559;
+  --text-body: #382926;
+  --text-heading: #1f1412;
+  --text-muted: #6e5854;
   --text-inverse: #ffffff;
-  --border-subtle: #ded5d3;
+  --border-subtle: #e2d9d6;
   --bg-thead: #4a1520;
   --text-thead: #ffffff;
-  --shadow-float: 0 8px 24px rgb(28 18 20 / 0.08);
+  --shadow-float: 0 8px 24px rgb(31 20 18 / 0.08);
 
   --radius-sm: 6px;
   --radius-md: 10px;
@@ -58,31 +58,31 @@ html.dark {
   --color-warning: #e5a93c;
   --color-danger: #f26c70;
 
-  --bg-page: #151213;
-  --bg-surface: #1b1718;
-  --bg-raised: #241e20;
-  --bg-overlay: rgb(12 9 10 / 0.8);
-  --bg-shell: #110e0f;
-  --bg-shell-deep: #0b090a;
-  --bg-shell-hover: #221c1e;
-  --border-shell: rgb(242 234 232 / 0.09);
-  --text-shell: #f2ecea;
-  --text-shell-muted: #ae9fa2;
+  --bg-page: #161211;
+  --bg-surface: #1c1716;
+  --bg-raised: #261f1d;
+  --bg-overlay: rgb(14 10 9 / 0.8);
+  --bg-shell: #120e0d;
+  --bg-shell-deep: #0c0908;
+  --bg-shell-hover: #241d1b;
+  --border-shell: rgb(245 239 234 / 0.09);
+  --text-shell: #f5efea;
+  --text-shell-muted: #b3a29b;
 
-  --bg-filmstrip: #110e0f;
-  --bg-filmstrip-btn: #1b1718;
-  --border-filmstrip: rgb(242 234 232 / 0.09);
-  --text-filmstrip: #f2ecea;
+  --bg-filmstrip: #120e0d;
+  --bg-filmstrip-btn: #1c1716;
+  --border-filmstrip: rgb(245 239 234 / 0.09);
+  --text-filmstrip: #f5efea;
   --text-filmstrip-muted: #e5a93c;
   --color-filmstrip-dot: #e5a93c;
 
-  --text-body: #c5b9bc;
-  --text-heading: #f2ecea;
-  --text-muted: #9a8b8e;
+  --text-body: #ccc0ba;
+  --text-heading: #f5efea;
+  --text-muted: #a3928b;
   --text-inverse: #ffffff;
-  --border-subtle: rgb(242 234 232 / 0.1);
+  --border-subtle: rgb(245 239 234 / 0.1);
   --bg-thead: #221619;
-  --text-thead: #f2ecea;
+  --text-thead: #f5efea;
   --shadow-float: 0 12px 32px rgb(0 0 0 / 0.45);
 }
 
@@ -100,7 +100,7 @@ html.dark option {
 
 html.dark .login-input-themed {
   background-color: var(--bg-raised);
-  border-color: rgb(237 237 237 / 0.11);
+  border-color: rgb(245 239 234 / 0.11);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.03);
 }
 
@@ -138,6 +138,12 @@ html.dark .btn-primary-dark {
   h2 {
     font-family: var(--font-display), Georgia, Cambria, serif;
     letter-spacing: -0.015em;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--text-muted);
+    opacity: 0.78;
   }
 
   .overflow-x-auto {

@@ -12,7 +12,26 @@ const config: Config = {
   content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}"],
   theme: {
     extend: {
+      borderColor: {
+        DEFAULT: "#e2d9d6",
+      },
+      ringColor: {
+        DEFAULT: "rgb(192 10 37 / 0.45)",
+      },
       colors: {
+        gray: {
+          50: "#faf7f5",
+          100: "#f4eeec",
+          200: "#e2d9d6",
+          300: "#cfc2bd",
+          400: "#8c7570",
+          500: "#6e5854",
+          600: "#54413e",
+          700: "#382926",
+          800: "#281c1a",
+          900: "#1f1412",
+          950: "#161211",
+        },
         primary: "var(--color-primary)",
         secondary: "var(--color-secondary)",
         accent: "var(--color-accent)",
