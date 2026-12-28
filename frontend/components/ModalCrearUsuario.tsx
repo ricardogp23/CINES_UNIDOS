@@ -1,26 +1,22 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 
 import { CheckboxPermiso } from "@/components/CheckboxPermiso";
 import { Modal } from "@/components/Modal";
+import { useAuth } from "@/context/AuthContext";
 import { useSedeActiva } from "@/context/SedeContext";
 import { ApiError, api } from "@/lib/api";
 import { ROL_LABEL } from "@/lib/format";
 import {
   MODULO_LABEL,
+  ROLES_PERFILES_8,
   calcularOverridesDesdeMapa,
+  obtenerPerfilMeta,
+  resumenModulosDeRol,
   tienePermisoBase,
 } from "@/lib/permisos";
 import type { CatalogoPermisos, Rol, Usuario, UsuarioCreateResponse } from "@/types";
-
-const ROLES_EDITABLES: readonly Rol[] = [
-  "acomodador",
-  "supervisor",
-  "tecnico",
-  "gerente",
-  "sistema",
-];
 
 interface ModalCrearUsuarioProps {
   open: boolean;
@@ -38,11 +34,13 @@ export function ModalCrearUsuario({
   onUpdated,
 }: ModalCrearUsuarioProps) {
   const isEdit = usuarioEditar !== null;
+  const { user } = useAuth();
+  const esSuperusuario = user?.rol === "sistema";
   const { sedes, esCorporativo, sedeActivaId } = useSedeActiva();
 
   const [nombre, setNombre] = useState("");
   const [email, setEmail] = useState("");
-  const [rol, setRol] = useState<Rol>("acomodador");
+  const [rol, setRol] = useState<Rol>("supervisor");
   const [cineId, setCineId] = useState<number | null>(null);
   const [generarTemporal, setGenerarTemporal] = useState(true);
   const [passwordInicial, setPasswordInicial] = useState("");
@@ -51,6 +49,14 @@ export function ModalCrearUsuario({
   const [efectivos, setEfectivos] = useState<Record<string, boolean>>({});
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const rolesDisponibles = useMemo(() => {
+    const base: Rol[] = ROLES_PERFILES_8.filter((r) => esSuperusuario || r !== "sistema");
+    if (isEdit && usuarioEditar && !base.includes(usuarioEditar.rol)) {
+      return [...base, usuarioEditar.rol];
+    }
+    return base;
+  }, [esSuperusuario, isEdit, usuarioEditar]);
 
   useEffect(() => {
     if (!open) return;
@@ -62,19 +68,27 @@ export function ModalCrearUsuario({
       setCineId(usuarioEditar.cine_id ?? null);
       setMostrarPermisos(false);
     } else {
+      const defaultRol: Rol = "supervisor";
+      const meta = obtenerPerfilMeta(defaultRol);
       setNombre("");
       setEmail("");
-      setRol("acomodador");
-      setCineId(esCorporativo ? null : sedeActivaId);
+      setRol(defaultRol);
+      if (!esCorporativo) {
+        setCineId(sedeActivaId);
+      } else if (meta?.alcanceSugerido === "sede" && sedes[0]) {
+        setCineId(sedes[0].id);
+      } else {
+        setCineId(null);
+      }
       setGenerarTemporal(true);
       setPasswordInicial("");
       setMostrarPermisos(false);
     }
-  }, [open, usuarioEditar, esCorporativo, sedeActivaId]);
+  }, [open, usuarioEditar, esCorporativo, sedeActivaId, sedes]);
 
-  // Cargar catálogo cuando el admin despliega permisos opcionales al crear
+  // Cargar catálogo solo si el Superusuario despliega overrides al crear
   useEffect(() => {
-    if (!open || isEdit || !mostrarPermisos) return;
+    if (!open || isEdit || !mostrarPermisos || !esSuperusuario) return;
     if (Object.keys(catalogo).length > 0) return;
 
     api
@@ -90,13 +104,20 @@ export function ModalCrearUsuario({
         setEfectivos(mapa);
       })
       .catch(() => {
-        // Silencioso; el admin puede crear sin overrides
+        // Silencioso; el superusuario puede crear sin overrides
       });
-  }, [open, isEdit, mostrarPermisos, catalogo, rol]);
+  }, [open, isEdit, mostrarPermisos, esSuperusuario, catalogo, rol]);
 
-  // Al cambiar el rol en modo creación con permisos desplegados, reinicia el mapa al nuevo rol base
   function handleRolChange(nuevoRol: Rol) {
     setRol(nuevoRol);
+    if (!isEdit && esCorporativo) {
+      const meta = obtenerPerfilMeta(nuevoRol);
+      if (meta?.alcanceSugerido === "corporativo") {
+        setCineId(null);
+      } else if (meta?.alcanceSugerido === "sede" && cineId === null && sedes[0]) {
+        setCineId(sedes[0].id);
+      }
+    }
     if (!isEdit && Object.keys(catalogo).length > 0) {
       const mapa: Record<string, boolean> = {};
       for (const [modulo, acciones] of Object.entries(catalogo)) {
@@ -107,6 +128,9 @@ export function ModalCrearUsuario({
       setEfectivos(mapa);
     }
   }
+
+  const perfilMeta = obtenerPerfilMeta(rol);
+  const modulosIncluidos = useMemo(() => resumenModulosDeRol(rol), [rol]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -130,7 +154,7 @@ export function ModalCrearUsuario({
         onClose();
       } else {
         const overrides =
-          mostrarPermisos && Object.keys(catalogo).length > 0
+          esSuperusuario && mostrarPermisos && Object.keys(catalogo).length > 0
             ? calcularOverridesDesdeMapa(rol, catalogo, efectivos)
             : undefined;
 
@@ -158,10 +182,10 @@ export function ModalCrearUsuario({
       title={isEdit ? "Editar usuario" : "Crear usuario"}
       description={
         isEdit
-          ? "Actualiza los datos básicos y el rol base de la cuenta."
-          : "Registra un nuevo colaborador. Puedes generar una contraseña temporal automática."
+          ? "Actualiza los datos, el perfil pre-configurado y el alcance (sucursal o corporativo)."
+          : "Selecciona uno de los 8 perfiles pre-configurados y asigna una sucursal o acceso corporativo."
       }
-      maxWidthClass={mostrarPermisos ? "max-w-3xl" : "max-w-lg"}
+      maxWidthClass={mostrarPermisos ? "max-w-3xl" : "max-w-xl"}
       onClose={onClose}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -177,41 +201,43 @@ export function ModalCrearUsuario({
           </div>
         )}
 
-        <div>
-          <label htmlFor="usr-nombre" className="block text-small font-semibold text-heading">
-            Nombre completo
-          </label>
-          <input
-            id="usr-nombre"
-            type="text"
-            required
-            minLength={2}
-            value={nombre}
-            onChange={(e) => setNombre(e.target.value)}
-            placeholder="Ej. María González"
-            className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
-          />
-        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="usr-nombre" className="block text-small font-semibold text-heading">
+              Nombre completo
+            </label>
+            <input
+              id="usr-nombre"
+              type="text"
+              required
+              minLength={2}
+              value={nombre}
+              onChange={(e) => setNombre(e.target.value)}
+              placeholder="Ej. María González"
+              className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+            />
+          </div>
 
-        <div>
-          <label htmlFor="usr-email" className="block text-small font-semibold text-heading">
-            Correo electrónico
-          </label>
-          <input
-            id="usr-email"
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="colaborador@cinesunidos.com"
-            className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
-          />
+          <div>
+            <label htmlFor="usr-email" className="block text-small font-semibold text-heading">
+              Correo electrónico
+            </label>
+            <input
+              id="usr-email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="colaborador@cinesunidos.com"
+              className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+            />
+          </div>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="usr-rol" className="block text-small font-semibold text-heading">
-              Rol base
+              Perfil pre-configurado
             </label>
             <select
               id="usr-rol"
@@ -219,7 +245,7 @@ export function ModalCrearUsuario({
               onChange={(e) => handleRolChange(e.target.value as Rol)}
               className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
             >
-              {ROLES_EDITABLES.map((r) => (
+              {rolesDisponibles.map((r) => (
                 <option key={r} value={r}>
                   {ROL_LABEL[r]}
                 </option>
@@ -229,7 +255,7 @@ export function ModalCrearUsuario({
 
           <div>
             <label htmlFor="usr-sede" className="block text-small font-semibold text-heading">
-              Alcance / Sede asignada
+              Alcance (Sucursal o Corporativo)
             </label>
             <select
               id="usr-sede"
@@ -252,19 +278,32 @@ export function ModalCrearUsuario({
           </div>
         </div>
 
-        <p className="rounded-sm border border-subtle bg-page px-3 py-2 text-small text-muted">
-          {cineId === null ? (
-            <>
-              <span className="font-semibold text-heading">Acceso Corporativo:</span>{" "}
-              verá y operará sobre las {sedes.length || 20} sedes del circuito con selector global en barra superior.
-            </>
-          ) : (
-            <>
-              <span className="font-semibold text-heading">Acceso restringido a sede:</span>{" "}
-              solo podrá consultar y gestionar la operación de la sede seleccionada.
-            </>
-          )}
-        </p>
+        {/* Resumen automático de permisos del perfil seleccionado */}
+        <div className="space-y-2 rounded-sm border border-subtle bg-page p-3 text-small">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-semibold text-heading">
+              Permisos incluidos automáticamente ({modulosIncluidos.length} módulos)
+            </span>
+            <span className="rounded-sm border border-subtle bg-surface px-2 py-0.5 text-small font-medium text-muted">
+              {cineId === null
+                ? `Corporativo · ${sedes.length || 20} sedes`
+                : "Restringido a 1 sucursal"}
+            </span>
+          </div>
+          {perfilMeta && <p className="text-muted">{perfilMeta.descripcion}</p>}
+          <div className="flex flex-wrap gap-1.5 pt-1">
+            {modulosIncluidos.map((m) => (
+              <span
+                key={m.modulo}
+                title={`${m.label}: ${m.acciones.join(", ")}`}
+                className="inline-flex items-center gap-1 rounded-sm border border-subtle bg-surface px-2 py-0.5 text-small text-heading"
+              >
+                <span>{m.label}</span>
+                <span className="font-mono text-muted">({m.acciones.length})</span>
+              </span>
+            ))}
+          </div>
+        </div>
 
         {!isEdit && (
           <>
@@ -301,52 +340,58 @@ export function ModalCrearUsuario({
               )}
             </div>
 
-            <div className="border-t border-subtle pt-3">
-              <button
-                type="button"
-                onClick={() => setMostrarPermisos((v) => !v)}
-                className="text-small font-semibold text-primary-ink underline underline-offset-4 hover:text-secondary-ink"
-              >
-                {mostrarPermisos
-                  ? "Ocultar permisos personalizados opcionales"
-                  : "+ Configurar permisos personalizados (opcional)"}
-              </button>
+            {esSuperusuario ? (
+              <div className="border-t border-subtle pt-3">
+                <button
+                  type="button"
+                  onClick={() => setMostrarPermisos((v) => !v)}
+                  className="text-small font-semibold text-primary-ink underline underline-offset-4 hover:text-secondary-ink"
+                >
+                  {mostrarPermisos
+                    ? "Ocultar personalización de permisos"
+                    : "+ Personalizar permisos individuales (solo Superusuario)"}
+                </button>
 
-              {mostrarPermisos && Object.keys(catalogo).length > 0 && (
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  {Object.entries(catalogo).map(([modulo, acciones]) => (
-                    <fieldset
-                      key={modulo}
-                      className="rounded-sm border border-subtle bg-surface p-2.5"
-                    >
-                      <legend className="px-1 text-small font-semibold text-heading">
-                        {MODULO_LABEL[modulo] ?? modulo}
-                      </legend>
-                      <div className="mt-1.5 space-y-1.5">
-                        {acciones.map((accion) => {
-                          const key = `${modulo}:${accion}`;
-                          const checked = Boolean(efectivos[key]);
-                          const base = tienePermisoBase(rol, modulo, accion);
-                          return (
-                            <CheckboxPermiso
-                              key={key}
-                              modulo={modulo}
-                              accion={accion}
-                              checked={checked}
-                              personalizado={checked !== base}
-                              disabled={submitting}
-                              onChange={(next) =>
-                                setEfectivos((prev) => ({ ...prev, [key]: next }))
-                              }
-                            />
-                          );
-                        })}
-                      </div>
-                    </fieldset>
-                  ))}
-                </div>
-              )}
-            </div>
+                {mostrarPermisos && Object.keys(catalogo).length > 0 && (
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    {Object.entries(catalogo).map(([modulo, acciones]) => (
+                      <fieldset
+                        key={modulo}
+                        className="rounded-sm border border-subtle bg-surface p-2.5"
+                      >
+                        <legend className="px-1 text-small font-semibold text-heading">
+                          {MODULO_LABEL[modulo] ?? modulo}
+                        </legend>
+                        <div className="mt-1.5 space-y-1.5">
+                          {acciones.map((accion) => {
+                            const key = `${modulo}:${accion}`;
+                            const checked = Boolean(efectivos[key]);
+                            const base = tienePermisoBase(rol, modulo, accion);
+                            return (
+                              <CheckboxPermiso
+                                key={key}
+                                modulo={modulo}
+                                accion={accion}
+                                checked={checked}
+                                personalizado={checked !== base}
+                                disabled={submitting}
+                                onChange={(next) =>
+                                  setEfectivos((prev) => ({ ...prev, [key]: next }))
+                                }
+                              />
+                            );
+                          })}
+                        </div>
+                      </fieldset>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <p className="text-small text-muted">
+                Los permisos se asignan automáticamente según el perfil seleccionado. Solo un Superusuario puede personalizar permisos individuales.
+              </p>
+            )}
           </>
         )}
 

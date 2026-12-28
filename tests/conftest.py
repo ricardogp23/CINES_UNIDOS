@@ -173,6 +173,45 @@ def empleado_inactivo(db_session: Session) -> Empleado:
 
 
 @pytest.fixture()
+def empleado_sistema(db_session: Session) -> Empleado:
+    emp = Empleado(
+        nombre="Superusuario Test",
+        email="sistema.test@cines.local",
+        rol=RolEmpleado.SISTEMA,
+        password_hash=hash_password("Sistema123!"),
+        activo=True,
+    )
+    db_session.add(emp)
+    db_session.commit()
+    db_session.refresh(emp)
+    return emp
+
+
+@pytest.fixture()
+def sistema_client(
+    db_session: Session,
+    empleado_sistema: Empleado,
+) -> Generator[TestClient, None, None]:
+    """TestClient autenticado como Superusuario (rol sistema)."""
+
+    def override_get_db() -> Generator[Session, None, None]:
+        db = TestingSessionLocal()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    token = create_access_token(
+        subject=str(empleado_sistema.id),
+        rol=empleado_sistema.rol.value,
+    )
+    app.dependency_overrides[get_db] = override_get_db
+    with TestClient(app, headers={"Authorization": f"Bearer {token}"}) as test_client:
+        yield test_client
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture()
 def empleado_tecnico(db_session: Session) -> Empleado:
     emp = Empleado(
         nombre="Carlos Técnico",

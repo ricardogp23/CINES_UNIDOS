@@ -2,11 +2,17 @@ from enum import Enum
 
 
 class RolEmpleado(str, Enum):
-    ACOMODADOR = "acomodador"
-    SUPERVISOR = "supervisor"
-    TECNICO = "tecnico"
-    GERENTE = "gerente"
     SISTEMA = "sistema"
+    GERENTE_CORPORATIVO = "gerente_corporativo"
+    GERENTE_SEDE = "gerente_sede"
+    SUPERVISOR = "supervisor"
+    INVENTARIO_COMPRAS = "inventario_compras"
+    TECNICO = "tecnico"
+    FINANZAS_BI = "finanzas_bi"
+    COMERCIAL_B2B = "comercial_b2b"
+    # Roles legados conservados por compatibilidad con migraciones y pruebas previas
+    GERENTE = "gerente"
+    ACOMODADOR = "acomodador"
 
 
 class TipoActivo(str, Enum):

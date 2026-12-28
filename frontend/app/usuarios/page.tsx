@@ -13,21 +13,17 @@ import { useAuth } from "@/context/AuthContext";
 import { useSedeActiva } from "@/context/SedeContext";
 import { ApiError, api } from "@/lib/api";
 import { ROL_LABEL } from "@/lib/format";
+import { ROLES_PERFILES_8 } from "@/lib/permisos";
 import type { Rol, Usuario, UsuarioCreateResponse } from "@/types";
 
-const ROLES_FILTRO: readonly Rol[] = [
-  "acomodador",
-  "supervisor",
-  "tecnico",
-  "gerente",
-  "sistema",
-];
+const ROLES_FILTRO: readonly Rol[] = ROLES_PERFILES_8;
 
 export default function UsuariosPage() {
   const { ready, user, hasPermission, refreshUser } = useAuth();
   const { sedes, esCorporativo } = useSedeActiva();
   const router = useRouter();
   const puedeAdmin = hasPermission("usuarios", "admin");
+  const esSuperusuario = user?.rol === "sistema";
 
   const sedePorId = useMemo(
     () => new Map(sedes.map((s) => [s.id, s.nombre])),
@@ -319,13 +315,16 @@ export default function UsuariosPage() {
           usuarios={usuarios}
           sedePorId={sedePorId}
           busyId={busyId}
+          puedeCambiarPermisos={esSuperusuario}
           onEditar={(u) => {
             setUsuarioEditar(u);
             setModalCrearOpen(true);
           }}
           onToggleActivo={(u) => setUsuarioConfirmToggle(u)}
           onResetPassword={(u) => setUsuarioConfirmReset(u)}
-          onGestionarPermisos={(u) => setUsuarioPermisos(u)}
+          onGestionarPermisos={(u) => {
+            if (esSuperusuario) setUsuarioPermisos(u);
+          }}
         />
       )}
 
@@ -340,15 +339,17 @@ export default function UsuariosPage() {
         onUpdated={handleUpdated}
       />
 
-      <ModalGestionPermisos
-        open={usuarioPermisos !== null}
-        usuario={usuarioPermisos}
-        onClose={() => setUsuarioPermisos(null)}
-        onSaved={() => {
-          setNotice("Permisos actualizados correctamente.");
-          void cargarUsuarios();
-        }}
-      />
+      {esSuperusuario && (
+        <ModalGestionPermisos
+          open={usuarioPermisos !== null}
+          usuario={usuarioPermisos}
+          onClose={() => setUsuarioPermisos(null)}
+          onSaved={() => {
+            setNotice("Permisos actualizados correctamente.");
+            void cargarUsuarios();
+          }}
+        />
+      )}
 
       <ModalResetPassword
         open={resetInfo !== null}

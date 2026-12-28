@@ -50,6 +50,7 @@ def test_crear_usuario_con_password_temporal_y_cambio_obligatorio(
 
 def test_override_positivo_y_negativo_se_aplican_en_endpoints(
     client: TestClient,
+    sistema_client: TestClient,
     raw_client: TestClient,
     empleado_acomodador: Empleado,
 ) -> None:
@@ -75,8 +76,19 @@ def test_override_positivo_y_negativo_se_aplican_en_endpoints(
     )
     assert r_denied.status_code == 403
 
-    # Admin otorga override productos:crear=True y revoca incidencias:crear=False
-    r_put = client.put(
+    # Un gerente normal NO puede cambiar permisos (solo superusuarios rol sistema) -> 403
+    r_gerente_denied = client.put(
+        f"/v1/usuarios/{empleado_acomodador.id}/permisos",
+        json={
+            "overrides": [
+                {"modulo": "productos", "accion": "crear", "permitido": True},
+            ]
+        },
+    )
+    assert r_gerente_denied.status_code == 403
+
+    # Superusuario SÍ puede otorgar override productos:crear=True y revocar incidencias:crear=False
+    r_put = sistema_client.put(
         f"/v1/usuarios/{empleado_acomodador.id}/permisos",
         json={
             "overrides": [
@@ -126,26 +138,33 @@ def test_resetear_password_genera_temporal_y_marca_flag(
 
 
 def test_no_se_puede_desactivar_al_ultimo_gerente_ni_revocar_ultimo_admin(
-    client: TestClient,
+    sistema_client: TestClient,
+    empleado_sistema: Empleado,
     empleado_gerente: Empleado,
 ) -> None:
     # No puede desactivarse a sí mismo
-    r_self = client.patch(
-        f"/v1/usuarios/{empleado_gerente.id}/estado",
+    r_self = sistema_client.patch(
+        f"/v1/usuarios/{empleado_sistema.id}/estado",
         json={"activo": False},
     )
     assert r_self.status_code == 400
 
-    # No puede revocarse usuarios:admin al último administrador activo
-    r_revoke = client.put(
+    # Revocar usuarios:admin al gerente funciona mientras quede el superusuario; luego no puede revocar al último admin activo
+    r_rev_ger = sistema_client.put(
         f"/v1/usuarios/{empleado_gerente.id}/permisos",
+        json={"overrides": [{"modulo": "usuarios", "accion": "admin", "permitido": False}]},
+    )
+    assert r_rev_ger.status_code == 200
+
+    r_revoke = sistema_client.put(
+        f"/v1/usuarios/{empleado_sistema.id}/permisos",
         json={"overrides": [{"modulo": "usuarios", "accion": "admin", "permitido": False}]},
     )
     assert r_revoke.status_code == 400
     assert "último administrador" in r_revoke.json()["detail"].lower()
 
-    # Crear segundo usuario (supervisor con override usuarios:admin) y verificar que tampoco puede desactivar al último gerente
-    r_sup = client.post(
+    # Crear segundo usuario (supervisor con override usuarios:admin vía superusuario) y verificar que no puede desactivar al último gerente
+    r_sup = sistema_client.post(
         "/v1/usuarios",
         json={
             "nombre": "Sup Admin",
@@ -157,14 +176,14 @@ def test_no_se_puede_desactivar_al_ultimo_gerente_ni_revocar_ultimo_admin(
     )
     assert r_sup.status_code == 201
 
-    r_login_sup = client.post(
+    r_login_sup = sistema_client.post(
         "/v1/auth/login",
         json={"email": "sup.admin@cinesunidos.com", "password": "SupPassword123!"},
     )
     assert r_login_sup.status_code == 200
     sup_headers = {"Authorization": f"Bearer {r_login_sup.json()['access_token']}"}
 
-    r_deact_last_gerente = client.patch(
+    r_deact_last_gerente = sistema_client.patch(
         f"/v1/usuarios/{empleado_gerente.id}/estado",
         headers=sup_headers,
         json={"activo": False},
@@ -173,21 +192,67 @@ def test_no_se_puede_desactivar_al_ultimo_gerente_ni_revocar_ultimo_admin(
     assert "último gerente" in r_deact_last_gerente.json()["detail"].lower()
 
 
-def test_catalogo_permisos_devuelve_todos_los_modulos(client: TestClient) -> None:
-    resp = client.get("/v1/permisos/catalogo")
+def test_catalogo_permisos_y_8_perfiles_preconfigurados(
+    sistema_client: TestClient,
+    client: TestClient,
+) -> None:
+    resp = sistema_client.get("/v1/permisos/catalogo")
     assert resp.status_code == 200
     catalogo = resp.json()
     for modulo in (
+        "resumen",
+        "checklists",
+        "sedes",
         "incidencias",
+        "reclamos",
+        "bitacora",
         "activos",
         "ordenes",
-        "empleados",
-        "turnos",
+        "preventivo",
+        "facturacion",
+        "eventos",
         "productos",
         "movimientos",
+        "mermas",
+        "compras",
+        "turnos",
+        "empleados",
         "ingesta_pos",
         "usuarios",
-        "sedes",
+        "configuracion",
     ):
         assert modulo in catalogo
         assert len(catalogo[modulo]) > 0
+
+    r_perfiles = sistema_client.get("/v1/permisos/perfiles")
+    assert r_perfiles.status_code == 200
+    perfiles = r_perfiles.json()
+    assert len(perfiles) == 8
+
+    # Crear usuario con perfil finanzas_bi hereda sus permisos por defecto
+    r_fin = client.post(
+        "/v1/usuarios",
+        json={
+            "nombre": "Ana Finanzas",
+            "email": "afinanzas@cinesunidos.com",
+            "rol": "finanzas_bi",
+        },
+    )
+    assert r_fin.status_code == 201
+    efectivos_fin = r_fin.json()["permisos_efectivos"]
+    assert "ver" in efectivos_fin["facturacion"]
+    assert "exportar" in efectivos_fin["facturacion"]
+    assert efectivos_fin["usuarios"] == []
+    assert efectivos_fin["configuracion"] == []
+
+    # Gerente NO puede pasar overrides al crear usuario -> 403
+    r_override_denied = client.post(
+        "/v1/usuarios",
+        json={
+            "nombre": "Carlos Override",
+            "email": "coverride@cinesunidos.com",
+            "rol": "comercial_b2b",
+            "permisos": [{"modulo": "facturacion", "accion": "exportar", "permitido": True}],
+        },
+    )
+    assert r_override_denied.status_code == 403

@@ -72,7 +72,7 @@ def _authorize_cron(
         emp = db.get(Empleado, int(sub))
         if emp is None or not emp.activo:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Usuario inválido o inactivo.")
-        if emp.rol not in (RolEmpleado.GERENTE, RolEmpleado.SISTEMA):
+        if emp.rol not in (RolEmpleado.GERENTE, RolEmpleado.GERENTE_CORPORATIVO, RolEmpleado.SISTEMA):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Solo un administrador (gerente o sistema) o Supabase Cron puede ejecutar tareas programadas.",

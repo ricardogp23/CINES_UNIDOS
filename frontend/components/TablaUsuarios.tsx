@@ -7,6 +7,7 @@ interface TablaUsuariosProps {
   usuarios: Usuario[];
   sedePorId: Map<number, string>;
   busyId: number | null;
+  puedeCambiarPermisos: boolean;
   onEditar: (usuario: Usuario) => void;
   onToggleActivo: (usuario: Usuario) => void;
   onResetPassword: (usuario: Usuario) => void;
@@ -17,6 +18,7 @@ export function TablaUsuarios({
   usuarios,
   sedePorId,
   busyId,
+  puedeCambiarPermisos,
   onEditar,
   onToggleActivo,
   onResetPassword,
@@ -53,7 +55,7 @@ export function TablaUsuarios({
                 <td className="px-4 py-3 font-semibold text-heading">
                   {u.nombre}
                   {u.debe_cambiar_password && (
-                    <span className="ml-2 inline-flex items-center gap-1 rounded-sm bg-warning px-1.5 py-0.5 text-small font-semibold text-inverse">
+                    <span className="ml-2 inline-flex items-center gap-1 rounded-sm bg-warning px-1.5 py-0.5 text-small font-semibold text-on-warning">
                       <span aria-hidden="true">⚠</span>
                       Clave temporal
                     </span>
@@ -85,7 +87,7 @@ export function TablaUsuarios({
                       Activo
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 rounded-sm bg-danger px-2 py-0.5 text-small font-semibold text-inverse">
+                    <span className="inline-flex items-center gap-1 rounded-sm bg-danger px-2 py-0.5 text-small font-semibold text-on-danger">
                       <span aria-hidden="true">✕</span>
                       Inactivo
                     </span>
@@ -117,14 +119,16 @@ export function TablaUsuarios({
                     >
                       Resetear clave
                     </button>
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => onGestionarPermisos(u)}
-                      className="rounded-sm bg-primary px-2.5 py-1 text-small font-semibold text-inverse hover:bg-secondary disabled:opacity-50"
-                    >
-                      Permisos
-                    </button>
+                    {puedeCambiarPermisos && (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => onGestionarPermisos(u)}
+                        className="rounded-sm bg-primary px-2.5 py-1 text-small font-semibold text-inverse hover:bg-secondary disabled:opacity-50"
+                      >
+                        Permisos
+                      </button>
+                    )}
                   </div>
                 </td>
               </tr>

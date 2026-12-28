@@ -10,11 +10,16 @@ import type {
 } from "@/types";
 
 export const ROL_LABEL: Record<Rol, string> = {
-  acomodador: "Acomodador",
-  supervisor: "Supervisor",
-  tecnico: "Técnico",
-  gerente: "Gerente",
-  sistema: "Sistema",
+  sistema: "Superusuario / TI",
+  gerente_corporativo: "Gerente Corporativo",
+  gerente_sede: "Gerente de Complejo",
+  supervisor: "Supervisor de Turno",
+  inventario_compras: "Jefe de Caramelería / Compras",
+  tecnico: "Técnico de Proyección y Mtto",
+  finanzas_bi: "Analista de Finanzas / BI",
+  comercial_b2b: "Ejecutivo Comercial B2B",
+  gerente: "Gerente (Legado)",
+  acomodador: "Operador / Acomodador",
 };
 
 export const ESTADO_LABEL: Record<EstadoIncidencia, string> = {
@@ -41,22 +46,77 @@ export const TIPO_ACTIVO_LABEL: Record<TipoActivo, string> = {
   refrigeracion: "Refrigeración",
 };
 
-/** Matriz RBAC espejo del backend (app/api/v1/incidencias.py). */
-export const ROLES_REPORTAR: readonly Rol[] = ["acomodador", "supervisor", "gerente"];
-export const ROLES_CAMBIAR_ESTADO: readonly Rol[] = ["supervisor", "gerente"];
+/** Matriz RBAC espejo del backend (app/core/permisos.py). */
+export const ROLES_REPORTAR: readonly Rol[] = [
+  "acomodador",
+  "supervisor",
+  "gerente_sede",
+  "gerente_corporativo",
+  "gerente",
+  "sistema",
+];
+export const ROLES_CAMBIAR_ESTADO: readonly Rol[] = [
+  "supervisor",
+  "tecnico",
+  "gerente_sede",
+  "gerente_corporativo",
+  "gerente",
+  "sistema",
+];
 
 /** Matriz RBAC CMMS (app/api/v1/activos.py y app/api/v1/ordenes_trabajo.py). */
-export const ROLES_CREAR_ACTIVO: readonly Rol[] = ["gerente"];
-export const ROLES_GESTIONAR_ORDEN: readonly Rol[] = ["supervisor", "gerente"];
-export const ROLES_GENERAR_PREVENTIVAS: readonly Rol[] = ["gerente"];
+export const ROLES_CREAR_ACTIVO: readonly Rol[] = [
+  "tecnico",
+  "gerente_corporativo",
+  "gerente",
+  "sistema",
+];
+export const ROLES_GESTIONAR_ORDEN: readonly Rol[] = [
+  "supervisor",
+  "tecnico",
+  "gerente_sede",
+  "gerente_corporativo",
+  "gerente",
+  "sistema",
+];
+export const ROLES_GENERAR_PREVENTIVAS: readonly Rol[] = [
+  "supervisor",
+  "gerente_corporativo",
+  "gerente",
+  "sistema",
+];
 
 /** Matriz RBAC Personal y Turnos (app/api/v1/turnos.py y app/api/v1/empleados.py). */
-export const ROLES_GESTIONAR_TURNOS: readonly Rol[] = ["supervisor", "gerente"];
+export const ROLES_GESTIONAR_TURNOS: readonly Rol[] = [
+  "supervisor",
+  "gerente_sede",
+  "gerente_corporativo",
+  "gerente",
+  "sistema",
+];
 
 /** Matriz RBAC Caramelería e Inventario (app/api/v1/productos.py, movimientos.py, integracion_pos.py). */
-export const ROLES_CRUD_PRODUCTO: readonly Rol[] = ["gerente"];
-export const ROLES_REGISTRAR_MOVIMIENTO: readonly Rol[] = ["supervisor", "gerente"];
-export const ROLES_INGESTA_POS: readonly Rol[] = ["gerente", "sistema"];
+export const ROLES_CRUD_PRODUCTO: readonly Rol[] = [
+  "inventario_compras",
+  "gerente_sede",
+  "gerente_corporativo",
+  "gerente",
+  "sistema",
+];
+export const ROLES_REGISTRAR_MOVIMIENTO: readonly Rol[] = [
+  "supervisor",
+  "inventario_compras",
+  "gerente_sede",
+  "gerente_corporativo",
+  "gerente",
+  "sistema",
+];
+export const ROLES_INGESTA_POS: readonly Rol[] = [
+  "inventario_compras",
+  "gerente_corporativo",
+  "gerente",
+  "sistema",
+];
 
 export const CATEGORIA_LABEL: Record<CategoriaProducto, string> = {
   combo: "Combos",

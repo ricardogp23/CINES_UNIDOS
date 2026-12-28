@@ -26,7 +26,7 @@ const TIPO_ALMACEN_LABEL: Record<TipoAlmacen, string> = {
 export default function ConfiguracionPage() {
   const { ready, user, hasPermission, hasRole } = useAuth();
   const router = useRouter();
-  const puedeAdmin = hasPermission("usuarios", "admin") || hasRole(["sistema"]);
+  const puedeAdmin = hasPermission("configuracion", "admin") || hasRole(["sistema"]);
   const esSuperusuario = user?.rol === "sistema";
 
   const [tab, setTab] = useState<ConfigTab>("sedes");

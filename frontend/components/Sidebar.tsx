@@ -44,6 +44,7 @@ const NAV_GROUPS: readonly NavGroup[] = [
         href: "/resumen",
         label: "Resumen hoy",
         hint: "Excepciones activas y pulso del circuito",
+        permission: ["resumen", "ver"],
         icon: (
           <svg {...iconProps}>
             <rect x="3" y="3" width="7" height="9" rx="1" />
@@ -57,6 +58,7 @@ const NAV_GROUPS: readonly NavGroup[] = [
         href: "/checklists",
         label: "Checklist Operativo",
         hint: "Auditoría diaria de Apertura (10:30) y Cierre (23:00)",
+        permission: ["checklists", "ver"],
         icon: (
           <svg {...iconProps}>
             <rect x="3" y="3" width="18" height="18" rx="2" />
@@ -68,6 +70,7 @@ const NAV_GROUPS: readonly NavGroup[] = [
         href: "/sedes",
         label: "Sedes",
         hint: "Complejos y salas del circuito",
+        permission: ["sedes", "ver"],
         icon: (
           <svg {...iconProps}>
             <g transform="rotate(-14 12 12)">
@@ -81,6 +84,7 @@ const NAV_GROUPS: readonly NavGroup[] = [
         href: "/incidencias",
         label: "Incidencias",
         hint: "Reportes y fallas en salas",
+        permission: ["incidencias", "ver"],
         icon: (
           <svg {...iconProps}>
             <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
@@ -93,6 +97,7 @@ const NAV_GROUPS: readonly NavGroup[] = [
         href: "/reclamos",
         label: "Reclamos y NPS",
         hint: "Devoluciones, cortesías y pulso del invitado",
+        permission: ["reclamos", "ver"],
         icon: (
           <svg {...iconProps}>
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
@@ -103,6 +108,7 @@ const NAV_GROUPS: readonly NavGroup[] = [
         href: "/bitacora",
         label: "Bitácora y Circulares",
         hint: "Plantas eléctricas, seguridad y circulares",
+        permission: ["bitacora", "ver"],
         icon: (
           <svg {...iconProps}>
             <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
@@ -120,6 +126,7 @@ const NAV_GROUPS: readonly NavGroup[] = [
         href: "/activos",
         label: "Equipos de sala",
         hint: "Proyectores, sonido y refrigeración",
+        permission: ["activos", "ver"],
         icon: (
           <svg {...iconProps}>
             <rect x="2" y="4" width="20" height="16" rx="2" />
@@ -138,6 +145,7 @@ const NAV_GROUPS: readonly NavGroup[] = [
         href: "/ordenes",
         label: "Órdenes",
         hint: "Mantenimiento preventivo y correctivo",
+        permission: ["ordenes", "ver"],
         icon: (
           <svg {...iconProps}>
             <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76Z" />
@@ -148,6 +156,7 @@ const NAV_GROUPS: readonly NavGroup[] = [
         href: "/preventivo",
         label: "Preventivo y Horas",
         hint: "Horómetros lámpara/láser, HVAC y uptime",
+        permission: ["preventivo", "ver"],
         icon: (
           <svg {...iconProps}>
             <circle cx="12" cy="12" r="9" />
@@ -165,6 +174,7 @@ const NAV_GROUPS: readonly NavGroup[] = [
         href: "/facturacion",
         label: "Facturación",
         hint: "Taquilla, Caramelería, Películas e IVA/BCV",
+        permission: ["facturacion", "ver"],
         icon: (
           <svg {...iconProps}>
             <line x1="12" y1="2" x2="12" y2="22" />
@@ -176,6 +186,7 @@ const NAV_GROUPS: readonly NavGroup[] = [
         href: "/eventos",
         label: "Eventos y Salas B2B",
         hint: "Alquiler de salas, cotizador, anticipos y orden sede",
+        permission: ["eventos", "ver"],
         icon: (
           <svg {...iconProps}>
             <path d="M4 11V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4" />
@@ -189,6 +200,7 @@ const NAV_GROUPS: readonly NavGroup[] = [
         href: "/productos",
         label: "Caramelería",
         hint: "Precios BCV y stock por almacén y sede",
+        permission: ["productos", "ver"],
         icon: (
           <svg {...iconProps}>
             <path d="M7 10.5h10l-1.3 10a1.5 1.5 0 0 1-1.5 1.3H9.8a1.5 1.5 0 0 1-1.5-1.3L7 10.5Z" />
@@ -203,6 +215,7 @@ const NAV_GROUPS: readonly NavGroup[] = [
         href: "/movimientos",
         label: "Movimientos",
         hint: "Almacenes, doble partida y tránsito",
+        permission: ["movimientos", "ver"],
         icon: (
           <svg {...iconProps}>
             <path d="M8 3 4 7l4 4" />
@@ -216,6 +229,7 @@ const NAV_GROUPS: readonly NavGroup[] = [
         href: "/mermas",
         label: "Mermas y Costos",
         hint: "Control de merma y costo teórico vs. real",
+        permission: ["mermas", "ver"],
         icon: (
           <svg {...iconProps}>
             <path d="M3 3v18h18" />
@@ -227,6 +241,7 @@ const NAV_GROUPS: readonly NavGroup[] = [
         href: "/compras",
         label: "Compras y OCs",
         hint: "Proveedores, órdenes de compra y lead time",
+        permission: ["compras", "ver"],
         icon: (
           <svg {...iconProps}>
             <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
@@ -245,6 +260,7 @@ const NAV_GROUPS: readonly NavGroup[] = [
         href: "/turnos",
         label: "Turnos",
         hint: "Cuadrante operativo del personal",
+        permission: ["turnos", "ver"],
         icon: (
           <svg {...iconProps}>
             <rect x="3" y="4" width="18" height="18" rx="2" />
@@ -284,7 +300,7 @@ const NAV_GROUPS: readonly NavGroup[] = [
         href: "/configuracion",
         label: "Configuración",
         hint: "Sedes, salas, almacenes y tránsitos",
-        permission: ["usuarios", "admin"],
+        permission: ["configuracion", "admin"],
         icon: (
           <svg {...iconProps}>
             <circle cx="12" cy="12" r="3" />

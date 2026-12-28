@@ -12,6 +12,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useSedeActiva } from "@/context/SedeContext";
 import { api, errorMessage } from "@/lib/api";
 import { AREA_TURNO_LABEL, ROL_LABEL, ROLES_GESTIONAR_TURNOS } from "@/lib/format";
+import { ROLES_PERFILES_8 } from "@/lib/permisos";
 import {
   abrirImpresionCartelera,
   duracionHoras,
@@ -568,7 +569,7 @@ export default function TurnosPage() {
                   className="rounded-sm border border-subtle bg-surface px-3 py-1.5 text-small font-medium text-heading"
                 >
                   <option value="">Todos los roles</option>
-                  {(["acomodador", "supervisor", "tecnico", "gerente"] as Rol[]).map((r) => (
+                  {ROLES_PERFILES_8.map((r) => (
                     <option key={r} value={r}>
                       {ROL_LABEL[r]}
                     </option>

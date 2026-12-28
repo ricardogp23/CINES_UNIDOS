@@ -233,7 +233,14 @@ def recibir_transito(
 def reversar_documento(
     documento_id: int,
     payload: ReversoDocumentoRequest,
-    current_user: Empleado = Depends(require_roles([RolEmpleado.GERENTE, RolEmpleado.SISTEMA])),
+    current_user: Empleado = Depends(
+        require_roles([
+            RolEmpleado.GERENTE_CORPORATIVO,
+            RolEmpleado.INVENTARIO_COMPRAS,
+            RolEmpleado.GERENTE,
+            RolEmpleado.SISTEMA,
+        ])
+    ),
     db: Session = Depends(get_db),
     service: InventarioERPService = Depends(get_erp_service),
 ) -> DocumentoInventarioRead:
@@ -247,7 +254,16 @@ def reversar_documento(
 @router.post("/conteo-fisico", response_model=ConteoFisicoResultado)
 def aplicar_conteo_fisico(
     payload: ConteoFisicoRequest,
-    current_user: Empleado = Depends(require_roles([RolEmpleado.SUPERVISOR, RolEmpleado.GERENTE, RolEmpleado.SISTEMA])),
+    current_user: Empleado = Depends(
+        require_roles([
+            RolEmpleado.SUPERVISOR,
+            RolEmpleado.GERENTE_SEDE,
+            RolEmpleado.GERENTE_CORPORATIVO,
+            RolEmpleado.INVENTARIO_COMPRAS,
+            RolEmpleado.GERENTE,
+            RolEmpleado.SISTEMA,
+        ])
+    ),
     db: Session = Depends(get_db),
     service: InventarioERPService = Depends(get_erp_service),
 ) -> ConteoFisicoResultado:

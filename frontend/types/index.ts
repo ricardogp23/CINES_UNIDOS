@@ -3,7 +3,17 @@
  * (app/schemas/*.py y app/models/enums.py).
  */
 
-export type Rol = "acomodador" | "supervisor" | "tecnico" | "gerente" | "sistema";
+export type Rol =
+  | "sistema"
+  | "gerente_corporativo"
+  | "gerente_sede"
+  | "supervisor"
+  | "inventario_compras"
+  | "tecnico"
+  | "finanzas_bi"
+  | "comercial_b2b"
+  | "gerente"
+  | "acomodador";
 
 export type EstadoIncidencia = "abierta" | "en_proceso" | "cerrada";
 

@@ -40,6 +40,14 @@ def _assert_target_usuario_scope(db: Session, actor: Empleado, usuario_id: int) 
         )
 
 
+def _assert_superusuario_para_permisos(actor: Empleado, detail: str) -> None:
+    if actor.rol != RolEmpleado.SISTEMA:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=detail,
+        )
+
+
 @router.post(
     "",
     response_model=UsuarioCreateResponse,
@@ -50,7 +58,17 @@ def crear_usuario(
     current_user: Empleado = Depends(require_permission("usuarios", "admin")),
     service: UsuarioService = Depends(get_usuario_service),
 ) -> UsuarioCreateResponse:
-    """Crea una cuenta con rol base, sede asignada (o Corporativo), clave y overrides opcionales."""
+    """Crea una cuenta con rol base (permisos pre-configurados), sede asignada (o Corporativo) y clave."""
+    if payload.rol == RolEmpleado.SISTEMA:
+        _assert_superusuario_para_permisos(
+            current_user,
+            "Solo un superusuario (rol sistema) puede crear cuentas con perfil Superusuario.",
+        )
+    if payload.permisos:
+        _assert_superusuario_para_permisos(
+            current_user,
+            "Solo los superusuarios (rol sistema) pueden personalizar permisos al crear usuarios.",
+        )
     if current_user.cine_id is not None:
         if payload.cine_id is None:
             payload = payload.model_copy(update={"cine_id": current_user.cine_id})
@@ -120,6 +138,12 @@ def actualizar_usuario(
 ) -> UsuarioDetalleRead:
     """Actualiza nombre, email, rol o sede asignada (o Corporativo) del usuario."""
     _assert_target_usuario_scope(db, current_user, usuario_id)
+    target = db.get(Empleado, usuario_id)
+    if payload.rol == RolEmpleado.SISTEMA or (target is not None and target.rol == RolEmpleado.SISTEMA):
+        _assert_superusuario_para_permisos(
+            current_user,
+            "Solo un superusuario (rol sistema) puede modificar o asignar el perfil Superusuario.",
+        )
     if current_user.cine_id is not None and "cine_id" in payload.model_fields_set:
         assert_cine_access(
             current_user,
@@ -187,6 +211,10 @@ def actualizar_permisos_usuario(
     db: Session = Depends(get_db),
     service: UsuarioService = Depends(get_usuario_service),
 ) -> UsuarioPermisosRead:
-    """Reemplaza los overrides de permisos del usuario validando que quede al menos un admin."""
+    """Reemplaza los overrides de permisos del usuario (exclusivo para Superusuario / rol sistema)."""
+    _assert_superusuario_para_permisos(
+        current_user,
+        "Solo los superusuarios (rol sistema) pueden cambiar permisos de usuarios.",
+    )
     _assert_target_usuario_scope(db, current_user, usuario_id)
     return service.actualizar_permisos(usuario_id, payload)
