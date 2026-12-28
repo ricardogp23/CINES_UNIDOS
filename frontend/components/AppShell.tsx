@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { BcvFilmstripRibbon } from "@/components/BcvFilmstripRibbon";
+import { BcvHeaderPill } from "@/components/BcvFilmstripRibbon";
 import { CommandPalette } from "@/components/CommandPalette";
 import { Sidebar } from "@/components/Sidebar";
 import { useAuth } from "@/context/AuthContext";
@@ -152,8 +152,6 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         )}
 
-        <BcvFilmstripRibbon />
-
         <header className="flex h-14 flex-shrink-0 items-center justify-between gap-3 border-b border-subtle bg-surface px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <button
@@ -252,6 +250,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                 Ctrl K
               </kbd>
             </button>
+
+            <BcvHeaderPill />
 
             {esCorporativo ? (
               sedes.length > 0 && (

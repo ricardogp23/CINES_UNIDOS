@@ -420,7 +420,7 @@ export function ModalDetalleProducto({
                                 title="Recepción de proveedor en Depósito Principal (101)"
                                 className="press-tactile rounded-sm bg-primary px-2 py-1 text-small font-semibold text-inverse hover:bg-secondary"
                               >
-                                Recibir 101
+                                Recibir
                               </button>
                               <button
                                 type="button"
@@ -428,7 +428,7 @@ export function ModalDetalleProducto({
                                 title="Traslado interno: Depósito → Barra / Cuarto Frío (311)"
                                 className="press-tactile rounded-sm border border-subtle bg-surface px-2 py-1 text-small font-semibold text-heading hover:border-primary"
                               >
-                                Surtir 311
+                                Surtir barra
                               </button>
                               <button
                                 type="button"
@@ -436,7 +436,7 @@ export function ModalDetalleProducto({
                                 title="Transferencia entre depósitos de sedes con tránsito (303)"
                                 className="press-tactile rounded-sm border border-subtle bg-surface px-2 py-1 text-small font-semibold text-heading hover:border-primary"
                               >
-                                Transf. 303
+                                Transferir
                               </button>
                             </>
                           )}

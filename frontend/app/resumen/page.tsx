@@ -120,12 +120,6 @@ export default function ResumenPage() {
                 + Reportar incidencia
               </Link>
             )}
-            <Link
-              href={sedeActivaId ? `/turnos?cine_id=${sedeActivaId}` : "/turnos"}
-              className="press-tactile inline-flex h-10 items-center rounded-sm border border-subtle bg-surface px-4 text-control font-semibold text-heading transition-colors hover:border-primary hover:text-primary-ink"
-            >
-              Ver cuadrante
-            </Link>
           </>
         }
       />
@@ -147,35 +141,36 @@ export default function ResumenPage() {
       )}
 
       <MetricSummaryBand
+        variant="compact"
         ariaLabel="Indicadores del circuito"
         items={[
           {
             label: "Incidencias abiertas",
             href: "/incidencias",
             value: cargando ? "—" : <OdometerNumber value={incidenciasVisibles.length} />,
-            subLeft: incidenciasVisibles.length > 0 ? "Requieren seguimiento en sala" : "Sin reportes abiertos",
+            subLeft: incidenciasVisibles.length > 0 ? "En seguimiento" : "Sin abiertas",
             subRight: incidenciasVisibles.length > 0 ? "Activas" : "OK",
             tone: incidenciasVisibles.length > 0 ? "primary" : "success",
           },
           {
-            label: "Órdenes CMMS activas",
+            label: "Órdenes de mantenimiento",
             href: "/ordenes",
             value: cargando ? "—" : <OdometerNumber value={ordenesActivas.length} />,
-            subLeft: `${ordenesPendientes.length} pendientes · ${ordenesProceso.length} en proceso`,
-            subRight: "CMMS",
+            subLeft: `${ordenesPendientes.length} pend., ${ordenesProceso.length} en proceso`,
+            subRight: "Mtto",
           },
           {
             label: "Caramelería bajo stock",
             href: "/productos",
             value: cargando ? "—" : <OdometerNumber value={bajoStock.length} />,
-            subLeft: bajoStock.length > 0 ? "Revisar reposición y OCs" : "Stock dentro de mínimos",
+            subLeft: bajoStock.length > 0 ? "Requieren reposición" : "En rango óptimo",
             tone: bajoStock.length > 0 ? "warning" : "success",
           },
           {
             label: "Complejos activos",
             href: "/sedes",
             value: <OdometerNumber value={sedesActivasCount} />,
-            subLeft: `de ${sedes.length || 20} sedes en operación`,
+            subLeft: `de ${sedes.length || 20} sedes`,
             subRight: `${salas.length || 140} salas`,
             tone: "success",
           },
@@ -248,7 +243,10 @@ export default function ResumenPage() {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="inline-flex items-center gap-1 rounded-sm border border-warning bg-page px-2 py-0.5 text-small font-semibold text-warning">
-                        ● Orden #{ord.id} · {ESTADO_ORDEN_LABEL[ord.estado]}
+                        ● Orden #{ord.id}
+                      </span>
+                      <span className="text-small font-medium text-heading">
+                        {ESTADO_ORDEN_LABEL[ord.estado]}
                       </span>
                       <span className="font-mono text-small tabular-nums text-muted">
                         {formatFecha(ord.fecha_programada)}
@@ -274,10 +272,16 @@ export default function ResumenPage() {
                       </span>
                       <span className="font-semibold text-heading">{prod.nombre}</span>
                     </div>
-                    <p className="mt-1 text-small tabular-nums text-muted">
-                      {prod.cine_id ? `${sedePorId.get(prod.cine_id) ?? "Sede"} · ` : ""}
-                      Actual: {prod.stock_actual} / Mínimo: {prod.stock_minimo}
-                    </p>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-small tabular-nums text-muted">
+                      {prod.cine_id && (
+                        <span className="font-medium text-body">
+                          {sedePorId.get(prod.cine_id) ?? "Sede"}
+                        </span>
+                      )}
+                      <span>
+                        Actual {prod.stock_actual} / Mín. {prod.stock_minimo}
+                      </span>
+                    </div>
                   </div>
                   <Link
                     href={prod.cine_id ? `/productos?cine_id=${prod.cine_id}` : "/productos"}
@@ -352,21 +356,29 @@ export default function ResumenPage() {
         aria-label="Directorio rápido de sedes"
         className="rounded-lg border border-subtle bg-surface"
       >
-        <div className="flex items-center justify-between gap-3 border-b border-subtle px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-subtle px-5 py-4">
           <div>
             <h2 className="text-h2 text-heading">Complejos del circuito</h2>
             <p className="mt-1 text-small text-muted">
               {sedeActiva
-                ? `Mostrando sede seleccionada · Accesos directos a inventario y turnos`
-                : `Mostrando ${sedesListado.length} de ${sedes.length || sedesListado.length} sedes · Accesos directos a inventario y turnos`}
+                ? "Sede seleccionada — accesos directos a inventario y turnos"
+                : `Mostrando ${sedesListado.length} de ${sedes.length || sedesListado.length} sedes con acceso directo a inventario y turnos`}
             </p>
           </div>
-          <Link
-            href="/sedes"
-            className="shrink-0 text-small font-semibold text-primary-ink hover:underline"
-          >
-            Ver todos
-          </Link>
+          <div className="flex shrink-0 items-center gap-4">
+            <Link
+              href={sedeActivaId ? `/turnos?cine_id=${sedeActivaId}` : "/turnos"}
+              className="text-small font-semibold text-heading hover:text-primary-ink hover:underline"
+            >
+              Ver cuadrante
+            </Link>
+            <Link
+              href="/sedes"
+              className="text-small font-semibold text-primary-ink hover:underline"
+            >
+              Ver todos
+            </Link>
+          </div>
         </div>
 
         <div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -377,9 +389,12 @@ export default function ResumenPage() {
             >
               <div className="min-w-0">
                 <p className="truncate font-semibold text-heading">{s.nombre}</p>
-                <p className="mt-1 text-small tabular-nums text-muted">
-                  {s.ciudad} · {s.total_salas} salas · {s.total_productos} prod.
-                </p>
+                <div className="mt-1 flex items-center justify-between gap-2 text-small text-muted">
+                  <span className="truncate">{s.ciudad}</span>
+                  <span className="shrink-0 font-mono tabular-nums">
+                    {s.total_salas} salas / {s.total_productos} SKU
+                  </span>
+                </div>
               </div>
               <div className="flex items-center gap-2">
                 <Link

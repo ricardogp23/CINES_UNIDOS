@@ -601,11 +601,12 @@ export default function ComprasPage() {
                               <button
                                 type="button"
                                 disabled={busy}
+                                title="Registrar entrada de proveedor en depósito (movimiento 101)"
                                 onClick={() => void handleCambiarEstadoOc(oc, "recibida")}
                                 className="press-tactile rounded-sm border px-2.5 py-1 text-small font-semibold disabled:opacity-50"
                                 style={badgeStyle("var(--color-success)")}
                               >
-                                Recibir 101
+                                Confirmar recepción
                               </button>
                             )}
                           </div>
@@ -704,11 +705,12 @@ export default function ComprasPage() {
                               <button
                                 type="button"
                                 disabled={busy303}
+                                title="Generar traslado de excedente entre sedes (movimiento 303)"
                                 onClick={() => void handleDispararTraslado303(sug)}
                                 className="press-tactile rounded-sm border px-2.5 py-1.5 text-small font-semibold disabled:opacity-50"
                                 style={badgeStyle("var(--color-warning)")}
                               >
-                                {busy303 ? "Enviando…" : "⇄ Traslado 303"}
+                                {busy303 ? "Enviando…" : "Traslado entre sedes"}
                               </button>
                             )}
                             <button

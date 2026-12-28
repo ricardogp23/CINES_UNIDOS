@@ -18,7 +18,7 @@ const TONE_CSS: Record<"primary" | "success" | "warning" | "danger" | "heading",
 };
 
 /* ----------------------------------------------------------------------------
- * 1. OdometerNumber — Dígitos que ruedan verticalmente hacia el valor final
+ * 1. OdometerNumber — Cifra tabular inmediata y nítida (sin animación en carga)
  * ---------------------------------------------------------------------------- */
 export function OdometerNumber({
   value,
@@ -47,58 +47,9 @@ export function OdometerNumber({
     return `${sign}${prefix}${body}${suffix}`;
   }, [safeVal, prefix, suffix, decimals, locale]);
 
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    let inner = 0;
-    const outer = requestAnimationFrame(() => {
-      inner = requestAnimationFrame(() => setMounted(true));
-    });
-    return () => {
-      cancelAnimationFrame(outer);
-      cancelAnimationFrame(inner);
-    };
-  }, []);
-
-  const chars = formatted.split("");
-
   return (
-    <span
-      className={`inline-flex items-baseline tabular-nums leading-none ${className}`}
-      aria-label={formatted}
-    >
-      {chars.map((ch, idx) => {
-        const isDigit = ch >= "0" && ch <= "9";
-        if (!isDigit) {
-          return (
-            <span key={`sep-${idx}-${ch}`} aria-hidden="true" className="inline-block">
-              {ch}
-            </span>
-          );
-        }
-        const digit = Number(ch);
-        const offsetPct = mounted ? digit * 10 : 0;
-        return (
-          <span
-            key={`dig-${idx}`}
-            aria-hidden="true"
-            className="odometer-slot relative inline-block h-[1em] overflow-hidden align-baseline"
-          >
-            <span
-              style={{
-                transform: `translate3d(0, -${offsetPct}%, 0)`,
-                transitionDelay: `${Math.min(idx * 24, 180)}ms`,
-              }}
-              className="odometer-ribbon flex flex-col transition-transform duration-[540ms] ease-[cubic-bezier(0.23,1,0.32,1)]"
-            >
-              {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
-                <span key={n} className="block h-[1em] leading-[1em]">
-                  {n}
-                </span>
-              ))}
-            </span>
-          </span>
-        );
-      })}
+    <span className={`inline-flex items-baseline tabular-nums leading-none ${className}`}>
+      {formatted}
     </span>
   );
 }

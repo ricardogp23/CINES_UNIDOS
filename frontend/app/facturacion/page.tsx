@@ -68,6 +68,20 @@ function fmtBs(val: string | number | null | undefined): string {
  *   idénticas ni bordes superiores arcoíris).
  * - Cifras dominantes USD / Bs. con desglose inmediato Sin IVA + IVA 16%.
  * ============================================================================ */
+function formatBadgeStyle(formato: string): string {
+  const norm = formato.toLowerCase();
+  if (norm.includes("infinity") || norm.includes("atmos")) {
+    return "border-primary/35 bg-primary/10 text-primary-ink font-semibold";
+  }
+  if (norm.includes("premium") || norm.includes("vip")) {
+    return "border-warning/40 bg-warning/10 text-warning font-semibold";
+  }
+  if (norm.includes("3d")) {
+    return "border-subtle bg-page text-heading font-medium";
+  }
+  return "border-subtle bg-surface text-muted font-medium";
+}
+
 function FiscalSummaryBand({
   insights,
   volumenLabel,
@@ -89,10 +103,7 @@ function FiscalSummaryBand({
       className="grid overflow-hidden rounded-lg border border-subtle bg-surface lg:grid-cols-12"
     >
       {/* Bloque 1: USD Principal (4 cols) */}
-      <div
-        style={{ "--stagger-delay": "0ms" } as CSSProperties}
-        className="panel-stagger flex flex-col justify-between border-b border-subtle p-5 lg:col-span-4 lg:border-b-0 lg:border-r"
-      >
+      <div className="flex flex-col justify-between border-b border-subtle p-5 lg:col-span-4 lg:border-b-0 lg:border-r">
         <div>
           <p className="text-small font-medium text-muted">Facturado USD · Con IVA 16%</p>
           <p className="mt-2 text-[28px] font-semibold leading-none tabular-nums text-heading">
@@ -791,14 +802,11 @@ export default function FacturacionPage() {
                 peliculaLiderPct={peliculas.pelicula_lider_pct}
               />
 
-              <div style={{ "--stagger-delay": "70ms" } as CSSProperties} className="panel-stagger">
+              <div>
                 <FilmRankingBars peliculas={peliculas.peliculas} />
               </div>
 
-              <section
-                style={{ "--stagger-delay": "130ms" } as CSSProperties}
-                className="panel-stagger overflow-hidden rounded-lg border border-subtle bg-surface"
-              >
+              <section className="overflow-hidden rounded-lg border border-subtle bg-surface">
                 <div className="border-b border-subtle px-5 py-4">
                   <h3 className="text-section font-semibold text-heading">
                     Detalle fiscal por película
@@ -842,8 +850,25 @@ export default function FacturacionPage() {
                                   <div className="font-mono text-small text-muted">{p.vista_film_code}</div>
                                 )}
                               </td>
-                              <td className="whitespace-nowrap px-3 py-3 text-small text-muted">
-                                {p.formatos.join(", ") || "2D"}
+                              <td className="px-3 py-3">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  {(p.formatos.length > 0 ? p.formatos : ["2D"]).map((fmt) => (
+                                    <span
+                                      key={fmt}
+                                      className={`inline-flex items-center rounded-sm border px-2 py-0.5 text-small whitespace-nowrap ${formatBadgeStyle(fmt)}`}
+                                    >
+                                      {fmt}
+                                    </span>
+                                  ))}
+                                  {(p.idiomas ?? []).map((lang) => (
+                                    <span
+                                      key={lang}
+                                      className="inline-flex items-center rounded-sm border border-subtle bg-page px-1.5 py-0.5 font-mono text-small text-muted"
+                                    >
+                                      {lang}
+                                    </span>
+                                  ))}
+                                </div>
                               </td>
                               <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-muted">{p.sedes_count}</td>
                               <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-muted">{p.funciones}</td>

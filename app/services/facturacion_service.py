@@ -588,6 +588,7 @@ class FacturacionService:
                     "titulo": (f.pelicula_titulo or "Sin título").strip(),
                     "code": f.vista_film_code,
                     "formatos": set(),
+                    "idiomas": set(),
                     "sedes": set(),
                     "funciones": 0,
                     "boletos": 0,
@@ -603,6 +604,8 @@ class FacturacionService:
 
             if f.formato:
                 entry["formatos"].add(f.formato.strip())
+            if getattr(f, "idioma", None):
+                entry["idiomas"].add(str(f.idioma).strip().upper())
             if not entry["code"] and f.vista_film_code:
                 entry["code"] = f.vista_film_code
             entry["sedes"].add(f.cine_id)
@@ -629,6 +632,7 @@ class FacturacionService:
                     pelicula_titulo=e["titulo"],
                     vista_film_code=e["code"],
                     formatos=sorted(e["formatos"]),
+                    idiomas=sorted(e["idiomas"]),
                     sedes_count=len(e["sedes"]),
                     funciones=e["funciones"],
                     boletos_vendidos=e["boletos"],
@@ -1139,10 +1143,10 @@ class FacturacionService:
         f_desde = hoy_vet - timedelta(days=6)
 
         peliculas = [
-            ("F-AVTR3", "Avatar: Fuego y Ceniza", "IMAX 3D", "SUB", Decimal("7.50"), 1.38),
-            ("F-DUNE3", "Duna: Mesías", "4DX", "SUB", Decimal("7.00"), 1.18),
+            ("F-AVTR3", "Avatar: Fuego y Ceniza", "Infinity Vision Atmos", "SUB", Decimal("7.50"), 1.38),
+            ("F-DUNE3", "Duna: Mesías", "Dolby Atmos", "SUB", Decimal("7.00"), 1.18),
             ("F-ZOO2", "Zootopia 2", "2D", "DOB", Decimal("5.50"), 1.12),
-            ("F-F1MOV", "F1: La Película", "VIP", "SUB", Decimal("8.00"), 0.96),
+            ("F-F1MOV", "F1: La Película", "Premium", "SUB", Decimal("8.00"), 0.96),
             ("F-MI08", "Misión Imposible: Sentencia Final", "2D", "SUB", Decimal("6.00"), 0.88),
             ("F-SPDR4", "Spider-Man: Nuevo Horizonte", "3D", "DOB", Decimal("6.50"), 1.05),
         ]

@@ -115,6 +115,7 @@ class FacturacionPeliculaItem(BaseModel):
     pelicula_titulo: str
     vista_film_code: str | None = None
     formatos: list[str] = Field(default_factory=list)
+    idiomas: list[str] = Field(default_factory=list)
     sedes_count: int = 0
     funciones: int = 0
     boletos_vendidos: int = 0

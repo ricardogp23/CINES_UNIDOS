@@ -111,6 +111,7 @@ export interface FacturacionPeliculaItem {
   pelicula_titulo: string;
   vista_film_code?: string | null;
   formatos: string[];
+  idiomas?: string[];
   sedes_count: number;
   funciones: number;
   boletos_vendidos: number;

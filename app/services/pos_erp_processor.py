@@ -1173,10 +1173,10 @@ class VistaOperacionesService:
         tasa_bcv = self._tasa_bcv_actual()
 
         peliculas = [
-            ("F-AVTR3", "Avatar: Fuego y Ceniza", "IMAX 3D", "SUB"),
+            ("F-AVTR3", "Avatar: Fuego y Ceniza", "Infinity Vision Atmos", "SUB"),
             ("F-DUNE3", "Duna: Mesías", "2D", "SUB"),
             ("F-ZOO2", "Zootopia 2", "2D", "DOB"),
-            ("F-F1MOV", "F1: La Película", "4DX", "SUB"),
+            ("F-F1MOV", "F1: La Película", "Dolby Atmos", "SUB"),
         ]
 
         funciones_demo: list[FuncionVistaCreate] = []

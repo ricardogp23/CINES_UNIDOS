@@ -634,7 +634,7 @@ export default function PreventivoPage() {
           </div>
           <div>
             <label className="mb-1 block text-small font-semibold text-heading">Nombre del equipo *</label>
-            <input required value={nNombre} onChange={(e) => setNNombre(e.target.value)} placeholder="Ej. Proyector Sala 4 IMAX" className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control text-heading" />
+            <input required value={nNombre} onChange={(e) => setNNombre(e.target.value)} placeholder="Ej. Proyector Sala 8 Infinity Vision" className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control text-heading" />
           </div>
           <div>
             <label className="mb-1 block text-small font-semibold text-heading">Modelo / Serie</label>

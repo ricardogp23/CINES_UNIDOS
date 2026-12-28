@@ -3,7 +3,7 @@
 Basado en la investigación de mercado Venezuela 2023-2026 (Asoinci / CNAC / Box Office Mojo / cinesunidos.com):
   - Cuota de mercado Cines Unidos: ~53% de ~8.40M espectadores VE -> ~4.45M boletos anuales 2026
   - Precio promedio ponderado del boleto (Con IVA 16%): ~$4.85 USD
-    (combina tarifa regular $4.20-$5.00, Lunes Popular -50%, Miércoles -20%, Niños/3ra Edad y VIP/IMAX/4DX)
+    (combina tarifa regular $4.20-$5.00, Lunes Popular -50%, Miércoles -20%, Niños/3ra Edad y Premium/Infinity Vision/Dolby Atmos)
   - Taquilla anual estimada (Con IVA 16%): ~$21.58M USD
   - Caramelería anual estimada (Con IVA 16%): ~$16.24M USD (SPH ~$3.65, Strike Rate ~60.2%)
     distribuida en las 6 categorías reales de `productos`: Combos 44%, Cotufas 20%, Bebidas 16%,
@@ -70,46 +70,46 @@ class PeliculaCartelera2026:
 # 32 títulos reales de 2026 (27 internacionales + 5 cine venezolano) con ventanas reales de exhibición
 CARTELERA_REAL_2026: tuple[PeliculaCartelera2026, ...] = (
     # Q1: Enero - Marzo (holdovers dic-2025 + estrenos Q1)
-    PeliculaCartelera2026("F-AVTR3", "Avatar: Fuego y Ceniza", "IMAX 3D", "SUB", Decimal("6.80"), date(2025, 12, 18), date(2026, 2, 22), 1.55),
+    PeliculaCartelera2026("F-AVTR3", "Avatar: Fuego y Ceniza", "Infinity Vision Atmos", "SUB", Decimal("6.80"), date(2025, 12, 18), date(2026, 2, 22), 1.55),
     PeliculaCartelera2026("F-ZOO2", "Zootopia 2", "2D", "DOB", Decimal("4.60"), date(2025, 12, 11), date(2026, 2, 18), 1.32),
     PeliculaCartelera2026("F-GRNL2", "Greenland 2: Migración", "2D", "SUB", Decimal("4.80"), date(2026, 1, 8), date(2026, 2, 28), 0.92),
     PeliculaCartelera2026("F-28YL2", "28 Años Después: El Templo de Hueso", "2D", "SUB", Decimal("4.90"), date(2026, 1, 15), date(2026, 3, 5), 0.88),
     PeliculaCartelera2026("F-PRMT", "Primate", "2D", "SUB", Decimal("4.60"), date(2026, 1, 22), date(2026, 3, 10), 0.72),
     PeliculaCartelera2026("F-SNDH", "Send Help", "2D", "SUB", Decimal("4.70"), date(2026, 1, 29), date(2026, 3, 18), 0.76),
-    PeliculaCartelera2026("F-WUTH", "Cumbres Borrascosas (Wuthering Heights)", "VIP", "SUB", Decimal("5.90"), date(2026, 2, 12), date(2026, 3, 28), 1.08),
+    PeliculaCartelera2026("F-WUTH", "Cumbres Borrascosas (Wuthering Heights)", "Premium", "SUB", Decimal("5.90"), date(2026, 2, 12), date(2026, 3, 28), 1.08),
     PeliculaCartelera2026("F-GOAT", "Goat", "2D", "DOB", Decimal("4.50"), date(2026, 2, 19), date(2026, 4, 2), 0.96),
-    PeliculaCartelera2026("F-SCRM7", "Scream 7", "4DX", "SUB", Decimal("5.80"), date(2026, 2, 26), date(2026, 4, 18), 1.28),
+    PeliculaCartelera2026("F-SCRM7", "Scream 7", "Dolby Atmos", "SUB", Decimal("5.80"), date(2026, 2, 26), date(2026, 4, 18), 1.28),
     PeliculaCartelera2026("F-HOPP", "Hoppers", "3D", "DOB", Decimal("5.10"), date(2026, 3, 5), date(2026, 4, 25), 1.12),
-    PeliculaCartelera2026("F-PHM26", "Proyecto Hail Mary", "IMAX", "SUB", Decimal("6.40"), date(2026, 3, 19), date(2026, 5, 14), 1.48),
-    PeliculaCartelera2026("F-MK2", "Mortal Kombat II", "4DX", "SUB", Decimal("5.90"), date(2026, 3, 26), date(2026, 5, 10), 1.16),
+    PeliculaCartelera2026("F-PHM26", "Proyecto Hail Mary", "Infinity Vision", "SUB", Decimal("6.40"), date(2026, 3, 19), date(2026, 5, 14), 1.48),
+    PeliculaCartelera2026("F-MK2", "Mortal Kombat II", "Dolby Atmos", "SUB", Decimal("5.90"), date(2026, 3, 26), date(2026, 5, 10), 1.16),
 
     # Q2: Abril - Junio (Semana Santa + verano temprano)
     PeliculaCartelera2026("F-SMG26", "Super Mario Galaxy: La Película", "3D", "DOB", Decimal("5.50"), date(2026, 4, 2), date(2026, 6, 15), 1.88),
-    PeliculaCartelera2026("F-MCHL", "Michael", "IMAX", "SUB", Decimal("6.20"), date(2026, 4, 16), date(2026, 6, 28), 1.82),
-    PeliculaCartelera2026("F-DWP2", "El Diablo Viste a la Moda 2", "VIP", "SUB", Decimal("6.10"), date(2026, 4, 30), date(2026, 7, 5), 1.46),
-    PeliculaCartelera2026("F-MNDG", "The Mandalorian y Grogu", "IMAX 3D", "SUB", Decimal("6.70"), date(2026, 5, 21), date(2026, 7, 15), 1.54),
+    PeliculaCartelera2026("F-MCHL", "Michael", "Infinity Vision", "SUB", Decimal("6.20"), date(2026, 4, 16), date(2026, 6, 28), 1.82),
+    PeliculaCartelera2026("F-DWP2", "El Diablo Viste a la Moda 2", "Premium", "SUB", Decimal("6.10"), date(2026, 4, 30), date(2026, 7, 5), 1.46),
+    PeliculaCartelera2026("F-MNDG", "The Mandalorian y Grogu", "Infinity Vision Atmos", "SUB", Decimal("6.70"), date(2026, 5, 21), date(2026, 7, 15), 1.54),
     PeliculaCartelera2026("F-MQLD", "Muñequita Linda", "2D", "ESP", Decimal("4.10"), date(2026, 5, 14), date(2026, 6, 25), 0.24, "VE"),
     PeliculaCartelera2026("F-TOYS5", "Toy Story 5", "3D", "DOB", Decimal("5.40"), date(2026, 6, 18), date(2026, 8, 30), 1.98),
-    PeliculaCartelera2026("F-SPG26", "Supergirl: Woman of Tomorrow", "4DX", "SUB", Decimal("6.00"), date(2026, 6, 25), date(2026, 8, 18), 1.32),
+    PeliculaCartelera2026("F-SPG26", "Supergirl: Woman of Tomorrow", "Dolby Atmos", "SUB", Decimal("6.00"), date(2026, 6, 25), date(2026, 8, 18), 1.32),
 
     # Q3: Julio - Septiembre (Vacaciones escolares + mayores blockbusters del año)
     PeliculaCartelera2026("F-MIN3", "Minions 3", "2D", "DOB", Decimal("4.70"), date(2026, 7, 2), date(2026, 9, 10), 1.52),
-    PeliculaCartelera2026("F-ODYS", "La Odisea (The Odyssey)", "IMAX", "SUB", Decimal("6.90"), date(2026, 7, 16), date(2026, 10, 4), 2.18),
-    PeliculaCartelera2026("F-SPDR4", "Spider-Man: Brand New Day", "IMAX 3D", "SUB", Decimal("6.90"), date(2026, 7, 30), date(2026, 10, 18), 2.55),
+    PeliculaCartelera2026("F-ODYS", "La Odisea (The Odyssey)", "Infinity Vision", "SUB", Decimal("6.90"), date(2026, 7, 16), date(2026, 10, 4), 2.18),
+    PeliculaCartelera2026("F-SPDR4", "Spider-Man: Brand New Day", "Infinity Vision Atmos", "SUB", Decimal("6.90"), date(2026, 7, 30), date(2026, 10, 18), 2.55),
     PeliculaCartelera2026("F-MOANA", "Moana (Live-Action)", "3D", "DOB", Decimal("5.30"), date(2026, 8, 6), date(2026, 10, 12), 1.38),
     PeliculaCartelera2026("F-TURB", "Turba", "2D", "ESP", Decimal("4.00"), date(2026, 8, 20), date(2026, 9, 30), 0.22, "VE"),
-    PeliculaCartelera2026("F-RESEV", "Resident Evil (2026)", "4DX", "SUB", Decimal("5.80"), date(2026, 9, 17), date(2026, 11, 5), 1.06),
+    PeliculaCartelera2026("F-RESEV", "Resident Evil (2026)", "Dolby Atmos", "SUB", Decimal("5.80"), date(2026, 9, 17), date(2026, 11, 5), 1.06),
 
     # Q4: Octubre - Diciembre (Halloween + fenómeno venezolano + temporada decembrina)
     PeliculaCartelera2026("F-VERIT", "Verity", "2D", "SUB", Decimal("4.90"), date(2026, 10, 1), date(2026, 11, 18), 0.94),
-    PeliculaCartelera2026("F-CONJ4", "El Conjuro: Último Rito", "4DX", "SUB", Decimal("5.90"), date(2026, 10, 15), date(2026, 12, 2), 1.34),
+    PeliculaCartelera2026("F-CONJ4", "El Conjuro: Último Rito", "Dolby Atmos", "SUB", Decimal("5.90"), date(2026, 10, 15), date(2026, 12, 2), 1.34),
     PeliculaCartelera2026("F-NPQF", "El Nuevo Pez que Fuma", "2D", "ESP", Decimal("4.20"), date(2026, 10, 22), date(2026, 12, 5), 0.34, "VE"),
-    PeliculaCartelera2026("F-HGSR", "Los Juegos del Hambre: Amanecer en la Cosecha", "IMAX", "SUB", Decimal("6.40"), date(2026, 11, 19), date(2027, 1, 20), 1.66),
+    PeliculaCartelera2026("F-HGSR", "Los Juegos del Hambre: Amanecer en la Cosecha", "Infinity Vision", "SUB", Decimal("6.40"), date(2026, 11, 19), date(2027, 1, 20), 1.66),
     PeliculaCartelera2026("F-SCAT", "La Sombra del Catire", "2D", "ESP", Decimal("4.10"), date(2026, 11, 12), date(2026, 12, 24), 0.26, "VE"),
     PeliculaCartelera2026("F-ALTAG", "Las Altagracias en Navidad", "2D", "ESP", Decimal("4.50"), date(2026, 11, 26), date(2027, 1, 15), 0.78, "VE"),
     PeliculaCartelera2026("F-JMNJ4", "Jumanji: En el Mundo Real", "3D", "DOB", Decimal("5.60"), date(2026, 12, 10), date(2027, 1, 31), 1.48),
-    PeliculaCartelera2026("F-AVGD", "Avengers: Doomsday", "IMAX 3D", "SUB", Decimal("7.20"), date(2026, 12, 17), date(2027, 2, 28), 2.38),
-    PeliculaCartelera2026("F-DUNE3", "Duna: Parte Tres", "IMAX", "SUB", Decimal("7.00"), date(2026, 12, 17), date(2027, 2, 28), 1.86),
+    PeliculaCartelera2026("F-AVGD", "Avengers: Doomsday", "Infinity Vision Atmos", "SUB", Decimal("7.20"), date(2026, 12, 17), date(2027, 2, 28), 2.38),
+    PeliculaCartelera2026("F-DUNE3", "Duna: Parte Tres", "Infinity Vision", "SUB", Decimal("7.00"), date(2026, 12, 17), date(2027, 2, 28), 1.86),
     PeliculaCartelera2026("F-WERW", "Werwulf", "2D", "SUB", Decimal("5.20"), date(2026, 12, 24), date(2027, 2, 10), 0.84),
 )
 

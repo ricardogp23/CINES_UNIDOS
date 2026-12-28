@@ -124,8 +124,8 @@ def seed_eventos_b2b(db: Session) -> dict[str, int]:
             "ini": "18:30",
             "fin": "21:30",
             "asist": 210,
-            "contenido": "Avengers: Doomsday (IMAX 3D Subtitulada)",
-            "fmt": "IMAX",
+            "contenido": "Avengers: Doomsday (Infinity Vision Atmos Subtitulada)",
+            "fmt": "Infinity Vision Atmos",
             "prueba": "15:00",
             "tarifa": Decimal("850.00"),
             "items": [
@@ -135,7 +135,7 @@ def seed_eventos_b2b(db: Session) -> dict[str, int]:
             "pago_pct": 1.0,
             "metodo": "zelle",
             "ref": "ZLL-994218",
-            "nota": "Llave KDM recibida y probada en cabina IMAX; acceso prensa desde 17:30.",
+            "nota": "Llave KDM recibida y probada en cabina Infinity Vision / Láser; acceso prensa desde 17:30.",
         },
         {
             "sede": "Sambil Caracas",

@@ -1162,7 +1162,10 @@ export default function EventosB2BPage() {
                     <option value="DCP">DCP (Película Cine)</option>
                     <option value="HDMI">HDMI (Laptop / Consola)</option>
                     <option value="3D">3D Digital</option>
-                    <option value="IMAX">IMAX</option>
+                    <option value="Infinity Vision">Infinity Vision</option>
+                    <option value="Infinity Vision Atmos">Infinity Vision Atmos</option>
+                    <option value="Dolby Atmos">Dolby Atmos</option>
+                    <option value="Premium">Sala Premium</option>
                     <option value="Streaming">Streaming / Videoconferencia</option>
                   </select>
                 </div>

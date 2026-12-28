@@ -282,6 +282,7 @@ export default function IncidenciasPage() {
       />
 
       <MetricSummaryBand
+        variant="compact"
         ariaLabel="Indicadores de incidencias"
         items={[
           { label: "Casos filtrados (total)", value: totalCount },

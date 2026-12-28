@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 /* ============================================================================
  * Primitivas de diseño unificadas (Cines Unidos CRM)
@@ -48,9 +48,11 @@ const TONE_COLOR: Record<NonNullable<MetricBandCell["tone"]>, string> = {
 export function MetricSummaryBand({
   items,
   ariaLabel = "Indicadores clave del módulo",
+  variant = "default",
 }: {
   items: MetricBandCell[];
   ariaLabel?: string;
+  variant?: "default" | "compact";
 }) {
   const colsClass =
     items.length === 3
@@ -58,6 +60,8 @@ export function MetricSummaryBand({
       : items.length === 2
         ? "sm:grid-cols-2"
         : "sm:grid-cols-2 lg:grid-cols-4";
+
+  const isCompact = variant === "compact";
 
   return (
     <section
@@ -87,7 +91,29 @@ export function MetricSummaryBand({
                   .filter(Boolean)
                   .join(" ");
 
-        const content = (
+        const content = isCompact ? (
+          <>
+            <div className="flex items-baseline justify-between gap-3">
+              <p className="truncate text-small font-medium text-muted">{item.label}</p>
+              {item.subRight && (
+                <span className="shrink-0 font-mono text-small font-medium text-muted">
+                  {item.subRight}
+                </span>
+              )}
+            </div>
+            <div className="mt-1.5 flex items-baseline justify-between gap-2">
+              <div
+                style={{ color: TONE_COLOR[item.tone ?? "default"] }}
+                className="text-[22px] font-semibold leading-none tabular-nums"
+              >
+                {item.value}
+              </div>
+              {item.subLeft && (
+                <span className="truncate text-small text-muted">{item.subLeft}</span>
+              )}
+            </div>
+          </>
+        ) : (
           <>
             <div>
               <p className="text-small font-medium text-muted">{item.label}</p>
@@ -109,14 +135,15 @@ export function MetricSummaryBand({
           </>
         );
 
-        const cellClass = `panel-stagger flex flex-col justify-between p-4 sm:p-5 ${borderClasses}`;
+        const cellClass = isCompact
+          ? `flex flex-col justify-center px-4 py-3 ${borderClasses}`
+          : `flex flex-col justify-between p-4 sm:p-5 ${borderClasses}`;
 
         if (item.href) {
           return (
             <Link
               key={item.label}
               href={item.href}
-              style={{ "--stagger-delay": `${idx * 45}ms` } as CSSProperties}
               className={`${cellClass} transition-colors duration-150 hover:bg-page/60`}
             >
               {content}
@@ -125,11 +152,7 @@ export function MetricSummaryBand({
         }
 
         return (
-          <div
-            key={item.label}
-            style={{ "--stagger-delay": `${idx * 45}ms` } as CSSProperties}
-            className={cellClass}
-          >
+          <div key={item.label} className={cellClass}>
             {content}
           </div>
         );
@@ -200,37 +223,41 @@ export function ExportPairButtons({
   exportando: "pdf" | "excel" | null;
   onExport: (formato: "pdf" | "excel") => void;
 }) {
+  const [open, setOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function onPointerDown(e: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  function trigger(formato: "pdf" | "excel") {
+    setOpen(false);
+    onExport(formato);
+  }
+
   return (
-    <div className="inline-flex h-10 shrink-0 overflow-hidden rounded-sm border border-subtle bg-surface">
+    <div ref={menuRef} className="relative inline-flex shrink-0">
       <button
         type="button"
         disabled={exportando !== null}
-        onClick={() => onExport("excel")}
-        className="press-tactile inline-flex items-center gap-2 px-3 text-control font-semibold text-heading transition-colors duration-150 hover:bg-page disabled:opacity-60"
-      >
-        <svg
-          width="15"
-          height="15"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-          <polyline points="14 2 14 8 20 8" />
-          <line x1="8" y1="13" x2="16" y2="13" />
-          <line x1="8" y1="17" x2="16" y2="17" />
-        </svg>
-        <span>{exportando === "excel" ? "Excel…" : "Excel"}</span>
-      </button>
-      <button
-        type="button"
-        disabled={exportando !== null}
-        onClick={() => onExport("pdf")}
-        className="press-tactile inline-flex items-center gap-2 border-l border-subtle px-3 text-control font-semibold text-heading transition-colors duration-150 hover:bg-page disabled:opacity-60"
+        aria-expanded={open}
+        aria-haspopup="menu"
+        onClick={() => setOpen((prev) => !prev)}
+        className="press-tactile inline-flex h-10 items-center gap-2 rounded-sm border border-subtle bg-surface px-3 text-control font-semibold text-heading transition-colors duration-150 hover:border-primary hover:text-primary-ink disabled:opacity-60"
       >
         <svg
           width="15"
@@ -247,8 +274,92 @@ export function ExportPairButtons({
           <polyline points="7 10 12 15 17 10" />
           <line x1="12" y1="15" x2="12" y2="3" />
         </svg>
-        <span>{exportando === "pdf" ? "PDF…" : "PDF"}</span>
+        <span>
+          {exportando === "excel"
+            ? "Generando Excel…"
+            : exportando === "pdf"
+              ? "Generando PDF…"
+              : "Exportar"}
+        </span>
+        <svg
+          width="13"
+          height="13"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          className={`text-muted transition-transform duration-150 ${open ? "rotate-180" : ""}`}
+        >
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
       </button>
+
+      {open && (
+        <div
+          role="menu"
+          className="absolute right-0 top-11 z-30 w-48 rounded-md border border-subtle bg-surface p-1.5 shadow-float"
+        >
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => trigger("excel")}
+            className="flex w-full items-center justify-between gap-2 rounded-sm px-3 py-2 text-left text-control font-medium text-heading transition-colors hover:bg-page"
+          >
+            <span className="inline-flex items-center gap-2">
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                className="text-success"
+              >
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="8" y1="13" x2="16" y2="13" />
+                <line x1="8" y1="17" x2="16" y2="17" />
+              </svg>
+              <span>Excel</span>
+            </span>
+            <span className="font-mono text-small text-muted">.xlsx</span>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => trigger("pdf")}
+            className="flex w-full items-center justify-between gap-2 rounded-sm px-3 py-2 text-left text-control font-medium text-heading transition-colors hover:bg-page"
+          >
+            <span className="inline-flex items-center gap-2">
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                className="text-primary-ink"
+              >
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="8" y1="13" x2="16" y2="13" />
+                <line x1="8" y1="17" x2="13" y2="17" />
+              </svg>
+              <span>PDF ejecutivo</span>
+            </span>
+            <span className="font-mono text-small text-muted">.pdf</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }

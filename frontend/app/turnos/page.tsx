@@ -366,6 +366,7 @@ export default function TurnosPage() {
 
       {/* KPIs ejecutivos de la semana */}
       <MetricSummaryBand
+        variant="compact"
         ariaLabel="Indicadores de turnos de la semana"
         items={[
           { label: "Turnos en semana", value: kpis.turnosActivos },
