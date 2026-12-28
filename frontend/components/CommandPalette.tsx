@@ -154,11 +154,15 @@ export function CommandPalette({
             <input
               ref={inputRef}
               type="search"
+              role="combobox"
+              aria-expanded={true}
+              aria-controls="command-palette-listbox"
+              aria-activedescendant={items[activeIndex] ? `cmd-opt-${items[activeIndex]!.id}` : undefined}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Buscar módulo o acción…"
               aria-label="Buscar módulo o acción"
-              className="w-full bg-transparent text-body text-heading placeholder:text-muted focus:outline-none"
+              className="w-full rounded-sm bg-transparent px-1 py-0.5 text-body text-heading placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
             />
             <kbd className="rounded-sm border border-subtle bg-page px-2 py-0.5 font-mono text-small text-muted">
               Esc
@@ -166,6 +170,7 @@ export function CommandPalette({
           </div>
 
           <ul
+            id="command-palette-listbox"
             role="listbox"
             aria-label="Resultados de navegación"
             className="sidebar-scroll max-h-80 divide-y divide-subtle/60 overflow-y-auto py-1"
@@ -178,23 +183,24 @@ export function CommandPalette({
               items.map((entry, idx) => {
                 const selected = idx === activeIndex;
                 return (
-                  <li key={entry.id} role="option" aria-selected={selected}>
-                    <button
-                      type="button"
-                      onMouseEnter={() => setActiveIndex(idx)}
-                      onClick={() => execute(entry)}
-                      className={`flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors ${
-                        selected ? "bg-page text-heading" : "text-body hover:bg-page/60"
-                      }`}
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate text-control font-semibold text-heading">{entry.label}</p>
-                        <p className="truncate text-small text-muted">{entry.hint}</p>
-                      </div>
-                      <span className="shrink-0 rounded-sm border border-subtle bg-surface px-2 py-0.5 text-small text-muted">
-                        {entry.group}
-                      </span>
-                    </button>
+                  <li
+                    key={entry.id}
+                    id={`cmd-opt-${entry.id}`}
+                    role="option"
+                    aria-selected={selected}
+                    onMouseEnter={() => setActiveIndex(idx)}
+                    onClick={() => execute(entry)}
+                    className={`flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left transition-colors ${
+                      selected ? "bg-page text-heading" : "text-body hover:bg-page/60"
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-control font-semibold text-heading">{entry.label}</p>
+                      <p className="truncate text-small text-muted">{entry.hint}</p>
+                    </div>
+                    <span className="shrink-0 rounded-sm border border-subtle bg-surface px-2 py-0.5 text-small text-muted">
+                      {entry.group}
+                    </span>
                   </li>
                 );
               })

@@ -380,8 +380,8 @@ export default function ComprasPage() {
 
       <PageHeader
         title="Órdenes de Compra y Reabastecimiento"
-        subtitle={`Abastecimiento de red, quiebres de stock, traslados internos (303) y recepción de mercancía (101) · ${
-          sedeActiva ? sedeActiva.nombre : `Circuito (${sedes.length || 20} sedes)`
+        subtitle={`Abastecimiento de red, quiebres de stock, traslados entre sedes y recepción de mercancía en ${
+          sedeActiva ? sedeActiva.nombre : `circuito (${sedes.length || 20} sedes)`
         }`}
         actions={
           <>
@@ -641,7 +641,7 @@ export default function ComprasPage() {
                   <th className="px-3.5 py-2.5">Categoría</th>
                   <th className="px-3.5 py-2.5 text-right">Stock / Mín.</th>
                   <th className="px-3.5 py-2.5 text-right">Déficit</th>
-                  <th className="px-3.5 py-2.5">Sede con Excedente (303)</th>
+                  <th className="px-3.5 py-2.5">Sede con Excedente</th>
                   <th className="px-4 py-2.5 text-right">Acciones</th>
                 </tr>
               </thead>
@@ -917,11 +917,12 @@ export default function ComprasPage() {
                 <button
                   type="button"
                   disabled={procesandoOcId === ocDetalle.id}
+                  title="Registrar entrada de proveedor en depósito principal (código 101)"
                   onClick={() => void handleCambiarEstadoOc(ocDetalle, "recibida")}
                   className="press-tactile rounded-sm px-4 py-2 text-control font-semibold text-inverse"
                   style={{ backgroundColor: "var(--color-success)" }}
                 >
-                  Confirmar recepción ERP 101
+                  Confirmar recepción
                 </button>
               )}
             </div>

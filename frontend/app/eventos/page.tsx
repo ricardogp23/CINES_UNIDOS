@@ -666,7 +666,7 @@ export default function EventosB2BPage() {
 
       {/* ===================== TAB 1: PIPELINE B2B ===================== */}
       {tab === "pipeline" && (
-        <div key="tab-pipeline" className="panel-stagger space-y-4">
+        <div key="tab-pipeline" className="space-y-4">
           {/* Chips de estado + buscador */}
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -787,8 +787,15 @@ export default function EventosB2BPage() {
                     eventos.map((ev) => (
                       <tr
                         key={ev.id}
+                        tabIndex={0}
                         onClick={() => void handleAbrirEvento(ev.id, "resumen")}
-                        className="cursor-pointer transition-colors hover:bg-page/70"
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            void handleAbrirEvento(ev.id, "resumen");
+                          }
+                        }}
+                        className="cursor-pointer transition-colors hover:bg-page/70 focus-visible:bg-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-ink"
                       >
                         <td className="px-4 py-3">
                           <div className="font-mono text-small font-semibold text-primary-ink">{ev.codigo}</div>
@@ -857,7 +864,7 @@ export default function EventosB2BPage() {
 
       {/* ===================== TAB 2: DISPONIBILIDAD DE SALAS ===================== */}
       {tab === "disponibilidad" && (
-        <div key="tab-disp" className="panel-stagger space-y-4">
+        <div key="tab-disp" className="space-y-4">
           <section className="rounded-lg border border-subtle bg-surface p-4 sm:p-5">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-12 lg:items-end">
               <div className="lg:col-span-4">
@@ -973,7 +980,7 @@ export default function EventosB2BPage() {
 
       {/* ===================== TAB 3: COTIZADOR AUTOMÁTICO B2B ===================== */}
       {tab === "cotizador" && (
-        <form key="tab-cotizador" onSubmit={(e) => void handleCrearPresupuesto(e)} className="panel-stagger grid gap-5 lg:grid-cols-12">
+        <form key="tab-cotizador" onSubmit={(e) => void handleCrearPresupuesto(e)} className="grid gap-5 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-8">
             {/* 1. Cliente y Evento */}
             <section className="rounded-lg border border-subtle bg-surface p-4 sm:p-5">
@@ -1527,7 +1534,7 @@ export default function EventosB2BPage() {
               </div>
             )}
 
-            {/* SUB-TAB 2: SEGUIMIENTO COMERCIAL (ESTILO VENELECTRONICS) */}
+            {/* SUB-TAB 2: SEGUIMIENTO COMERCIAL */}
             {modalTab === "seguimiento" && (
               <div className="space-y-4">
                 <div className="max-h-[300px] space-y-2.5 overflow-y-auto pr-1">

@@ -87,7 +87,7 @@ export function WeekdaySalesStrip({
       </div>
 
       <div className="my-6 grid grid-cols-7 gap-2" role="list" aria-label={titulo}>
-        {dias.map((dia, index) => {
+        {dias.map((dia) => {
           const pct = Number(dia.porcentaje);
           const ratio = pct / maxPct;
           const isPeak = dia.es_pico && pct > 0;
@@ -95,43 +95,40 @@ export function WeekdaySalesStrip({
           const intensity = Math.round(6 + ratio * 14);
 
           return (
-            <button
-              key={dia.dia_idx}
-              type="button"
-              role="listitem"
-              aria-pressed={isSelected}
-              onMouseEnter={() => setSelectedIdx(dia.dia_idx)}
-              onFocus={() => setSelectedIdx(dia.dia_idx)}
-              onClick={() => setSelectedIdx(dia.dia_idx)}
-              className="group flex flex-col items-center focus:outline-none"
-            >
-              <div
-                style={{
-                  backgroundColor: isPeak
-                    ? undefined
-                    : `color-mix(in srgb, var(--text-heading) ${intensity}%, var(--bg-page))`,
-                  opacity: entered ? 1 : 0,
-                  transform: entered ? "translate3d(0, 0, 0) scale(1)" : "translate3d(0, 10px, 0) scale(0.92)",
-                  transitionDelay: `${index * 38}ms`,
-                }}
-                className={`flex aspect-square w-full items-center justify-center rounded-sm transition-[transform,opacity,box-shadow] duration-[340ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-0.5 ${
-                  isPeak ? "bg-primary text-inverse" : "border border-subtle text-heading"
-                } ${
-                  isSelected
-                    ? "ring-2 ring-primary ring-offset-2 ring-offset-surface"
-                    : ""
-                }`}
+            <div key={dia.dia_idx} role="listitem">
+              <button
+                type="button"
+                aria-pressed={isSelected}
+                onMouseEnter={() => setSelectedIdx(dia.dia_idx)}
+                onFocus={() => setSelectedIdx(dia.dia_idx)}
+                onClick={() => setSelectedIdx(dia.dia_idx)}
+                className="group flex w-full flex-col items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
               >
-                <span className="text-lg font-semibold sm:text-2xl">{dia.letra}</span>
-              </div>
-              <span
-                className={`mt-2 text-small font-semibold tabular-nums transition-colors duration-150 ${
-                  isPeak ? "text-primary-ink" : isSelected ? "text-heading" : "text-muted"
-                }`}
-              >
-                <AnimatedNumber value={pct} format="percentSmart" duration={500} />
-              </span>
-            </button>
+                <div
+                  style={{
+                    backgroundColor: isPeak
+                      ? undefined
+                      : `color-mix(in srgb, var(--text-heading) ${intensity}%, var(--bg-page))`,
+                  }}
+                  className={`flex aspect-square w-full items-center justify-center rounded-sm transition-colors duration-150 ${
+                    isPeak ? "bg-primary text-inverse" : "border border-subtle text-heading"
+                  } ${
+                    isSelected
+                      ? "ring-2 ring-primary ring-offset-2 ring-offset-surface"
+                      : ""
+                  }`}
+                >
+                  <span className="text-lg font-semibold sm:text-2xl">{dia.letra}</span>
+                </div>
+                <span
+                  className={`mt-2 text-small font-semibold tabular-nums transition-colors duration-150 ${
+                    isPeak ? "text-primary-ink" : isSelected ? "text-heading" : "text-muted"
+                  }`}
+                >
+                  <AnimatedNumber value={pct} format="percentSmart" duration={0} fromZero={false} />
+                </span>
+              </button>
+            </div>
           );
         })}
       </div>

@@ -67,10 +67,10 @@ export function ConfirmModal({
             type="button"
             disabled={loading}
             onClick={onConfirm}
-            className={`rounded-sm px-4 py-2 text-small font-semibold text-inverse transition-colors disabled:cursor-wait disabled:opacity-60 ${
+            className={`rounded-sm px-4 py-2 text-small font-semibold transition-colors disabled:cursor-wait disabled:opacity-60 ${
               variant === "danger"
-                ? "bg-danger hover:bg-secondary"
-                : "bg-primary hover:bg-secondary"
+                ? "bg-danger text-on-danger hover:bg-secondary hover:text-inverse"
+                : "bg-primary text-inverse hover:bg-secondary"
             }`}
           >
             {loading ? "Ejecutando…" : confirmLabel}

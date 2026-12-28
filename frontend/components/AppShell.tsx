@@ -140,7 +140,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div
             role="status"
             aria-label="Entorno de pruebas QA"
-            className="flex flex-shrink-0 items-center justify-between gap-2 bg-warning px-3 py-1 text-small font-semibold text-inverse sm:px-6"
+            className="flex flex-shrink-0 items-center justify-between gap-2 bg-warning px-3 py-1 text-small font-semibold text-on-warning sm:px-6"
           >
             <span className="truncate">
               <span aria-hidden="true">⚠ </span>
@@ -453,7 +453,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           id="main-content"
           className="flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8"
         >
-          <div key={pathname} className="module-stage mx-auto w-full max-w-[1560px]">
+          <div key={pathname} className="mx-auto w-full max-w-[1560px]">
             {children}
           </div>
         </main>

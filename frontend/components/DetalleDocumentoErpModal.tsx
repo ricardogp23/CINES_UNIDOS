@@ -33,14 +33,14 @@ const ESTADO_BADGE: Record<EstadoDocumentoInventario, { label: string; cls: stri
 };
 
 const TIPO_OP_LABEL: Record<TipoOperacionInventario, string> = {
-  recepcion: "101 · Recepción de Proveedor",
-  traslado_interno: "311 / 313 · Traslado Interno en Sede",
-  transferencia_sede: "303 / 305 · Transferencia entre Sedes",
-  salida_pos: "261 · Salida / Despacho POS",
-  consumo_interno: "201 · Consumo Interno",
-  merma: "551 · Merma / Daño / Vencimiento",
-  ajuste_fisico: "701 / 702 · Ajuste por Conteo Físico",
-  reverso: "102 · Reverso (Contra-asiento)",
+  recepcion: "Recepción de proveedor",
+  traslado_interno: "Traslado interno en sede",
+  transferencia_sede: "Transferencia entre sedes",
+  salida_pos: "Salida / Despacho POS",
+  consumo_interno: "Consumo interno",
+  merma: "Merma / Daño / Vencimiento",
+  ajuste_fisico: "Ajuste por conteo físico",
+  reverso: "Reverso (Contra-asiento)",
 };
 
 function fmtUsd(val: string | number | null | undefined): string {

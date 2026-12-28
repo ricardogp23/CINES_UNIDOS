@@ -23,17 +23,12 @@
   --text-shell: #1f1412;
   --text-shell-muted: #6e5854;
 
-  --bg-filmstrip: #18080c;
-  --bg-filmstrip-btn: #230b11;
-  --border-filmstrip: #4a1520;
-  --text-filmstrip: #ffffff;
-  --text-filmstrip-muted: #fde68a;
-  --color-filmstrip-dot: #facc15;
-
   --text-body: #382926;
   --text-heading: #1f1412;
   --text-muted: #6e5854;
   --text-inverse: #ffffff;
+  --text-on-warning: #ffffff;
+  --text-on-danger: #ffffff;
   --border-subtle: #e2d9d6;
   --bg-thead: #4a1520;
   --text-thead: #ffffff;
@@ -69,17 +64,12 @@ html.dark {
   --text-shell: #f5efea;
   --text-shell-muted: #b3a29b;
 
-  --bg-filmstrip: #120e0d;
-  --bg-filmstrip-btn: #1c1716;
-  --border-filmstrip: rgb(245 239 234 / 0.09);
-  --text-filmstrip: #f5efea;
-  --text-filmstrip-muted: #e5a93c;
-  --color-filmstrip-dot: #e5a93c;
-
   --text-body: #ccc0ba;
   --text-heading: #f5efea;
   --text-muted: #a3928b;
   --text-inverse: #ffffff;
+  --text-on-warning: #161211;
+  --text-on-danger: #161211;
   --border-subtle: rgb(245 239 234 / 0.1);
   --bg-thead: #221619;
   --text-thead: #f5efea;
@@ -134,8 +124,7 @@ html.dark .btn-primary-dark {
     -webkit-font-smoothing: antialiased;
   }
 
-  h1,
-  h2 {
+  h1 {
     font-family: var(--font-display), Georgia, Cambria, serif;
     letter-spacing: -0.015em;
   }
@@ -193,33 +182,10 @@ html.dark .btn-primary-dark {
   animation: cinema-enter 260ms var(--ease-out) both;
 }
 
-/* Transición suave entre módulos (rutas) y sub-menús (tabs) */
-@keyframes route-stage-enter {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 7px, 0);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
 @keyframes breadcrumb-enter {
   0% {
     opacity: 0;
     transform: translate3d(-4px, 0, 0);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-@keyframes panel-stagger-in {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 10px, 0);
   }
   100% {
     opacity: 1;
@@ -236,24 +202,8 @@ html.dark .btn-primary-dark {
   }
 }
 
-.route-enter {
-  animation: route-stage-enter 280ms var(--ease-out) backwards;
-}
-
-/* Entrada única y contenida al cambiar de módulo */
-@keyframes module-block-in {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 6px, 0);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
 .module-stage {
-  animation: module-block-in 240ms var(--ease-out) backwards;
+  animation: none;
 }
 
 .breadcrumb-enter {
@@ -261,8 +211,7 @@ html.dark .btn-primary-dark {
 }
 
 .panel-stagger {
-  animation: panel-stagger-in 320ms var(--ease-out) backwards;
-  animation-delay: var(--stagger-delay, 0ms);
+  animation: none;
 }
 
 .drawer-enter {
@@ -531,12 +480,9 @@ html.dark .btn-primary-dark {
 
 @media (prefers-reduced-motion: reduce) {
   .animate-cinema-enter,
-  .route-enter,
   .breadcrumb-enter,
-  .panel-stagger,
   .drawer-enter,
-  .backdrop-enter,
-  .module-stage {
+  .backdrop-enter {
     animation: cinema-fade 160ms ease both;
     animation-delay: 0ms !important;
   }
@@ -563,9 +509,6 @@ html.dark .btn-primary-dark {
   .cines-check-draw,
   .cines-text-rise {
     animation: none !important;
-  }
-  .odometer-ribbon {
-    transition: none !important;
   }
 }
 

@@ -423,7 +423,7 @@ export function Sidebar({
                 <div className="flex items-center gap-2">
                   <p className="truncate text-body font-semibold text-shell-text">Cines Unidos</p>
                   {process.env.NEXT_PUBLIC_APP_ENV === "qa" && (
-                    <span className="inline-flex flex-shrink-0 items-center rounded-sm bg-warning px-2 py-0.5 text-small font-semibold leading-none text-inverse">
+                    <span className="inline-flex flex-shrink-0 items-center rounded-sm bg-warning px-2 py-0.5 text-small font-semibold leading-none text-on-warning">
                       QA
                     </span>
                   )}

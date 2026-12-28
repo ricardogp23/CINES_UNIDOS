@@ -20,7 +20,6 @@ import { Modal } from "@/components/Modal";
 import {
   ExportPairButtons,
   HorizontalMeterPanel,
-  InlineAlertBanner,
   MetricSummaryBand,
   PageHeader,
   SegmentedTabs,
@@ -54,7 +53,7 @@ const CAUSA_LABELS: Record<CausaMerma, string> = {
   vencimiento: "Vencimiento / Caducidad",
   empaque_danado: "Empaque / Vaso Dañado",
   corte_electrico: "Falla Eléctrica / Cadena Frío",
-  diferencia_conteo: "Diferencia Conteo Físico (702)",
+  diferencia_conteo: "Diferencia de Conteo Físico",
   cortesia_operativa: "Cortesía / Reposición Invitado",
 };
 
@@ -184,6 +183,7 @@ export default function MermasPage() {
     nombre: string;
   } | null>(null);
   const [eliminandoReceta, setEliminandoReceta] = useState(false);
+  const [desgloseRanking, setDesgloseRanking] = useState(false);
 
   useEffect(() => {
     const defSede = sedeActivaId ?? sedes[0]?.id ?? 0;
@@ -475,7 +475,7 @@ export default function MermasPage() {
 
       <PageHeader
         title="Control de Mermas y Costo Teórico vs. Real"
-        subtitle={`Rentabilidad de Caramelería · ${sedeLabel} · Recetas estándar vs. mermas declaradas (551) y conteos físicos (701/702)`}
+        subtitle={`Rentabilidad de Caramelería en ${sedeLabel} — recetas estándar frente a mermas declaradas y conteos físicos`}
         actions={
           <>
             <ExportPairButtons exportando={exportando} onExport={(f) => void handleExportar(f)} />
@@ -504,7 +504,18 @@ export default function MermasPage() {
       />
 
       {/* Alertas limpias (borde 1px semántico) */}
-      {error && <InlineAlertBanner message={error} />}
+      {error && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-danger/40 bg-surface px-4 py-3 text-control font-medium text-danger">
+          <span>⚠ {error}</span>
+          <button
+            type="button"
+            onClick={() => void cargarTodo()}
+            className="rounded-sm border border-subtle bg-page px-3 py-1 text-small font-semibold text-heading hover:border-primary"
+          >
+            Reintentar
+          </button>
+        </div>
+      )}
       {aviso && (
         <div
           role="status"
@@ -568,7 +579,7 @@ export default function MermasPage() {
           items={[
             { id: "analisis", label: "Teórico vs. Real" },
             { id: "bitacora", label: "Bitácora", count: mermas.length },
-            { id: "cierres", label: "Cierres 701/702", count: cierres.length },
+            { id: "cierres", label: "Cierres físicos", count: cierres.length },
             { id: "recetas", label: "Recetas", count: recetasAgrupadas.length },
           ]}
         />
@@ -614,8 +625,11 @@ export default function MermasPage() {
                     Barra superior: consumo teórico por receta · Barra inferior: consumo real físico
                   </p>
                 </div>
-                <span className="font-mono text-small font-medium tabular-nums text-muted">
-                  ERP: {resumen.movimientos_erp_551_count} mermas 551 · {resumen.movimientos_erp_701_702_count} conteos
+                <span
+                  title="Registros contables: salidas por merma (551) y ajustes de conteo (701/702)"
+                  className="font-mono text-small font-medium tabular-nums text-muted"
+                >
+                  {resumen.movimientos_erp_551_count} mermas · {resumen.movimientos_erp_701_702_count} conteos
                 </span>
               </div>
 
@@ -762,9 +776,23 @@ export default function MermasPage() {
                   Ordenado de mayor a menor desvío % para priorizar auditoría en barra y porcionamiento
                 </p>
               </div>
-              <span className="font-mono text-small font-medium tabular-nums text-muted">
-                Tasa BCV: Bs. {Number(resumen.tasa_bcv_vigente).toFixed(4)}/USD
-              </span>
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="font-mono text-small font-medium tabular-nums text-muted">
+                  BCV Bs. {Number(resumen.tasa_bcv_vigente).toFixed(4)}
+                </span>
+                <button
+                  type="button"
+                  aria-pressed={desgloseRanking}
+                  onClick={() => setDesgloseRanking((v) => !v)}
+                  className={`h-8 rounded-sm border px-3 text-small font-medium transition-colors ${
+                    desgloseRanking
+                      ? "border-primary bg-page text-primary-ink"
+                      : "border-subtle bg-surface text-muted hover:border-primary hover:text-heading"
+                  }`}
+                >
+                  {desgloseRanking ? "Vista compacta" : "Desglose completo"}
+                </button>
+              </div>
             </div>
 
             {/* Vista móvil en tarjetas */}
@@ -804,20 +832,41 @@ export default function MermasPage() {
               ))}
             </div>
 
-            {/* Vista escritorio tabla densa a ancho completo */}
+            {/* Vista escritorio tabla densa a ancho completo (sin desbordamiento en 1280px) */}
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-left text-control">
                 <thead className="sticky top-0 z-10">
                   <tr className="border-b border-subtle bg-thead text-small font-medium text-thead-text">
                     <th className="whitespace-nowrap px-4 py-3">Sede</th>
                     <th className="whitespace-nowrap px-3 py-3 text-right">Venta POS</th>
-                    <th className="whitespace-nowrap px-3 py-3 text-right">Teórico ($)</th>
-                    <th className="whitespace-nowrap px-3 py-3 text-right">Real ($)</th>
-                    <th className="whitespace-nowrap px-3 py-3 text-right">Merma Decl.</th>
-                    <th className="whitespace-nowrap px-3 py-3 text-right">Fuga Sin Decl.</th>
-                    <th className="whitespace-nowrap px-3 py-3 text-right">Variación ($)</th>
+                    {desgloseRanking ? (
+                      <>
+                        <th className="whitespace-nowrap px-3 py-3 text-right">Teórico ($)</th>
+                        <th className="whitespace-nowrap px-3 py-3 text-right">Real ($)</th>
+                        <th className="whitespace-nowrap px-3 py-3 text-right">Merma Decl.</th>
+                        <th
+                          title="Diferencia entre consumo real y teórico que no fue reportada como merma operativa"
+                          className="whitespace-nowrap px-3 py-3 text-right"
+                        >
+                          Fuga Sin Decl.
+                        </th>
+                      </>
+                    ) : (
+                      <th className="whitespace-nowrap px-3 py-3 text-right">Real / Teórico</th>
+                    )}
+                    <th
+                      title="Diferencia total en USD (merma declarada + fuga sin declarar)"
+                      className="whitespace-nowrap px-3 py-3 text-right"
+                    >
+                      Variación ($)
+                    </th>
                     <th className="whitespace-nowrap px-3 py-3 text-right">Var. %</th>
-                    <th className="whitespace-nowrap px-3 py-3 text-right">Food Cost</th>
+                    <th
+                      title="Porcentaje de costo real de insumos sobre la venta POS de caramelería"
+                      className="whitespace-nowrap px-3 py-3 text-right"
+                    >
+                      Food Cost
+                    </th>
                     <th className="whitespace-nowrap px-4 py-3 text-center">Estado</th>
                   </tr>
                 </thead>
@@ -825,18 +874,32 @@ export default function MermasPage() {
                   {resumen.ranking_sedes.map((s) => (
                     <tr key={s.cine_id} className="transition-colors hover:bg-page">
                       <td className="px-4 py-3">
-                        <span className="font-semibold text-heading">{s.sede_nombre}</span>
-                        <span className="ml-2 text-small text-muted">{s.ciudad}</span>
+                        <div className="font-semibold text-heading">{s.sede_nombre}</div>
+                        <div className="text-small text-muted">{s.ciudad}</div>
                       </td>
                       <td className="whitespace-nowrap px-3 py-3 text-right text-muted">{fmtUsd(s.ventas_pos_usd)}</td>
-                      <td className="whitespace-nowrap px-3 py-3 text-right text-body">{fmtUsd(s.costo_teorico_usd)}</td>
-                      <td className="whitespace-nowrap px-3 py-3 text-right font-semibold text-heading">{fmtUsd(s.costo_real_usd)}</td>
-                      <td className="whitespace-nowrap px-3 py-3 text-right text-body">{fmtUsd(s.merma_declarada_usd)}</td>
-                      <td className="whitespace-nowrap px-3 py-3 text-right font-semibold text-danger">
-                        {fmtUsd(s.fuga_no_explicada_usd)}
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-3 text-right font-semibold text-primary-ink">
-                        {fmtUsd(s.variacion_usd)}
+                      {desgloseRanking ? (
+                        <>
+                          <td className="whitespace-nowrap px-3 py-3 text-right text-body">{fmtUsd(s.costo_teorico_usd)}</td>
+                          <td className="whitespace-nowrap px-3 py-3 text-right font-semibold text-heading">{fmtUsd(s.costo_real_usd)}</td>
+                          <td className="whitespace-nowrap px-3 py-3 text-right text-body">{fmtUsd(s.merma_declarada_usd)}</td>
+                          <td className="whitespace-nowrap px-3 py-3 text-right font-semibold text-danger">
+                            {fmtUsd(s.fuga_no_explicada_usd)}
+                          </td>
+                        </>
+                      ) : (
+                        <td className="whitespace-nowrap px-3 py-3 text-right">
+                          <div className="font-semibold text-heading">{fmtUsd(s.costo_real_usd)}</div>
+                          <div className="text-small text-muted">Teór. {fmtUsd(s.costo_teorico_usd)}</div>
+                        </td>
+                      )}
+                      <td className="whitespace-nowrap px-3 py-3 text-right">
+                        <div className="font-semibold text-primary-ink">{fmtUsd(s.variacion_usd)}</div>
+                        {!desgloseRanking && (
+                          <div className="text-small text-danger">
+                            Fuga {fmtUsd(s.fuga_no_explicada_usd)}
+                          </div>
+                        )}
                       </td>
                       <td className="whitespace-nowrap px-3 py-3 text-right font-semibold text-heading">
                         {Number(s.variacion_pct) >= 0 ? "+" : ""}
@@ -982,7 +1045,7 @@ export default function MermasPage() {
                 Cierres Físicos Teórico vs. Real ({cierres.length})
               </h2>
               <p className="text-small text-muted">
-                Conciliación periódica de consumo por receta POS frente a conteos físicos 701/702
+                Conciliación periódica de consumo por receta POS frente a conteos físicos en sede
               </p>
             </div>
             <button
@@ -1316,7 +1379,7 @@ export default function MermasPage() {
         open={modalCierre}
         closeOnBackdrop={!cReal && !cObs.trim() && !guardandoCierre}
         onClose={() => setModalCierre(false)}
-        title="Registrar Cierre Físico (Teórico vs. Real 701/702)"
+        title="Registrar Cierre Físico (Teórico vs. Real)"
         description="Contrasta el consumo teórico por ventas POS contra el consumo real físico del periodo."
         maxWidthClass="max-w-xl"
       >

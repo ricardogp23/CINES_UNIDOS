@@ -7,6 +7,7 @@ import { ConfirmModal } from "@/components/ConfirmModal";
 import { ModalAlmacenForm } from "@/components/ModalAlmacenForm";
 import { ModalEditarSede } from "@/components/ModalEditarSede";
 import { ModalSalaForm } from "@/components/ModalSalaForm";
+import { MetricSummaryBand, PageHeader, SegmentedTabs } from "@/components/ModuloUI";
 import { useAuth } from "@/context/AuthContext";
 import { api, errorMessage } from "@/lib/api";
 import { formatFecha } from "@/lib/format";
@@ -357,117 +358,81 @@ export default function ConfiguracionPage() {
 
   return (
     <div className="space-y-6">
-      {/* Encabezado ejecutivo */}
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-subtle pb-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-h1 text-heading">Configuración del Sistema</h1>
-            <span
-              className={`rounded-sm border px-2 py-0.5 text-small font-semibold ${
-                esSuperusuario
-                  ? "border-primary/40 bg-primary/10 text-primary-ink"
-                  : "border-subtle bg-page text-muted"
-              }`}
-            >
-              {esSuperusuario ? "Superusuario (rol sistema)" : "Administrador operativo (Gerente)"}
-            </span>
-          </div>
-          <p className="mt-1 max-w-prose text-body text-muted">
-            Catálogos maestros para crear, configurar y editar sedes, salas, almacenes físicos y ubicaciones de tránsito del sistema.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {tab === "sedes" && (
-            <button
-              type="button"
-              onClick={() => {
-                setSedeEditar(null);
-                setModalSedeOpen(true);
-              }}
-              className="press-tactile btn-primary-dark h-9 rounded-sm bg-primary px-4 text-small font-semibold text-inverse hover:bg-secondary"
-            >
-              + Nueva sede
-            </button>
-          )}
-          {tab === "salas" && (
-            <button
-              type="button"
-              onClick={() => {
-                setSalaEditar(null);
-                setModalSalaOpen(true);
-              }}
-              className="press-tactile btn-primary-dark h-9 rounded-sm bg-primary px-4 text-small font-semibold text-inverse hover:bg-secondary"
-            >
-              + Crear sala
-            </button>
-          )}
-          {tab === "almacenes" && esSuperusuario && (
-            <>
-              <button
-                type="button"
-                disabled={aprovisionando}
-                onClick={() => void handleAprovisionarFaltantes()}
-                className="press-tactile h-9 rounded-sm border border-subtle bg-surface px-3 text-small font-semibold text-heading hover:border-primary hover:text-primary-ink disabled:opacity-50"
-              >
-                {aprovisionando ? "Verificando…" : "Verificar / aprovisionar sedes"}
-              </button>
+      <PageHeader
+        title="Configuración del Sistema"
+        subtitle={`Catálogos maestros de sedes, salas, almacenes físicos y ubicaciones de tránsito (${esSuperusuario ? "Superusuario" : "Administrador operativo"}).`}
+        actions={
+          <>
+            {tab === "sedes" && (
               <button
                 type="button"
                 onClick={() => {
-                  setModoUbicacion("almacen");
+                  setSedeEditar(null);
+                  setModalSedeOpen(true);
+                }}
+                className="press-tactile btn-primary-dark h-10 rounded-sm bg-primary px-4 text-control font-semibold text-inverse hover:bg-secondary"
+              >
+                + Nueva sede
+              </button>
+            )}
+            {tab === "salas" && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSalaEditar(null);
+                  setModalSalaOpen(true);
+                }}
+                className="press-tactile btn-primary-dark h-10 rounded-sm bg-primary px-4 text-control font-semibold text-inverse hover:bg-secondary"
+              >
+                + Crear sala
+              </button>
+            )}
+            {tab === "almacenes" && esSuperusuario && (
+              <>
+                <button
+                  type="button"
+                  disabled={aprovisionando}
+                  onClick={() => void handleAprovisionarFaltantes()}
+                  className="press-tactile h-10 rounded-sm border border-subtle bg-surface px-3 text-control font-semibold text-heading hover:border-primary hover:text-primary-ink disabled:opacity-50"
+                >
+                  {aprovisionando ? "Verificando…" : "Verificar / aprovisionar sedes"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setModoUbicacion("almacen");
+                    setUbicacionEditar(null);
+                    setModalUbicacionOpen(true);
+                  }}
+                  className="press-tactile btn-primary-dark h-10 rounded-sm bg-primary px-4 text-control font-semibold text-inverse hover:bg-secondary"
+                >
+                  + Nuevo almacén
+                </button>
+              </>
+            )}
+            {tab === "transitos" && esSuperusuario && (
+              <button
+                type="button"
+                onClick={() => {
+                  setModoUbicacion("transito");
                   setUbicacionEditar(null);
                   setModalUbicacionOpen(true);
                 }}
-                className="press-tactile btn-primary-dark h-9 rounded-sm bg-primary px-4 text-small font-semibold text-inverse hover:bg-secondary"
+                className="press-tactile btn-primary-dark h-10 rounded-sm bg-primary px-4 text-control font-semibold text-inverse hover:bg-secondary"
               >
-                + Nuevo almacén
+                + Nuevo tránsito
               </button>
-            </>
-          )}
-          {tab === "transitos" && esSuperusuario && (
-            <button
-              type="button"
-              onClick={() => {
-                setModoUbicacion("transito");
-                setUbicacionEditar(null);
-                setModalUbicacionOpen(true);
-              }}
-              className="press-tactile btn-primary-dark h-9 rounded-sm bg-primary px-4 text-small font-semibold text-inverse hover:bg-secondary"
-            >
-              + Nuevo tránsito
-            </button>
-          )}
-        </div>
-      </div>
+            )}
+          </>
+        }
+      />
 
-      {/* Submódulos de Configuración */}
-      <div className="flex flex-wrap items-center gap-1 border-b border-subtle">
-        {tabs.map((t) => {
-          const active = tab === t.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id)}
-              className={`press-tactile flex items-center gap-2 border-b-2 px-4 py-2.5 text-small font-semibold ${
-                active
-                  ? "border-primary text-primary-ink"
-                  : "border-transparent text-muted hover:text-heading"
-              }`}
-            >
-              <span>{t.label}</span>
-              <span
-                className={`rounded-sm px-1.5 py-0.5 text-small tabular-nums ${
-                  active ? "bg-primary/10 text-primary-ink" : "bg-page text-muted"
-                }`}
-              >
-                {t.count}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      <SegmentedTabs
+        ariaLabel="Catálogos de configuración"
+        value={tab}
+        onChange={setTab}
+        items={tabs}
+      />
 
       {/* Alertas */}
       {aviso && (
@@ -476,7 +441,12 @@ export default function ConfiguracionPage() {
           className="reveal-panel flex items-center justify-between gap-3 rounded-r-sm border-l-4 border-success bg-surface px-4 py-3 text-small font-medium text-success"
         >
           <span>✓ {aviso}</span>
-          <button type="button" onClick={() => setAviso(null)} className="text-muted hover:text-heading">
+          <button
+            type="button"
+            aria-label="Cerrar notificación"
+            onClick={() => setAviso(null)}
+            className="rounded-sm px-1 text-muted hover:text-heading"
+          >
             ✕
           </button>
         </div>
@@ -484,12 +454,26 @@ export default function ConfiguracionPage() {
       {error && (
         <div
           role="alert"
-          className="reveal-panel flex items-center justify-between gap-3 rounded-r-sm border-l-4 border-danger bg-surface px-4 py-3 text-small font-medium text-danger"
+          className="reveal-panel flex flex-wrap items-center justify-between gap-3 rounded-r-sm border-l-4 border-danger bg-surface px-4 py-3 text-small font-medium text-danger"
         >
           <span>⚠ {error}</span>
-          <button type="button" onClick={() => setError(null)} className="text-muted hover:text-heading">
-            ✕
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void cargarTodo()}
+              className="rounded-sm border border-subtle bg-page px-3 py-1 text-small font-semibold text-heading hover:border-primary"
+            >
+              Reintentar
+            </button>
+            <button
+              type="button"
+              aria-label="Cerrar alerta de error"
+              onClick={() => setError(null)}
+              className="rounded-sm px-1 text-muted hover:text-heading"
+            >
+              ✕
+            </button>
+          </div>
         </div>
       )}
 
@@ -498,40 +482,34 @@ export default function ConfiguracionPage() {
       {/* ================================================================= */}
       {tab === "sedes" && (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-md border border-subtle bg-surface px-4 py-3.5">
-              <p className="text-small text-muted">Sedes registradas</p>
-              <p className="mt-1 text-h2 font-semibold tabular-nums text-heading">{sedes.length}</p>
-              <p className="mt-0.5 text-small text-muted">{ciudadesUnicas.length} ciudad(es) del país</p>
-            </div>
-            <div className="rounded-md border border-subtle bg-surface px-4 py-3.5">
-              <p className="text-small text-muted">Sedes activas</p>
-              <p className="mt-1 text-h2 font-semibold tabular-nums text-success">
-                {sedes.filter((s) => s.activo).length}
-              </p>
-              <p className="mt-0.5 text-small text-muted">
-                {sedes.filter((s) => !s.activo).length} inactiva(s)
-              </p>
-            </div>
-            <div className="rounded-md border border-subtle bg-surface px-4 py-3.5">
-              <p className="text-small text-muted">Salas activas totales</p>
-              <p className="mt-1 text-h2 font-semibold tabular-nums text-heading">
-                {sedes.reduce((acc, s) => acc + s.total_salas, 0)}
-              </p>
-              <p className="mt-0.5 text-small text-muted">En todo el circuito</p>
-            </div>
-            <div className="rounded-md border border-subtle bg-surface px-4 py-3.5">
-              <p className="text-small text-muted">Cobertura almacenes base</p>
-              <p
-                className={`mt-1 text-h2 font-semibold tabular-nums ${
-                  sedesIncompletas.length === 0 ? "text-success" : "text-warning"
-                }`}
-              >
-                {sedes.length - sedesIncompletas.length} / {sedes.length}
-              </p>
-              <p className="mt-0.5 text-small text-muted">Depósito + Barra + Cuarto Frío</p>
-            </div>
-          </div>
+          <MetricSummaryBand
+            variant="compact"
+            ariaLabel="Indicadores de sedes del circuito"
+            items={[
+              {
+                label: "Sedes registradas",
+                value: sedes.length,
+                subLeft: `${ciudadesUnicas.length} ciudad(es)`,
+              },
+              {
+                label: "Sedes activas",
+                value: sedes.filter((s) => s.activo).length,
+                subLeft: `${sedes.filter((s) => !s.activo).length} inactiva(s)`,
+                tone: "success",
+              },
+              {
+                label: "Salas activas totales",
+                value: sedes.reduce((acc, s) => acc + s.total_salas, 0),
+                subLeft: "En todo el circuito",
+              },
+              {
+                label: "Cobertura almacenes base",
+                value: `${sedes.length - sedesIncompletas.length} / ${sedes.length}`,
+                subLeft: "Depósito, Barra y Frío",
+                tone: sedesIncompletas.length === 0 ? "success" : "warning",
+              },
+            ]}
+          />
 
           <div className="grid gap-3 rounded-md border border-subtle bg-surface p-4 sm:grid-cols-4">
             <div>

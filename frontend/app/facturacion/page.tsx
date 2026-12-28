@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { AnimatedNumber } from "@/components/AnimatedNumber";
 import {
@@ -128,10 +128,7 @@ function FiscalSummaryBand({
       </div>
 
       {/* Bloque 2: Bolívares BCV (4 cols) */}
-      <div
-        style={{ "--stagger-delay": "55ms" } as CSSProperties}
-        className="panel-stagger flex flex-col justify-between border-b border-subtle p-5 lg:col-span-4 lg:border-b-0 lg:border-r"
-      >
+      <div className="flex flex-col justify-between border-b border-subtle p-5 lg:col-span-4 lg:border-b-0 lg:border-r">
         <div>
           <p className="text-small font-medium text-muted">Facturado Bs. BCV · Con IVA 16%</p>
           <p className="mt-2 text-[24px] font-semibold leading-none tabular-nums text-heading">
@@ -156,10 +153,7 @@ function FiscalSummaryBand({
       </div>
 
       {/* Bloque 3: Operación y Demanda Pico (4 cols) */}
-      <div
-        style={{ "--stagger-delay": "110ms" } as CSSProperties}
-        className="panel-stagger grid grid-cols-2 divide-x divide-subtle lg:col-span-4"
-      >
+      <div className="grid grid-cols-2 divide-x divide-subtle lg:col-span-4">
         <div className="flex flex-col justify-between p-5">
           <div>
             <p className="text-small font-medium text-muted">{volumenLabel}</p>
@@ -239,6 +233,7 @@ function TablaTiendasFacturacion({
   mostrarOcupacion: boolean;
 }) {
   const [busqueda, setBusqueda] = useState("");
+  const [mostrarIvaCols, setMostrarIvaCols] = useState(false);
   const filtradas = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
     if (!q) return tiendas;
@@ -267,14 +262,28 @@ function TablaTiendasFacturacion({
           </p>
         </div>
 
-        <input
-          type="search"
-          value={busqueda}
-          onChange={(e) => setBusqueda(e.target.value)}
-          placeholder="Filtrar sede o ciudad"
-          aria-label="Filtrar sede o ciudad"
-          className="h-9 w-full rounded-sm border border-subtle bg-page px-3 text-control text-heading placeholder:text-muted focus:border-primary-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60 sm:w-56"
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            aria-pressed={mostrarIvaCols}
+            onClick={() => setMostrarIvaCols((v) => !v)}
+            className={`h-9 rounded-sm border px-3 text-small font-medium transition-colors ${
+              mostrarIvaCols
+                ? "border-primary bg-page text-primary-ink"
+                : "border-subtle bg-surface text-muted hover:border-primary hover:text-heading"
+            }`}
+          >
+            {mostrarIvaCols ? "Ocultar columnas IVA" : "Desglose IVA"}
+          </button>
+          <input
+            type="search"
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            placeholder="Filtrar sede o ciudad"
+            aria-label="Filtrar sede o ciudad"
+            className="h-9 w-full rounded-sm border border-subtle bg-page px-3 text-control text-heading placeholder:text-muted focus:border-primary-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60 sm:w-52"
+          />
+        </div>
       </div>
 
       <div className="overflow-x-auto">
@@ -283,11 +292,11 @@ function TablaTiendasFacturacion({
             <tr className="border-b border-subtle bg-thead text-small font-medium text-thead-text">
               <th className="whitespace-nowrap px-4 py-3">Tienda</th>
               <th className="whitespace-nowrap px-3 py-3 text-right">{volumenCol}</th>
-              {mostrarOcupacion && <th className="whitespace-nowrap px-3 py-3 text-right">Ocupación</th>}
-              <th className="whitespace-nowrap px-3 py-3 text-right">Sin IVA ($)</th>
-              <th className="whitespace-nowrap px-3 py-3 text-right">IVA 16% ($)</th>
+              {mostrarOcupacion && <th className="whitespace-nowrap px-3 py-3 text-right">Ocup.</th>}
+              {mostrarIvaCols && <th className="whitespace-nowrap px-3 py-3 text-right">Sin IVA ($)</th>}
+              {mostrarIvaCols && <th className="whitespace-nowrap px-3 py-3 text-right">IVA 16% ($)</th>}
               <th className="whitespace-nowrap px-3 py-3 text-right">Con IVA ($)</th>
-              <th className="whitespace-nowrap px-3 py-3 text-right">Facturado (Bs. BCV)</th>
+              <th className="whitespace-nowrap px-3 py-3 text-right">Con IVA (Bs.)</th>
               <th className="whitespace-nowrap px-4 py-3 text-right">Participación</th>
             </tr>
           </thead>
@@ -297,11 +306,11 @@ function TablaTiendasFacturacion({
               const barRatio = Math.max(0.02, part / maxPart);
               return (
                 <tr key={t.cine_id} className="transition-colors duration-150 hover:bg-page/70">
-                  <td className="min-w-[164px] px-4 py-3">
+                  <td className="min-w-[156px] px-4 py-3">
                     <div className="font-medium text-heading">{t.sede_nombre}</div>
                     <div className="text-small text-muted">
                       {t.ciudad}
-                      {t.codigo_externo ? ` · ${t.codigo_externo}` : ""}
+                      {t.codigo_externo ? ` (${t.codigo_externo})` : ""}
                     </div>
                   </td>
                   <td className="whitespace-nowrap px-3 py-3 text-right font-medium tabular-nums text-heading">
@@ -312,18 +321,27 @@ function TablaTiendasFacturacion({
                       {Number(t.ocupacion_pct ?? 0).toFixed(1)}%
                     </td>
                   )}
-                  <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-body">
-                    {fmtUsd(t.base_sin_iva_usd)}
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-muted">
-                    {fmtUsd(t.iva_usd)}
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums text-heading">
-                    {fmtUsd(t.total_con_iva_usd)}
+                  {mostrarIvaCols && (
+                    <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-body">
+                      {fmtUsd(t.base_sin_iva_usd)}
+                    </td>
+                  )}
+                  {mostrarIvaCols && (
+                    <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-muted">
+                      {fmtUsd(t.iva_usd)}
+                    </td>
+                  )}
+                  <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">
+                    <div className="font-semibold text-heading">{fmtUsd(t.total_con_iva_usd)}</div>
+                    {!mostrarIvaCols && (
+                      <div className="text-small text-muted">Base {fmtUsd(t.base_sin_iva_usd)}</div>
+                    )}
                   </td>
                   <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">
                     <div className="font-medium text-heading">{fmtBs(t.total_con_iva_bs)}</div>
-                    <div className="text-small text-muted">Sin IVA: {fmtBs(t.base_sin_iva_bs)}</div>
+                    {mostrarIvaCols && (
+                      <div className="text-small text-muted">Sin IVA: {fmtBs(t.base_sin_iva_bs)}</div>
+                    )}
                   </td>
                   <td className="min-w-[120px] whitespace-nowrap px-4 py-3 text-right tabular-nums">
                     <div className="flex items-center justify-end gap-2">
@@ -359,14 +377,20 @@ function TablaTiendasFacturacion({
                   {Number(insights.ocupacion_pct).toFixed(1)}%
                 </td>
               )}
-              <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{fmtUsd(insights.base_sin_iva_usd)}</td>
-              <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{fmtUsd(insights.iva_usd)}</td>
+              {mostrarIvaCols && (
+                <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{fmtUsd(insights.base_sin_iva_usd)}</td>
+              )}
+              {mostrarIvaCols && (
+                <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{fmtUsd(insights.iva_usd)}</td>
+              )}
               <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-primary-ink">
                 {fmtUsd(insights.total_con_iva_usd)}
               </td>
               <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">
                 <div>{fmtBs(insights.total_con_iva_bs)}</div>
-                <div className="text-small font-normal text-muted">Sin IVA: {fmtBs(insights.base_sin_iva_bs)}</div>
+                {mostrarIvaCols && (
+                  <div className="text-small font-normal text-muted">Sin IVA: {fmtBs(insights.base_sin_iva_bs)}</div>
+                )}
               </td>
               <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">100.0%</td>
             </tr>
@@ -394,6 +418,7 @@ export default function FacturacionPage() {
   const [cargando, setCargando] = useState<boolean>(true);
   const [exportandoPdf, setExportandoPdf] = useState<boolean>(false);
   const [pdfMenuOpen, setPdfMenuOpen] = useState<boolean>(false);
+  const [mostrarIvaPeliculas, setMostrarIvaPeliculas] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const pdfMenuRef = useRef<HTMLDivElement | null>(null);
 
@@ -403,8 +428,15 @@ export default function FacturacionPage() {
         setPdfMenuOpen(false);
       }
     }
+    function handleKeyDown(ev: KeyboardEvent) {
+      if (ev.key === "Escape") setPdfMenuOpen(false);
+    }
     document.addEventListener("mousedown", handleOutside);
-    return () => document.removeEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
   }, []);
 
   const cargarDatos = useCallback(async () => {
@@ -630,7 +662,7 @@ export default function FacturacionPage() {
       )}
 
       <CinesLoaderOverlay
-        visible={cargando || exportandoPdf}
+        visible={(cargando && !taquilla && !carameleria && !peliculas) || exportandoPdf}
         label={exportandoPdf ? "Generando reporte PDF…" : "Cargando facturación…"}
       />
 
@@ -650,10 +682,7 @@ export default function FacturacionPage() {
                 subVista="taquilla"
               />
 
-              <div
-                style={{ "--stagger-delay": "70ms" } as CSSProperties}
-                className="panel-stagger grid items-stretch gap-6 xl:grid-cols-12"
-              >
+              <div className="grid items-stretch gap-6 xl:grid-cols-12">
                 <div className="xl:col-span-5">
                   <WeekdaySalesStrip
                     dias={taquilla.por_dia_semana}
@@ -675,7 +704,7 @@ export default function FacturacionPage() {
                 </div>
               </div>
 
-              <div style={{ "--stagger-delay": "130ms" } as CSSProperties} className="panel-stagger">
+              <div>
                 <TablaTiendasFacturacion
                   tiendas={taquilla.por_tienda}
                   insights={taquilla.insights}
@@ -696,10 +725,7 @@ export default function FacturacionPage() {
                 subVista="carameleria"
               />
 
-              <div
-                style={{ "--stagger-delay": "70ms" } as CSSProperties}
-                className="panel-stagger grid items-stretch gap-6 xl:grid-cols-12"
-              >
+              <div className="grid items-stretch gap-6 xl:grid-cols-12">
                 <div className="xl:col-span-5">
                   <WeekdaySalesStrip
                     dias={carameleria.por_dia_semana}
@@ -721,7 +747,7 @@ export default function FacturacionPage() {
                 </div>
               </div>
 
-              <div style={{ "--stagger-delay": "130ms" } as CSSProperties} className="panel-stagger">
+              <div>
                 <TablaTiendasFacturacion
                   tiendas={carameleria.por_tienda}
                   insights={carameleria.insights}
@@ -807,13 +833,27 @@ export default function FacturacionPage() {
               </div>
 
               <section className="overflow-hidden rounded-lg border border-subtle bg-surface">
-                <div className="border-b border-subtle px-5 py-4">
-                  <h3 className="text-section font-semibold text-heading">
-                    Detalle fiscal por película
-                  </h3>
-                  <p className="mt-1 text-small text-muted">
-                    {peliculas.total_peliculas} títulos proyectados en el periodo seleccionado
-                  </p>
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-subtle px-5 py-4">
+                  <div>
+                    <h3 className="text-section font-semibold text-heading">
+                      Detalle fiscal por película
+                    </h3>
+                    <p className="mt-1 text-small text-muted">
+                      {peliculas.total_peliculas} títulos proyectados en el periodo seleccionado
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    aria-pressed={mostrarIvaPeliculas}
+                    onClick={() => setMostrarIvaPeliculas((v) => !v)}
+                    className={`h-9 rounded-sm border px-3 text-small font-medium transition-colors ${
+                      mostrarIvaPeliculas
+                        ? "border-primary bg-page text-primary-ink"
+                        : "border-subtle bg-surface text-muted hover:border-primary hover:text-heading"
+                    }`}
+                  >
+                    {mostrarIvaPeliculas ? "Ocultar columnas IVA" : "Desglose IVA"}
+                  </button>
                 </div>
 
                 <div className="overflow-x-auto">
@@ -822,12 +862,11 @@ export default function FacturacionPage() {
                       <tr className="border-b border-subtle bg-thead text-small font-medium text-thead-text">
                         <th className="whitespace-nowrap px-4 py-3">Película</th>
                         <th className="whitespace-nowrap px-3 py-3">Formatos</th>
-                        <th className="whitespace-nowrap px-3 py-3 text-right">Sedes</th>
                         <th className="whitespace-nowrap px-3 py-3 text-right">Funciones</th>
                         <th className="whitespace-nowrap px-3 py-3 text-right">Boletos</th>
                         <th className="whitespace-nowrap px-3 py-3 text-right">Ocup.</th>
-                        <th className="whitespace-nowrap px-3 py-3 text-right">Sin IVA ($)</th>
-                        <th className="whitespace-nowrap px-3 py-3 text-right">IVA 16% ($)</th>
+                        {mostrarIvaPeliculas && <th className="whitespace-nowrap px-3 py-3 text-right">Sin IVA ($)</th>}
+                        {mostrarIvaPeliculas && <th className="whitespace-nowrap px-3 py-3 text-right">IVA 16% ($)</th>}
                         <th className="whitespace-nowrap px-3 py-3 text-right">Con IVA ($)</th>
                         <th className="whitespace-nowrap px-3 py-3 text-right">Con IVA (Bs.)</th>
                         <th className="whitespace-nowrap px-4 py-3 text-right">Participación</th>
@@ -836,7 +875,7 @@ export default function FacturacionPage() {
                     <tbody className="divide-y divide-subtle">
                       {peliculas.peliculas.length === 0 ? (
                         <tr>
-                          <td colSpan={11} className="px-4 py-10 text-center text-muted">
+                          <td colSpan={mostrarIvaPeliculas ? 10 : 8} className="px-4 py-10 text-center text-muted">
                             Sin funciones facturadas para este rango de fechas.
                           </td>
                         </tr>
@@ -846,9 +885,12 @@ export default function FacturacionPage() {
                             <tr key={`${p.pelicula_titulo}-${idx}`} className="transition-colors duration-150 hover:bg-page/70">
                               <td className="min-w-[160px] px-4 py-3">
                                 <div className="font-medium text-heading">{p.pelicula_titulo}</div>
-                                {p.vista_film_code && (
-                                  <div className="font-mono text-small text-muted">{p.vista_film_code}</div>
-                                )}
+                                <div className="text-small text-muted">
+                                  {p.sedes_count} sedes
+                                  {p.vista_film_code ? (
+                                    <span className="ml-2 font-mono">{p.vista_film_code}</span>
+                                  ) : null}
+                                </div>
                               </td>
                               <td className="px-3 py-3">
                                 <div className="flex flex-wrap items-center gap-1.5">
@@ -870,7 +912,6 @@ export default function FacturacionPage() {
                                   ))}
                                 </div>
                               </td>
-                              <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-muted">{p.sedes_count}</td>
                               <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-muted">{p.funciones}</td>
                               <td className="whitespace-nowrap px-3 py-3 text-right font-medium tabular-nums text-heading">
                                 {p.boletos_vendidos.toLocaleString("es-VE")}
@@ -878,14 +919,21 @@ export default function FacturacionPage() {
                               <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-muted">
                                 {Number(p.ocupacion_pct).toFixed(1)}%
                               </td>
-                              <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-body">
-                                {fmtUsd(p.base_sin_iva_usd)}
-                              </td>
-                              <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-muted">
-                                {fmtUsd(p.iva_usd)}
-                              </td>
-                              <td className="whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums text-heading">
-                                {fmtUsd(p.total_con_iva_usd)}
+                              {mostrarIvaPeliculas && (
+                                <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-body">
+                                  {fmtUsd(p.base_sin_iva_usd)}
+                                </td>
+                              )}
+                              {mostrarIvaPeliculas && (
+                                <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-muted">
+                                  {fmtUsd(p.iva_usd)}
+                                </td>
+                              )}
+                              <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">
+                                <div className="font-semibold text-heading">{fmtUsd(p.total_con_iva_usd)}</div>
+                                {!mostrarIvaPeliculas && (
+                                  <div className="text-small text-muted">Base {fmtUsd(p.base_sin_iva_usd)}</div>
+                                )}
                               </td>
                               <td className="whitespace-nowrap px-3 py-3 text-right font-medium tabular-nums text-heading">
                                 {fmtBs(p.total_con_iva_bs)}
@@ -897,7 +945,7 @@ export default function FacturacionPage() {
                           ))}
 
                           <tr className="border-t-2 border-subtle bg-page font-semibold text-heading">
-                            <td className="whitespace-nowrap px-4 py-3" colSpan={3}>
+                            <td className="whitespace-nowrap px-4 py-3" colSpan={2}>
                               Total cartelera ({peliculas.total_peliculas} títulos)
                             </td>
                             <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">
@@ -909,12 +957,16 @@ export default function FacturacionPage() {
                             <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">
                               {Number(peliculas.insights.ocupacion_pct).toFixed(1)}%
                             </td>
-                            <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">
-                              {fmtUsd(peliculas.insights.base_sin_iva_usd)}
-                            </td>
-                            <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">
-                              {fmtUsd(peliculas.insights.iva_usd)}
-                            </td>
+                            {mostrarIvaPeliculas && (
+                              <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">
+                                {fmtUsd(peliculas.insights.base_sin_iva_usd)}
+                              </td>
+                            )}
+                            {mostrarIvaPeliculas && (
+                              <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">
+                                {fmtUsd(peliculas.insights.iva_usd)}
+                              </td>
+                            )}
                             <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-primary-ink">
                               {fmtUsd(peliculas.insights.total_con_iva_usd)}
                             </td>

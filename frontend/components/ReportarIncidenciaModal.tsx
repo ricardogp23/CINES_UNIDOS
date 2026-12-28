@@ -138,7 +138,7 @@ export function ReportarIncidenciaModal({
     };
   }, [sedeId, salas]);
 
-  // Cargar equipos/activos reales de la sala seleccionada (paridad con productos de factura en Venelectronics)
+  // Cargar equipos/activos reales de la sala seleccionada
   useEffect(() => {
     if (!salaId) {
       setActivosSala([]);
@@ -348,7 +348,7 @@ export function ReportarIncidenciaModal({
           </div>
         </div>
 
-        {/* PASO 2: EQUIPOS DE SALA AFECTADOS (igual a selección de equipos en Venelectronics) */}
+        {/* PASO 2: EQUIPOS DE SALA AFECTADOS */}
         {salaId && (
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">

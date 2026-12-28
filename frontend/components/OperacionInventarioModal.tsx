@@ -35,33 +35,33 @@ interface LineaDraft {
 const TIPOS_OP: { value: TipoOperacionInventario; label: string; desc: string }[] = [
   {
     value: "recepcion",
-    label: "101 · Recepción de proveedor (Solo Depósito Principal)",
-    desc: "Ingresa mercancía externa exclusivamente al Depósito Principal de la sede.",
+    label: "Recepción de proveedor (Depósito Principal)",
+    desc: "Ingresa mercancía externa al Depósito Principal de la sede (movimiento contable 101).",
   },
   {
     value: "traslado_interno",
-    label: "311 / 313 · Traslado interno en sede (Depósito ↔ Barra / Cuarto Frío)",
-    desc: "Abastece Barra Caramelería o Cuarto Frío desde el Depósito Principal de la misma sede.",
+    label: "Traslado interno en sede (Depósito ↔ Barra / Cuarto Frío)",
+    desc: "Abastece Barra Caramelería o Cuarto Frío desde el Depósito Principal (código 311/313).",
   },
   {
     value: "transferencia_sede",
-    label: "303 · Transferencia entre sedes (Depósito → Tránsito → Depósito)",
-    desc: "Envía mercancía entre Depósitos Principales de dos sedes con control en tránsito.",
+    label: "Transferencia entre sedes (con control en tránsito)",
+    desc: "Envía mercancía entre Depósitos Principales de dos sedes con seguimiento en ruta (código 303).",
   },
   {
     value: "salida_pos",
-    label: "261 · Salida / Despacho POS (Barra / Cuarto Frío)",
-    desc: "Descuenta stock operativo desde Barra Caramelería o Cuarto Frío.",
+    label: "Salida / Despacho POS (Barra / Cuarto Frío)",
+    desc: "Descuenta stock operativo desde Barra Caramelería o Cuarto Frío (código 261).",
   },
   {
     value: "consumo_interno",
-    label: "201 · Consumo interno",
-    desc: "Salidas por personal, cortesías o eventos internos desde cualquier almacén físico.",
+    label: "Consumo interno",
+    desc: "Salidas por personal, cortesías o eventos internos desde cualquier almacén físico (código 201).",
   },
   {
     value: "merma",
-    label: "551 · Merma / Daño / Vencimiento",
-    desc: "Descargo de producto dañado o vencido (motivo obligatorio).",
+    label: "Merma / Daño / Vencimiento",
+    desc: "Descargo de producto dañado o vencido con motivo obligatorio (código 551).",
   },
 ];
 

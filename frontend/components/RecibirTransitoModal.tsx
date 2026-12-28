@@ -121,9 +121,8 @@ export function RecibirTransitoModal({
 
             <div className="rounded-sm border border-subtle bg-page/60 px-3.5 py-2.5 text-small text-muted">
               Verifique el conteo físico al llegar la mercancía. Puede registrar una{" "}
-              <strong className="text-heading">recepción parcial</strong> (el remanente continúa en{" "}
-              <code>TRN-CIRCUITO</code>) o declarar <strong className="text-heading">merma en ruta</strong>{" "}
-              (genera asiento 551 automático).
+              <strong className="text-heading">recepción parcial</strong> (el remanente permanece en tránsito)
+              o declarar <strong className="text-heading">merma en ruta</strong> (se registra automáticamente en auditoría).
             </div>
 
             <div className="overflow-x-auto rounded-sm border border-subtle">

@@ -93,15 +93,32 @@ export default function IncidenciasPage() {
     setPage(1);
   }, [sedeActivaId]);
 
-  // Cerrar menú Exportar al hacer clic fuera
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("nuevo") === "1" && puedeReportar) {
+      setModalOpen(true);
+      params.delete("nuevo");
+      const next = params.toString();
+      window.history.replaceState({}, "", next ? `/incidencias?${next}` : "/incidencias");
+    }
+  }, [puedeReportar]);
+
+  // Cerrar menú Exportar al hacer clic fuera o con Escape
   useEffect(() => {
     function handleOutside(e: MouseEvent) {
       if (exportMenuRef.current && !exportMenuRef.current.contains(e.target as Node)) {
         setExportMenuOpen(false);
       }
     }
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setExportMenuOpen(false);
+    }
     document.addEventListener("mousedown", handleOutside);
-    return () => document.removeEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
   }, []);
 
   const cargarEstados = useCallback(async () => {
@@ -285,10 +302,10 @@ export default function IncidenciasPage() {
         variant="compact"
         ariaLabel="Indicadores de incidencias"
         items={[
-          { label: "Casos filtrados (total)", value: totalCount },
-          { label: "Abiertas (en vista)", value: resumenPagina.abiertas, tone: "danger" },
-          { label: "En atención / taller (en vista)", value: resumenPagina.enAtencion, tone: "warning" },
-          { label: "Prioridad alta (en vista)", value: resumenPagina.altas, tone: "primary" },
+          { label: "Total filtrados", value: totalCount },
+          { label: "Abiertas (página actual)", value: resumenPagina.abiertas, tone: "danger" },
+          { label: "En atención / taller (página)", value: resumenPagina.enAtencion, tone: "warning" },
+          { label: "Prioridad alta (página)", value: resumenPagina.altas, tone: "primary" },
         ]}
       />
 
@@ -362,7 +379,7 @@ export default function IncidenciasPage() {
               {totalCount} {totalCount === 1 ? "caso" : "casos"}
             </span>
 
-            {/* Dropdown Exportar Membretado PDF / Excel (1:1 Venelectronics) */}
+            {/* Dropdown Exportar Membretado PDF / Excel */}
             <div className="relative" ref={exportMenuRef}>
               <button
                 type="button"

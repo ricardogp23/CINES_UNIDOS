@@ -481,7 +481,7 @@ export default function ChecklistsPage() {
 
       {/* ===================== TAB 1: EJECUTAR AUDITORÍA (MOBILE-FIRST) ===================== */}
       {tab === "ejecutar" && (
-        <div key="tab-ejecutar" className="panel-stagger space-y-4">
+        <div key="tab-ejecutar" className="space-y-4">
           {/* Selector táctil de Sede + Turno (Apertura 10:30 / Cierre 23:00) + Progreso */}
           <section className="rounded-lg border border-subtle bg-surface p-4 sm:p-5">
             <div className="grid gap-3 md:grid-cols-12 md:items-end">
@@ -788,7 +788,7 @@ export default function ChecklistsPage() {
 
       {/* ===================== TAB 2: RANKING Y CUMPLIMIENTO POR SEDE ===================== */}
       {tab === "ranking" && resumen && (
-        <div key="tab-ranking" className="panel-stagger space-y-6">
+        <div key="tab-ranking" className="space-y-6">
           {/* Cumplimiento global + Cumplimiento por Área Operativa */}
           <div className="grid items-start gap-6 xl:grid-cols-12">
             <div className="xl:col-span-5">
@@ -946,7 +946,7 @@ export default function ChecklistsPage() {
 
       {/* ===================== TAB 3: HISTORIAL Y HALLAZGOS ===================== */}
       {tab === "historial" && (
-        <div key="tab-historial" className="panel-stagger grid items-start gap-6 lg:grid-cols-12">
+        <div key="tab-historial" className="grid items-start gap-6 lg:grid-cols-12">
           {/* Historial de Auditorías */}
           <section className="overflow-hidden rounded-lg border border-subtle bg-surface lg:col-span-7">
             <div className="border-b border-subtle px-4 py-4 sm:px-5">

@@ -82,6 +82,14 @@ export default function ProductosPage() {
     if (Number.isInteger(paramCine) && paramCine > 0) {
       setSedeActivaId(paramCine);
     }
+    if (params.get("bajo_stock") === "1") {
+      setSoloBajoStock(true);
+    }
+    const paramQ = params.get("q");
+    if (paramQ) {
+      setBusqueda(paramQ);
+      setBusquedaDebounced(paramQ.trim());
+    }
   }, [setSedeActivaId]);
 
   useEffect(() => {

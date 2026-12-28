@@ -114,7 +114,7 @@ export default function ResumenPage() {
             />
             {puedeReportar && (
               <Link
-                href="/incidencias"
+                href="/incidencias?nuevo=1"
                 className="press-tactile inline-flex h-10 items-center rounded-sm bg-primary px-4 text-control font-semibold text-inverse transition-colors hover:bg-secondary"
               >
                 + Reportar incidencia
@@ -284,7 +284,11 @@ export default function ResumenPage() {
                     </div>
                   </div>
                   <Link
-                    href={prod.cine_id ? `/productos?cine_id=${prod.cine_id}` : "/productos"}
+                    href={
+                      prod.cine_id
+                        ? `/productos?cine_id=${prod.cine_id}&bajo_stock=1&q=${encodeURIComponent(prod.nombre)}`
+                        : `/productos?bajo_stock=1&q=${encodeURIComponent(prod.nombre)}`
+                    }
                     className="shrink-0 rounded-sm border border-subtle bg-page px-3 py-2 text-small font-semibold text-heading transition-colors hover:border-primary hover:text-primary-ink"
                   >
                     Reponer
@@ -296,58 +300,54 @@ export default function ResumenPage() {
         </section>
 
         <div className="lg:col-span-5">
-          <RadialTickGauge
-            title="Salud operativa del circuito"
-            subtitle="Continuidad de salas, equipos y abastecimiento"
-            percentage={
-              sedes.length > 0
-                ? Math.max(
-                    55,
-                    Math.min(
-                      100,
-                      100 -
-                        incidenciasVisibles.length * 1.4 -
-                        ordenesPendientes.length * 0.9 -
-                        Math.min(12, bajoStock.length * 0.15),
-                    ),
-                  )
-                : 96
-            }
-            centerDetail={`${sedesActivasCount} de ${sedes.length || 20} sedes operativas`}
-            tone={incidenciasVisibles.length > 8 ? "warning" : "primary"}
-            rows={[
-              {
-                id: "sedes",
-                label: "Complejos activos",
-                value: sedesActivasCount,
-                max: Math.max(sedes.length, 20),
-                valueText: `${sedesActivasCount} / ${sedes.length || 20}`,
-                deltaText: "100%",
-                deltaTone: "success",
-                tone: "success",
-              },
-              {
-                id: "salas",
-                label: "Salas sin incidencia",
-                value: Math.max(0, salas.length - incidenciasVisibles.length),
-                max: Math.max(salas.length, 1),
-                valueText: `${Math.max(0, salas.length - incidenciasVisibles.length)} / ${salas.length || 140}`,
-                deltaText: incidenciasVisibles.length > 0 ? `-${incidenciasVisibles.length}` : "OK",
-                deltaTone: incidenciasVisibles.length > 0 ? "danger" : "success",
-                tone: "heading",
-              },
-              {
-                id: "cmms",
-                label: "Mantenimiento al día",
-                value: Math.max(0, 20 - ordenesPendientes.length),
-                max: 20,
-                valueText: `${ordenesActivas.length} OTs`,
-                deltaText: ordenesPendientes.length > 0 ? `${ordenesPendientes.length} pend.` : "Al día",
-                deltaTone: ordenesPendientes.length > 0 ? "warning" : "success",
-                tone: "primary",
-              },
-            ]}
-          />
+          {(() => {
+            const salasAfectadas = new Set(incidenciasVisibles.map((i) => i.sala_id)).size;
+            const totalSalasBase = Math.max(salas.length, 1);
+            const salasOperativas = Math.max(0, salas.length - salasAfectadas);
+            const pctSalasOperativas =
+              salas.length > 0 ? Math.round((salasOperativas / totalSalasBase) * 100) : 100;
+            return (
+              <RadialTickGauge
+                title="Disponibilidad de salas"
+                subtitle="Salas operativas sin incidencias abiertas hoy"
+                percentage={pctSalasOperativas}
+                centerDetail={`${salasOperativas} de ${salas.length || 140} salas operativas`}
+                tone={salasAfectadas > 5 ? "warning" : "primary"}
+                rows={[
+                  {
+                    id: "sedes",
+                    label: "Complejos activos",
+                    value: sedesActivasCount,
+                    max: Math.max(sedes.length, 20),
+                    valueText: `${sedesActivasCount} / ${sedes.length || 20}`,
+                    deltaText: "100%",
+                    deltaTone: "success",
+                    tone: "success",
+                  },
+                  {
+                    id: "salas",
+                    label: "Salas sin incidencia",
+                    value: salasOperativas,
+                    max: totalSalasBase,
+                    valueText: `${salasOperativas} / ${salas.length || 140}`,
+                    deltaText: salasAfectadas > 0 ? `-${salasAfectadas}` : "OK",
+                    deltaTone: salasAfectadas > 0 ? "danger" : "success",
+                    tone: "heading",
+                  },
+                  {
+                    id: "cmms",
+                    label: "Mantenimiento al día",
+                    value: Math.max(0, 20 - ordenesPendientes.length),
+                    max: 20,
+                    valueText: `${ordenesActivas.length} OTs`,
+                    deltaText: ordenesPendientes.length > 0 ? `${ordenesPendientes.length} pend.` : "Al día",
+                    deltaTone: ordenesPendientes.length > 0 ? "warning" : "success",
+                    tone: "primary",
+                  },
+                ]}
+              />
+            );
+          })()}
         </div>
       </div>
 

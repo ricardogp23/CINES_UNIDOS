@@ -178,13 +178,26 @@ export function SegmentedTabs<T extends string>({
   onChange: (next: T) => void;
   ariaLabel: string;
 }) {
+  function handleKeyDown(e: React.KeyboardEvent<HTMLButtonElement>, idx: number) {
+    if (items.length < 2) return;
+    let nextIdx = -1;
+    if (e.key === "ArrowRight") nextIdx = (idx + 1) % items.length;
+    else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + items.length) % items.length;
+    else if (e.key === "Home") nextIdx = 0;
+    else if (e.key === "End") nextIdx = items.length - 1;
+    if (nextIdx >= 0 && items[nextIdx]) {
+      e.preventDefault();
+      onChange(items[nextIdx]!.id);
+    }
+  }
+
   return (
     <div
       role="tablist"
       aria-label={ariaLabel}
       className="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-md border border-subtle bg-page p-1"
     >
-      {items.map((item) => {
+      {items.map((item, idx) => {
         const active = item.id === value;
         return (
           <button
@@ -192,6 +205,8 @@ export function SegmentedTabs<T extends string>({
             type="button"
             role="tab"
             aria-selected={active}
+            tabIndex={active ? 0 : -1}
+            onKeyDown={(e) => handleKeyDown(e, idx)}
             onClick={() => onChange(item.id)}
             className={`press-tactile inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-sm px-3 py-2 text-control transition-colors duration-150 ${
               active

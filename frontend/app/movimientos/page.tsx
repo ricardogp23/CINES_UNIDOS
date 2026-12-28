@@ -1,12 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { AnimatedNumber } from "@/components/AnimatedNumber";
+import { ConfirmModal } from "@/components/ConfirmModal";
 import { DetalleDocumentoErpModal } from "@/components/DetalleDocumentoErpModal";
 import { ExportarReporteButtons } from "@/components/ExportarReporteButtons";
+import { Modal } from "@/components/Modal";
 import { ModalIngestaPOS } from "@/components/ModalIngestaPOS";
-import { PageHeader } from "@/components/ModuloUI";
+import { MetricSummaryBand, PageHeader, SegmentedTabs } from "@/components/ModuloUI";
 import { OperacionInventarioModal } from "@/components/OperacionInventarioModal";
 import { RecibirTransitoModal } from "@/components/RecibirTransitoModal";
 import { useAuth } from "@/context/AuthContext";
@@ -91,6 +94,7 @@ export default function MovimientosPage() {
   const [conteoMotivo, setConteoMotivo] = useState("");
   const [conteoRef, setConteoRef] = useState("");
   const [aplicandoConteo, setAplicandoConteo] = useState(false);
+  const [confirmConteoOpen, setConfirmConteoOpen] = useState(false);
 
   // Modales y estado
   const [modalNuevaOp, setModalNuevaOp] = useState(false);
@@ -356,8 +360,8 @@ export default function MovimientosPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Inventario · Almacenes y Tránsito"
-        subtitle="Control de doble partida por almacén, trazabilidad inmutable de saldos, valorización en tránsito y conteo físico"
+        title="Almacenes, Movimientos y Tránsito"
+        subtitle="Control de existencias por almacén, trazabilidad de movimientos, mercancía en tránsito y conteo físico"
         actions={
           <>
             {puedeIngestaPOS && (
@@ -383,107 +387,65 @@ export default function MovimientosPage() {
         }
       />
 
-      {/* 4 Tarjetas KPI Valorizadas (Sedes + Tránsito = Total Empresa) */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div
-          style={{ "--stagger-delay": "0ms" } as CSSProperties}
-          className="panel-stagger rounded-md border border-subtle bg-surface px-4 py-3.5"
-        >
-          <p className="text-small text-muted">Disponible en Sedes</p>
-          <p className="mt-1 text-h2 font-semibold tabular-nums text-heading">
-            {resumen ? <AnimatedNumber value={resumen.valor_sedes_usd} format="usd" duration={560} /> : "—"}
-          </p>
-          <p className="mt-0.5 text-small tabular-nums text-muted">
-            {resumen ? (
-              <>
-                <AnimatedNumber value={resumen.total_unidades_sedes} format="int" duration={520} /> u. ·{" "}
-                <AnimatedNumber value={resumen.valor_sedes_bs} format="bs" duration={560} />
-              </>
-            ) : (
-              "Cargando…"
-            )}
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setTab("transito")}
-          style={{ "--stagger-delay": "45ms" } as CSSProperties}
-          className={`panel-stagger press-tactile rounded-md border px-4 py-3.5 text-left ${
-            resumen && resumen.total_unidades_transito > 0
-              ? "border-warning/50 bg-warning/5"
-              : "border-subtle bg-surface"
-          }`}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-small font-medium text-warning">Inventario en Tránsito</p>
-            {resumen && resumen.documentos_en_transito > 0 && (
-              <span className="rounded-sm bg-warning/15 px-2 py-0.5 text-small font-semibold tabular-nums text-warning">
-                <AnimatedNumber value={resumen.documentos_en_transito} format="int" duration={450} /> en ruta
-              </span>
-            )}
-          </div>
-          <p className="mt-1 text-h2 font-semibold tabular-nums text-heading">
-            {resumen ? <AnimatedNumber value={resumen.valor_transito_usd} format="usd" duration={560} /> : "—"}
-          </p>
-          <p className="mt-0.5 text-small tabular-nums text-muted">
-            {resumen ? (
-              <>
-                <AnimatedNumber value={resumen.total_unidades_transito} format="int" duration={520} /> u. ·{" "}
-                <AnimatedNumber value={resumen.valor_transito_bs} format="bs" duration={560} />
-              </>
-            ) : (
-              "Cargando…"
-            )}
-          </p>
-        </button>
-
-        <div
-          style={{ "--stagger-delay": "90ms" } as CSSProperties}
-          className="panel-stagger rounded-md border border-subtle bg-surface px-4 py-3.5"
-        >
-          <p className="text-small text-muted">Total Empresa (Sedes + Tránsito)</p>
-          <p className="mt-1 text-h2 font-semibold tabular-nums text-heading">
-            {resumen ? <AnimatedNumber value={resumen.valor_total_empresa_usd} format="usd" duration={580} /> : "—"}
-          </p>
-          <p className="mt-0.5 text-small tabular-nums text-muted">
-            {resumen ? (
-              <>
-                <AnimatedNumber value={resumen.total_unidades_empresa} format="int" duration={520} /> u. ·{" "}
-                <AnimatedNumber value={resumen.valor_total_empresa_bs} format="bs" duration={580} />
-              </>
-            ) : (
-              "Cargando…"
-            )}
-          </p>
-        </div>
-
-        <div
-          style={{ "--stagger-delay": "135ms" } as CSSProperties}
-          className="panel-stagger rounded-md border border-subtle bg-surface px-4 py-3.5"
-        >
-          <p className="text-small text-muted">Almacenes y Tasa BCV</p>
-          <p className="mt-1 text-h2 font-semibold tabular-nums text-heading">
-            <AnimatedNumber value={almacenesFisicosVisibles.length} format="int" duration={480} /> físicos
-          </p>
-          <p className="mt-0.5 text-small tabular-nums text-muted">
-            {resumen && Number(resumen.tasa_bcv) > 0
-              ? `BCV: Bs. ${Number(resumen.tasa_bcv).toFixed(2)}/USD`
-              : "Tasa BCV pendiente"}
-          </p>
-        </div>
-      </div>
+      <MetricSummaryBand
+        variant="compact"
+        ariaLabel="Indicadores de inventario valorizado"
+        items={[
+          {
+            label: "Disponible en Sedes",
+            value: resumen ? <AnimatedNumber value={resumen.valor_sedes_usd} format="usd" /> : "—",
+            subLeft: resumen ? `${resumen.total_unidades_sedes.toLocaleString("es-VE")} u.` : "Cargando…",
+            subRight: resumen ? fmtBs(resumen.valor_sedes_bs) : undefined,
+          },
+          {
+            label: "Inventario en Tránsito",
+            value: resumen ? <AnimatedNumber value={resumen.valor_transito_usd} format="usd" /> : "—",
+            subLeft: resumen ? `${resumen.total_unidades_transito.toLocaleString("es-VE")} u.` : "Cargando…",
+            subRight: resumen && resumen.documentos_en_transito > 0 ? `${resumen.documentos_en_transito} en ruta` : undefined,
+            tone: resumen && resumen.total_unidades_transito > 0 ? "warning" : "default",
+          },
+          {
+            label: "Total Empresa",
+            value: resumen ? <AnimatedNumber value={resumen.valor_total_empresa_usd} format="usd" /> : "—",
+            subLeft: resumen ? `${resumen.total_unidades_empresa.toLocaleString("es-VE")} u.` : "Cargando…",
+            subRight: resumen ? fmtBs(resumen.valor_total_empresa_bs) : undefined,
+            tone: "primary",
+          },
+          {
+            label: "Almacenes físicos",
+            value: `${almacenesFisicosVisibles.length} físicos`,
+            subLeft:
+              resumen && Number(resumen.tasa_bcv) > 0
+                ? `BCV Bs. ${Number(resumen.tasa_bcv).toFixed(2)}`
+                : "Tasa BCV pendiente",
+          },
+        ]}
+      />
 
       {/* Alertas */}
       {error && (
         <div
           role="alert"
-          className="reveal-panel flex items-center justify-between gap-3 rounded-r-sm border-l-4 border-danger bg-surface px-4 py-3 text-small font-medium text-danger"
+          className="reveal-panel flex flex-wrap items-center justify-between gap-3 rounded-r-sm border-l-4 border-danger bg-surface px-4 py-3 text-small font-medium text-danger"
         >
           <span>⚠ {error}</span>
-          <button type="button" onClick={() => setError(null)} className="text-muted hover:text-heading">
-            ✕
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void cargarTodo()}
+              className="rounded-sm border border-subtle bg-page px-3 py-1 text-small font-semibold text-heading hover:border-primary"
+            >
+              Reintentar
+            </button>
+            <button
+              type="button"
+              aria-label="Cerrar alerta de error"
+              onClick={() => setError(null)}
+              className="rounded-sm px-1 text-muted hover:text-heading"
+            >
+              ✕
+            </button>
+          </div>
         </div>
       )}
       {aviso && (
@@ -492,66 +454,54 @@ export default function MovimientosPage() {
           className="reveal-panel flex items-center justify-between gap-3 rounded-r-sm border-l-4 border-success bg-surface px-4 py-3 text-small font-medium text-success"
         >
           <span>✓ {aviso}</span>
-          <button type="button" onClick={() => setAviso(null)} className="text-muted hover:text-heading">
+          <button
+            type="button"
+            aria-label="Cerrar notificación"
+            onClick={() => setAviso(null)}
+            className="rounded-sm px-1 text-muted hover:text-heading"
+          >
             ✕
           </button>
         </div>
       )}
 
-      {/* Pestañas ERP */}
-      <div className="flex flex-wrap items-center gap-1 border-b border-subtle">
-        {(
-          [
-            { id: "documentos", label: `Documentos ERP (${documentos.length})` },
-            {
-              id: "transito",
-              label: `En Tránsito (${resumen?.total_unidades_transito ?? 0} u.)`,
-            },
-            { id: "kardex", label: "Kardex Inmutable" },
-            { id: "almacenes", label: `Almacenes y Existencias` },
-            ...(puedeConteo ? [{ id: "conteo" as TabKey, label: "Conteo Físico (701/702)" }] : []),
-          ] as { id: TabKey; label: string }[]
-        ).map((t) => {
-          const active = tab === t.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id)}
-              className={`press-tactile border-b-2 px-4 py-2.5 text-small font-semibold ${
-                active
-                  ? "border-primary text-primary-ink"
-                  : "border-transparent text-muted hover:text-heading"
-              }`}
-            >
-              {t.label}
-            </button>
-          );
-        })}
-      </div>
+      <SegmentedTabs
+        ariaLabel="Vistas de movimientos e inventario"
+        value={tab}
+        onChange={setTab}
+        items={[
+          { id: "documentos", label: "Documentos", count: documentos.length },
+          { id: "transito", label: "En Tránsito", count: resumen?.total_unidades_transito ?? 0 },
+          { id: "kardex", label: "Kardex" },
+          { id: "almacenes", label: "Almacenes y Existencias" },
+          ...(puedeConteo ? [{ id: "conteo" as TabKey, label: "Conteo Físico" }] : []),
+        ]}
+      />
 
-      {/* TAB 1: DOCUMENTOS ERP */}
+      {/* TAB 1: DOCUMENTOS */}
       {tab === "documentos" && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
               <select
+                aria-label="Filtrar por tipo de operación"
                 value={filtroTipoDoc}
                 onChange={(e) => setFiltroTipoDoc(e.target.value as TipoOperacionInventario | "")}
                 className="login-input-themed h-9 rounded-sm border border-subtle bg-surface px-3 text-small text-heading"
               >
                 <option value="">Todos los tipos</option>
-                <option value="recepcion">101 · Recepción</option>
-                <option value="traslado_interno">311/313 · Traslado Interno</option>
-                <option value="transferencia_sede">303 · Transferencia Sede</option>
-                <option value="salida_pos">261 · Salida POS</option>
-                <option value="consumo_interno">201 · Consumo Interno</option>
-                <option value="merma">551 · Merma</option>
-                <option value="ajuste_fisico">701/702 · Conteo Físico</option>
-                <option value="reverso">102 · Reverso</option>
+                <option value="recepcion">Recepción de proveedor</option>
+                <option value="traslado_interno">Traslado interno en sede</option>
+                <option value="transferencia_sede">Transferencia entre sedes</option>
+                <option value="salida_pos">Salida / Despacho POS</option>
+                <option value="consumo_interno">Consumo interno</option>
+                <option value="merma">Merma operativa</option>
+                <option value="ajuste_fisico">Ajuste por conteo físico</option>
+                <option value="reverso">Reverso / Contra-asiento</option>
               </select>
 
               <select
+                aria-label="Filtrar por estado del documento"
                 value={filtroEstadoDoc}
                 onChange={(e) => setFiltroEstadoDoc(e.target.value as EstadoDocumentoInventario | "")}
                 className="login-input-themed h-9 rounded-sm border border-subtle bg-surface px-3 text-small text-heading"
@@ -605,24 +555,18 @@ export default function MovimientosPage() {
                     return (
                       <tr
                         key={doc.id}
-                        role="button"
-                        tabIndex={0}
-                        title="Click para ver el detalle completo del documento"
-                        onClick={() => setDetalleModal({ documentoId: doc.id, kardexFallback: null })}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault();
-                            setDetalleModal({ documentoId: doc.id, kardexFallback: null });
-                          }
-                        }}
-                        className="group cursor-pointer transition-colors hover:bg-page/70 focus-visible:bg-page/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-ink"
+                        className="group transition-colors hover:bg-page/70"
                       >
                         <td className="px-4 py-3">
-                          <p className="font-mono font-semibold text-heading group-hover:text-primary-ink group-hover:underline">
+                          <button
+                            type="button"
+                            onClick={() => setDetalleModal({ documentoId: doc.id, kardexFallback: null })}
+                            className="font-mono font-semibold text-heading hover:text-primary-ink hover:underline"
+                          >
                             {doc.correlativo}
-                          </p>
+                          </button>
                           <p className="text-small text-muted">
-                            Cód. {doc.codigo_sap} · {formatFecha(doc.created_at)}
+                            <span title={`Código contable ${doc.codigo_sap}`}>{formatFecha(doc.created_at)}</span>
                             {doc.referencia_externa ? ` · Ref: ${doc.referencia_externa}` : ""}
                           </p>
                         </td>
@@ -848,27 +792,35 @@ export default function MovimientosPage() {
               </select>
 
               <select
+                aria-label="Filtrar por tipo de movimiento contable"
                 value={filtroCodKardex}
                 onChange={(e) => setFiltroCodKardex(e.target.value)}
                 className="login-input-themed h-9 rounded-sm border border-subtle bg-surface px-3 text-small text-heading"
               >
-                <option value="">Todos los códigos SAP</option>
-                <option value="101">101 · Recepción</option>
-                <option value="311">311 · Traslado directo</option>
-                <option value="313">313 · Despacho interno tránsito</option>
-                <option value="315">315 · Recepción interna tránsito</option>
-                <option value="303">303 · Despacho inter-sede</option>
-                <option value="305">305 · Recepción inter-sede</option>
-                <option value="261">261 · Salida POS</option>
-                <option value="201">201 · Consumo interno</option>
-                <option value="551">551 · Merma</option>
-                <option value="701">701 · Ajuste sobrante</option>
-                <option value="702">702 · Ajuste faltante</option>
-                <option value="102">102 · Reverso</option>
+                <option value="">Todos los movimientos</option>
+                <optgroup label="Entradas y traslados">
+                  <option value="101">Recepción de proveedor (101)</option>
+                  <option value="311">Traslado directo en sede (311)</option>
+                  <option value="313">Despacho interno en tránsito (313)</option>
+                  <option value="315">Recepción interna en tránsito (315)</option>
+                  <option value="303">Despacho entre sedes (303)</option>
+                  <option value="305">Recepción entre sedes (305)</option>
+                </optgroup>
+                <optgroup label="Salidas y consumos">
+                  <option value="261">Salida POS caramelería (261)</option>
+                  <option value="201">Consumo interno (201)</option>
+                  <option value="551">Merma operativa (551)</option>
+                </optgroup>
+                <optgroup label="Auditoría y ajustes">
+                  <option value="701">Ajuste sobrante de conteo (701)</option>
+                  <option value="702">Ajuste faltante de conteo (702)</option>
+                  <option value="102">Reverso contable (102)</option>
+                </optgroup>
               </select>
 
               <input
                 type="search"
+                aria-label="Buscar producto, lote o referencia en Kardex"
                 value={busquedaKardex}
                 onChange={(e) => setBusquedaKardex(e.target.value)}
                 placeholder="Buscar producto, lote o ref…"
@@ -994,9 +946,12 @@ export default function MovimientosPage() {
               </span>
             </p>
             {user?.rol === "sistema" && (
-              <span className="rounded-sm border border-primary/40 bg-primary/10 px-2.5 py-1 text-small font-semibold text-primary-ink">
-                Modo Superusuario (API /v1/inventario/almacenes habilitada)
-              </span>
+              <Link
+                href="/configuracion"
+                className="rounded-sm border border-primary/40 bg-primary/10 px-2.5 py-1 text-small font-semibold text-primary-ink hover:bg-primary hover:text-inverse"
+              >
+                Gestionar almacenes en Configuración
+              </Link>
             )}
           </div>
 
@@ -1198,8 +1153,9 @@ export default function MovimientosPage() {
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-3 rounded-md border border-subtle bg-surface p-4 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-small font-semibold text-heading">Almacén a auditar</label>
+              <label htmlFor="conteo-almacen" className="mb-1 block text-small font-semibold text-heading">Almacén a auditar</label>
               <select
+                id="conteo-almacen"
                 value={conteoAlmacenId}
                 onChange={(e) => setConteoAlmacenId(e.target.value ? Number(e.target.value) : "")}
                 className="login-input-themed h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-small text-heading"
@@ -1213,8 +1169,9 @@ export default function MovimientosPage() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-small font-semibold text-heading">Referencia / Acta física</label>
+              <label htmlFor="conteo-ref" className="mb-1 block text-small font-semibold text-heading">Referencia / Acta física</label>
               <input
+                id="conteo-ref"
                 type="text"
                 value={conteoRef}
                 onChange={(e) => setConteoRef(e.target.value)}
@@ -1223,10 +1180,11 @@ export default function MovimientosPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-small font-semibold text-heading">
+              <label htmlFor="conteo-motivo" className="mb-1 block text-small font-semibold text-heading">
                 Motivo del conteo <span className="text-danger">*</span>
               </label>
               <input
+                id="conteo-motivo"
                 type="text"
                 value={conteoMotivo}
                 onChange={(e) => setConteoMotivo(e.target.value)}
@@ -1260,10 +1218,11 @@ export default function MovimientosPage() {
                 <button
                   type="button"
                   disabled={aplicandoConteo || diferenciasConteo.itemsDiff === 0}
-                  onClick={() => void handleAplicarConteo()}
+                  title="Contabiliza sobrantes (701) y faltantes (702) en el almacén auditado"
+                  onClick={() => setConfirmConteoOpen(true)}
                   className="press-tactile btn-primary-dark h-9 rounded-sm bg-primary px-4 text-small font-semibold text-inverse hover:bg-secondary disabled:opacity-50"
                 >
-                  {aplicandoConteo ? "Aplicando ajuste…" : "Aplicar ajuste 701/702"}
+                  {aplicandoConteo ? "Aplicando ajuste…" : "Aplicar ajuste de conteo"}
                 </button>
               </div>
 
@@ -1296,6 +1255,7 @@ export default function MovimientosPage() {
                             <input
                               type="number"
                               min={0}
+                              aria-label={`Conteo físico de ${it.producto_nombre} lote ${it.lote}`}
                               value={conteoCantidades[it.id] ?? String(it.cantidad_disponible)}
                               onChange={(e) =>
                                 setConteoCantidades((prev) => ({ ...prev, [it.id]: e.target.value }))
@@ -1355,54 +1315,68 @@ export default function MovimientosPage() {
         }}
       />
 
-      {/* Modal Reverso 102 */}
-      {docReversar && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-overlay p-4"
-        >
-          <div className="reveal-panel w-full max-w-md rounded-md border border-subtle bg-surface p-5">
-            <h2 className="text-h2 text-heading">Reversar documento {docReversar.correlativo}</h2>
-            <p className="mt-1.5 text-small text-muted">
-              Los asientos de inventario son inmutables. Se generará un contra-asiento <strong>código 102</strong>{" "}
-              que revertirá el stock exacto.
-            </p>
-            <div className="mt-4">
-              <label className="mb-1 block text-small font-semibold text-heading">
-                Motivo del reverso <span className="text-danger">*</span>
-              </label>
-              <input
-                type="text"
-                value={motivoReverso}
-                onChange={(e) => setMotivoReverso(e.target.value)}
-                placeholder="Ej. Error en almacén destino seleccionado"
-                className="login-input-themed h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-small text-heading"
-              />
-            </div>
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setDocReversar(null);
-                  setMotivoReverso("");
-                }}
-                className="press-tactile h-9 rounded-sm border border-subtle bg-surface px-4 text-small font-semibold text-heading"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                disabled={procesandoAccion || motivoReverso.trim().length < 4}
-                onClick={() => void handleConfirmarReverso()}
-                className="press-tactile h-9 rounded-sm bg-danger px-4 text-small font-semibold text-inverse disabled:opacity-50"
-              >
-                {procesandoAccion ? "Reversando…" : "Confirmar Reverso 102"}
-              </button>
-            </div>
+      {/* Confirmación de ajuste de conteo físico */}
+      <ConfirmModal
+        open={confirmConteoOpen}
+        title="Confirmar ajuste de conteo físico"
+        description={`Se contabilizarán ${diferenciasConteo.itemsDiff} diferencia(s) con variación neta de ${diferenciasConteo.deltaU > 0 ? `+${diferenciasConteo.deltaU}` : diferenciasConteo.deltaU} u. (${fmtUsd(diferenciasConteo.deltaUsd)}) en el almacén seleccionado.`}
+        confirmLabel="Aplicar ajuste"
+        variant="primary"
+        loading={aplicandoConteo}
+        onCancel={() => setConfirmConteoOpen(false)}
+        onConfirm={() => {
+          setConfirmConteoOpen(false);
+          void handleAplicarConteo();
+        }}
+      />
+
+      {/* Modal Reverso de documento (Modal accesible con focus trap y Escape) */}
+      <Modal
+        open={docReversar !== null}
+        onClose={() => {
+          setDocReversar(null);
+          setMotivoReverso("");
+        }}
+        title={`Reversar documento ${docReversar?.correlativo ?? ""}`}
+        description="Los asientos de inventario son inmutables. Se generará un contra-asiento contable (código 102) que revertirá el stock exacto."
+        maxWidthClass="max-w-md"
+      >
+        <div className="space-y-4">
+          <div>
+            <label htmlFor="motivo-reverso-doc" className="mb-1 block text-small font-semibold text-heading">
+              Motivo del reverso <span className="text-danger">*</span>
+            </label>
+            <input
+              id="motivo-reverso-doc"
+              type="text"
+              value={motivoReverso}
+              onChange={(e) => setMotivoReverso(e.target.value)}
+              placeholder="Ej. Error en almacén destino seleccionado"
+              className="login-input-themed h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-small text-heading"
+            />
+          </div>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setDocReversar(null);
+                setMotivoReverso("");
+              }}
+              className="press-tactile h-9 rounded-sm border border-subtle bg-surface px-4 text-small font-semibold text-heading"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              disabled={procesandoAccion || motivoReverso.trim().length < 4}
+              onClick={() => void handleConfirmarReverso()}
+              className="press-tactile h-9 rounded-sm bg-danger px-4 text-small font-semibold text-on-danger disabled:opacity-50"
+            >
+              {procesandoAccion ? "Reversando…" : "Confirmar reverso"}
+            </button>
           </div>
         </div>
-      )}
+      </Modal>
 
       {/* Modal Detalle de Documento ERP / Asiento Kardex */}
       <DetalleDocumentoErpModal
