@@ -13,6 +13,19 @@ class TokenResponse(BaseModel):
     token_type: str = "bearer"
     rol: RolEmpleado
     nombre: str
+    cine_id: int | None = None
+    cine_nombre: str | None = None
+    debe_cambiar_password: bool = False
+    permisos_efectivos: dict[str, list[str]] = Field(default_factory=dict)
+
+
+class AuthMeResponse(BaseModel):
+    id: int
+    nombre: str
+    email: str
+    rol: RolEmpleado
+    cine_id: int | None = None
+    cine_nombre: str | None = None
     debe_cambiar_password: bool = False
     permisos_efectivos: dict[str, list[str]] = Field(default_factory=dict)
 

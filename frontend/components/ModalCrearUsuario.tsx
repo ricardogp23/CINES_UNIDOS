@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { CheckboxPermiso } from "@/components/CheckboxPermiso";
 import { Modal } from "@/components/Modal";
+import { useSedeActiva } from "@/context/SedeContext";
 import { ApiError, api } from "@/lib/api";
 import { ROL_LABEL } from "@/lib/format";
 import {
@@ -37,10 +38,12 @@ export function ModalCrearUsuario({
   onUpdated,
 }: ModalCrearUsuarioProps) {
   const isEdit = usuarioEditar !== null;
+  const { sedes, esCorporativo, sedeActivaId } = useSedeActiva();
 
   const [nombre, setNombre] = useState("");
   const [email, setEmail] = useState("");
   const [rol, setRol] = useState<Rol>("acomodador");
+  const [cineId, setCineId] = useState<number | null>(null);
   const [generarTemporal, setGenerarTemporal] = useState(true);
   const [passwordInicial, setPasswordInicial] = useState("");
   const [mostrarPermisos, setMostrarPermisos] = useState(false);
@@ -56,16 +59,18 @@ export function ModalCrearUsuario({
       setNombre(usuarioEditar.nombre);
       setEmail(usuarioEditar.email);
       setRol(usuarioEditar.rol);
+      setCineId(usuarioEditar.cine_id ?? null);
       setMostrarPermisos(false);
     } else {
       setNombre("");
       setEmail("");
       setRol("acomodador");
+      setCineId(esCorporativo ? null : sedeActivaId);
       setGenerarTemporal(true);
       setPasswordInicial("");
       setMostrarPermisos(false);
     }
-  }, [open, usuarioEditar]);
+  }, [open, usuarioEditar, esCorporativo, sedeActivaId]);
 
   // Cargar catálogo cuando el admin despliega permisos opcionales al crear
   useEffect(() => {
@@ -119,6 +124,7 @@ export function ModalCrearUsuario({
           nombre: nombre.trim(),
           email: email.trim(),
           rol,
+          cine_id: esCorporativo ? cineId : (usuarioEditar.cine_id ?? sedeActivaId),
         });
         onUpdated(updated);
         onClose();
@@ -132,6 +138,7 @@ export function ModalCrearUsuario({
           nombre: nombre.trim(),
           email: email.trim(),
           rol,
+          cine_id: esCorporativo ? cineId : sedeActivaId,
           password: generarTemporal ? null : passwordInicial,
           permisos: overrides && overrides.length > 0 ? overrides : undefined,
         });
@@ -201,23 +208,63 @@ export function ModalCrearUsuario({
           />
         </div>
 
-        <div>
-          <label htmlFor="usr-rol" className="block text-small font-semibold text-heading">
-            Rol base
-          </label>
-          <select
-            id="usr-rol"
-            value={rol}
-            onChange={(e) => handleRolChange(e.target.value as Rol)}
-            className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
-          >
-            {ROLES_EDITABLES.map((r) => (
-              <option key={r} value={r}>
-                {ROL_LABEL[r]}
-              </option>
-            ))}
-          </select>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="usr-rol" className="block text-small font-semibold text-heading">
+              Rol base
+            </label>
+            <select
+              id="usr-rol"
+              value={rol}
+              onChange={(e) => handleRolChange(e.target.value as Rol)}
+              className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+            >
+              {ROLES_EDITABLES.map((r) => (
+                <option key={r} value={r}>
+                  {ROL_LABEL[r]}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="usr-sede" className="block text-small font-semibold text-heading">
+              Alcance / Sede asignada
+            </label>
+            <select
+              id="usr-sede"
+              value={cineId ?? ""}
+              disabled={!esCorporativo || submitting}
+              onChange={(e) =>
+                setCineId(e.target.value ? Number(e.target.value) : null)
+              }
+              className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-body text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60 disabled:cursor-not-allowed disabled:bg-page disabled:opacity-75"
+            >
+              {esCorporativo && (
+                <option value="">Corporativo (Todas las sedes)</option>
+              )}
+              {sedes.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.nombre} — {s.ciudad}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
+
+        <p className="rounded-sm border border-subtle bg-page px-3 py-2 text-small text-muted">
+          {cineId === null ? (
+            <>
+              <span className="font-semibold text-heading">Acceso Corporativo:</span>{" "}
+              verá y operará sobre las {sedes.length || 20} sedes del circuito con selector global en barra superior.
+            </>
+          ) : (
+            <>
+              <span className="font-semibold text-heading">Acceso restringido a sede:</span>{" "}
+              solo podrá consultar y gestionar la operación de la sede seleccionada.
+            </>
+          )}
+        </p>
 
         {!isEdit && (
           <>

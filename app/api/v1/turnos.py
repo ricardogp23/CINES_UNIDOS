@@ -3,10 +3,17 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, require_permission
+from app.api.deps import (
+    assert_cine_access,
+    assert_record_cine_access,
+    assert_sala_access,
+    get_current_user,
+    require_permission,
+    resolve_cine_scope,
+)
 from app.db.session import get_db
 from app.models.enums import AreaTurno, EstadoTurno
-from app.models.personal import Empleado
+from app.models.personal import Empleado, Turno
 from app.schemas.common import PaginatedResponse
 from app.schemas.personal import (
     CopiarSemanaPayload,
@@ -34,10 +41,17 @@ def get_turno_service(db: Session = Depends(get_db)) -> TurnoService:
 )
 def crear_turno(
     payload: TurnoCreate,
-    _: Empleado = Depends(require_permission("turnos", "crear")),
+    current_user: Empleado = Depends(require_permission("turnos", "crear")),
+    db: Session = Depends(get_db),
     service: TurnoService = Depends(get_turno_service),
 ) -> TurnoRead:
     """Crea un turno validando rango horario UTC, empleado activo y cero solapamiento."""
+    if current_user.cine_id is not None:
+        if payload.cine_id is None:
+            payload = payload.model_copy(update={"cine_id": current_user.cine_id})
+        else:
+            assert_cine_access(current_user, payload.cine_id)
+        assert_sala_access(db, current_user, payload.sala_id)
     return service.crear_turno(payload)
 
 
@@ -48,10 +62,21 @@ def crear_turno(
 )
 def crear_turnos_lote(
     payload: TurnoLoteCreate,
-    _: Empleado = Depends(require_permission("turnos", "crear")),
+    current_user: Empleado = Depends(require_permission("turnos", "crear")),
+    db: Session = Depends(get_db),
     service: TurnoService = Depends(get_turno_service),
 ) -> TurnoLoteResultado:
     """Crea una planificación multi-día o semanal en lote reportando conflictos individuales."""
+    if current_user.cine_id is not None:
+        scoped_items = []
+        for item in payload.turnos:
+            if item.cine_id is None:
+                item = item.model_copy(update={"cine_id": current_user.cine_id})
+            else:
+                assert_cine_access(current_user, item.cine_id)
+            assert_sala_access(db, current_user, item.sala_id)
+            scoped_items.append(item)
+        payload = payload.model_copy(update={"turnos": scoped_items})
     return service.crear_turnos_lote(payload)
 
 
@@ -62,10 +87,11 @@ def crear_turnos_lote(
 )
 def copiar_semana(
     payload: CopiarSemanaPayload,
-    _: Empleado = Depends(require_permission("turnos", "crear")),
+    current_user: Empleado = Depends(require_permission("turnos", "crear")),
     service: TurnoService = Depends(get_turno_service),
 ) -> CopiarSemanaResultado:
     """Clona la programación semanal de una sede hacia la semana destino omitiendo solapamientos."""
+    assert_cine_access(current_user, payload.cine_id)
     return service.copiar_semana(payload)
 
 
@@ -83,13 +109,15 @@ def listar_turnos(
     fecha_hasta: datetime | None = Query(default=None, description="Fin máximo (ISO 8601 UTC)"),
     limit: int = Query(default=200, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
-    _: Empleado = Depends(get_current_user),
+    current_user: Empleado = Depends(get_current_user),
+    db: Session = Depends(get_db),
     service: TurnoService = Depends(get_turno_service),
 ) -> PaginatedResponse[TurnoRead]:
     """Lista turnos con filtros por sede, empleado, sala, área, estado y rango de fechas."""
+    assert_sala_access(db, current_user, sala_id)
     return service.listar_turnos(
         empleado_id=empleado_id,
-        cine_id=cine_id,
+        cine_id=resolve_cine_scope(current_user, cine_id),
         sala_id=sala_id,
         area=area,
         estado=estado,
@@ -106,10 +134,12 @@ def listar_turnos(
 )
 def obtener_turno(
     turno_id: int,
-    _: Empleado = Depends(get_current_user),
+    current_user: Empleado = Depends(get_current_user),
+    db: Session = Depends(get_db),
     service: TurnoService = Depends(get_turno_service),
 ) -> TurnoRead:
     """Obtiene un turno por ID."""
+    assert_record_cine_access(db, current_user, Turno, turno_id)
     return service.obtener_turno(turno_id)
 
 
@@ -120,10 +150,16 @@ def obtener_turno(
 def actualizar_turno(
     turno_id: int,
     payload: TurnoUpdate,
-    _: Empleado = Depends(require_permission("turnos", "crear")),
+    current_user: Empleado = Depends(require_permission("turnos", "crear")),
+    db: Session = Depends(get_db),
     service: TurnoService = Depends(get_turno_service),
 ) -> TurnoRead:
     """Actualiza horario, sede, sala, área, empleado o notas de un turno existente."""
+    assert_record_cine_access(db, current_user, Turno, turno_id)
+    if current_user.cine_id is not None:
+        if payload.cine_id is not None:
+            assert_cine_access(current_user, payload.cine_id)
+        assert_sala_access(db, current_user, payload.sala_id)
     return service.actualizar_turno(turno_id, payload)
 
 
@@ -134,8 +170,10 @@ def actualizar_turno(
 def cambiar_estado_turno(
     turno_id: int,
     payload: TurnoUpdateEstado,
-    _: Empleado = Depends(require_permission("turnos", "cancelar")),
+    current_user: Empleado = Depends(require_permission("turnos", "cancelar")),
+    db: Session = Depends(get_db),
     service: TurnoService = Depends(get_turno_service),
 ) -> TurnoRead:
     """Actualiza el estado del turno (programado → en_curso → finalizado, o cancelado)."""
+    assert_record_cine_access(db, current_user, Turno, turno_id)
     return service.cambiar_estado(turno_id, payload)

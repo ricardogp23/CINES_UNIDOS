@@ -9,10 +9,13 @@ import type { CatalogoPermisos, Rol, SessionUser } from "@/types";
 interface AuthContextValue {
   user: SessionUser | null;
   permisos: CatalogoPermisos;
+  /** true si el usuario autenticado tiene acceso Corporativo (cine_id === null). */
+  esCorporativo: boolean;
   /** false hasta leer localStorage en el cliente (evita parpadeos y redirecciones prematuras). */
   ready: boolean;
   login: (email: string, password: string) => Promise<SessionUser>;
   logout: () => void;
+  refreshUser: () => Promise<void>;
   hasRole: (roles: readonly Rol[]) => boolean;
   hasPermission: (modulo: string, accion: string) => boolean;
   markPasswordChanged: () => void;
@@ -24,10 +27,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [ready, setReady] = useState(false);
 
-  useEffect(() => {
-    setUser(readSession()?.user ?? null);
-    setReady(true);
+  const refreshUser = useCallback(async () => {
+    const token = getToken();
+    if (!token) return;
+    try {
+      const me = await api.getMe();
+      const updated: SessionUser = {
+        id: me.id,
+        nombre: me.nombre,
+        rol: me.rol,
+        cine_id: me.cine_id ?? null,
+        cine_nombre: me.cine_nombre ?? null,
+        debe_cambiar_password: Boolean(me.debe_cambiar_password),
+        permisos_efectivos: me.permisos_efectivos ?? {},
+      };
+      saveSession(token, updated);
+      setUser(updated);
+    } catch {
+      // Silencioso si el backend no responde o el token expiró (request() ya limpia sesión en 401)
+    }
   }, []);
+
+  useEffect(() => {
+    const session = readSession();
+    setUser(session?.user ?? null);
+    setReady(true);
+    if (session?.token) {
+      void refreshUser();
+    }
+  }, [refreshUser]);
 
   const login = useCallback(async (email: string, password: string): Promise<SessionUser> => {
     const response = await api.login(email.trim(), password);
@@ -39,6 +67,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       id,
       nombre: response.nombre,
       rol: response.rol,
+      cine_id: response.cine_id ?? null,
+      cine_nombre: response.cine_nombre ?? null,
       debe_cambiar_password: Boolean(response.debe_cambiar_password),
       permisos_efectivos: response.permisos_efectivos ?? {},
     };
@@ -72,6 +102,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [user],
   );
 
+  const esCorporativo = useMemo(
+    () => (user ? user.cine_id == null : false),
+    [user],
+  );
+
   const hasPermission = useCallback(
     (modulo: string, accion: string): boolean => {
       if (!user) return false;
@@ -92,14 +127,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       user,
       permisos,
+      esCorporativo,
       ready,
       login,
       logout,
+      refreshUser,
       hasRole,
       hasPermission,
       markPasswordChanged,
     }),
-    [user, permisos, ready, login, logout, hasRole, hasPermission, markPasswordChanged],
+    [
+      user,
+      permisos,
+      esCorporativo,
+      ready,
+      login,
+      logout,
+      refreshUser,
+      hasRole,
+      hasPermission,
+      markPasswordChanged,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -42,6 +42,8 @@ class UsuarioRepository(BaseRepository[Empleado]):
         rol: RolEmpleado | None = None,
         activo: bool | None = None,
         email: str | None = None,
+        cine_id: int | None = None,
+        solo_corporativos: bool | None = None,
         limit: int = 50,
         offset: int = 0,
     ) -> tuple[list[Empleado], int]:
@@ -52,6 +54,10 @@ class UsuarioRepository(BaseRepository[Empleado]):
             filters.append(Empleado.activo == activo)
         if email is not None and email.strip():
             filters.append(func.lower(Empleado.email).contains(email.strip().lower()))
+        if solo_corporativos is True:
+            filters.append(Empleado.cine_id.is_(None))
+        elif cine_id is not None:
+            filters.append(Empleado.cine_id == cine_id)
 
         count_stmt = select(func.count()).select_from(Empleado).where(*filters)
         total = int(self._db.scalar(count_stmt) or 0)

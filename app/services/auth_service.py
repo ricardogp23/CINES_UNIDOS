@@ -6,10 +6,12 @@ from sqlalchemy.orm import Session
 from app.api.deps import invalidate_auth_cache
 from app.core.permisos import permisos_efectivos
 from app.core.security import create_access_token, hash_password, verify_password
+from app.models.operaciones import Cine
 from app.models.personal import Empleado
 from app.repositories.empleado_repository import EmpleadoRepository
 from app.repositories.usuario_repository import UsuarioRepository
 from app.schemas.auth import (
+    AuthMeResponse,
     CambiarPasswordObligatorioRequest,
     CambiarPasswordRequest,
     LoginRequest,
@@ -24,16 +26,25 @@ class AuthService:
         self,
         repository: EmpleadoRepository,
         usuario_repository: UsuarioRepository,
+        db: Session,
     ) -> None:
         self._repository = repository
         self._usuario_repository = usuario_repository
+        self._db = db
 
     @classmethod
     def from_session(cls, db: Session) -> AuthService:
         return cls(
             repository=EmpleadoRepository(db),
             usuario_repository=UsuarioRepository(db),
+            db=db,
         )
+
+    def _get_cine_nombre(self, cine_id: int | None) -> str | None:
+        if cine_id is None:
+            return None
+        cine = self._db.get(Cine, cine_id)
+        return cine.nombre if cine is not None else None
 
     def login(self, payload: LoginRequest) -> TokenResponse:
         email_normalizado = str(payload.email).strip().lower()
@@ -53,6 +64,7 @@ class AuthService:
             )
 
         efectivos = permisos_efectivos(empleado)
+        cine_nombre = self._get_cine_nombre(empleado.cine_id)
 
         token = create_access_token(
             subject=str(empleado.id),
@@ -63,8 +75,24 @@ class AuthService:
             token_type="bearer",
             rol=empleado.rol,
             nombre=empleado.nombre,
+            cine_id=empleado.cine_id,
+            cine_nombre=cine_nombre,
             debe_cambiar_password=empleado.debe_cambiar_password,
             permisos_efectivos=efectivos,
+        )
+
+    def me(self, current_user: Empleado) -> AuthMeResponse:
+        emp = self._usuario_repository.get_by_id_with_permisos(current_user.id)
+        target = emp if emp is not None else current_user
+        return AuthMeResponse(
+            id=target.id,
+            nombre=target.nombre,
+            email=target.email,
+            rol=target.rol,
+            cine_id=target.cine_id,
+            cine_nombre=self._get_cine_nombre(target.cine_id),
+            debe_cambiar_password=target.debe_cambiar_password,
+            permisos_efectivos=permisos_efectivos(target),
         )
 
     def cambiar_password(

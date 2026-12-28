@@ -4,7 +4,15 @@ from typing import Literal
 from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user
+from app.api.deps import (
+    assert_almacen_access,
+    assert_documento_access,
+    assert_incidencia_access,
+    assert_orden_access,
+    assert_sala_access,
+    get_current_user,
+    resolve_cine_scope,
+)
 from app.db.session import get_db
 from app.models.enums import (
     AreaTurno,
@@ -41,6 +49,7 @@ def exportar_ficha_incidencia(
     current_user: Empleado = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Response:
+    assert_incidencia_access(db, current_user, incidencia_id)
     svc = ReporteService(db)
     content, mime, fname = svc.exportar_ficha_incidencia(
         incidencia_id, formato=formato, actor=current_user
@@ -63,7 +72,7 @@ def exportar_productos(
     content, mime, fname = svc.exportar_productos(
         formato=formato,
         actor=current_user,
-        cine_id=cine_id,
+        cine_id=resolve_cine_scope(current_user, cine_id),
         categoria=categoria,
         bajo_stock=bajo_stock,
         estado_stock=estado_stock,
@@ -88,7 +97,7 @@ def exportar_movimientos(
     content, mime, fname = svc.exportar_movimientos(
         formato=formato,
         actor=current_user,
-        cine_id=cine_id,
+        cine_id=resolve_cine_scope(current_user, cine_id),
         producto_id=producto_id,
         tipo=tipo,
         empleado_id=empleado_id,
@@ -107,11 +116,12 @@ def exportar_activos(
     current_user: Empleado = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Response:
+    assert_sala_access(db, current_user, sala_id)
     svc = ReporteService(db)
     content, mime, fname = svc.exportar_activos(
         formato=formato,
         actor=current_user,
-        cine_id=cine_id,
+        cine_id=resolve_cine_scope(current_user, cine_id),
         sala_id=sala_id,
         tipo=tipo,
     )
@@ -148,6 +158,7 @@ def exportar_ficha_orden(
     current_user: Empleado = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Response:
+    assert_orden_access(db, current_user, orden_id)
     svc = ReporteService(db)
     content, mime, fname = svc.exportar_ficha_orden(orden_id, actor=current_user)
     return _download_response(content, mime, fname)
@@ -166,11 +177,12 @@ def exportar_turnos(
     current_user: Empleado = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Response:
+    assert_sala_access(db, current_user, sala_id)
     svc = ReporteService(db)
     content, mime, fname = svc.exportar_turnos(
         formato=formato,
         actor=current_user,
-        cine_id=cine_id,
+        cine_id=resolve_cine_scope(current_user, cine_id),
         sala_id=sala_id,
         empleado_id=empleado_id,
         area=area,
@@ -192,7 +204,7 @@ def exportar_resumen_ejecutivo(
     content, mime, fname = svc.exportar_resumen_ejecutivo(
         formato=formato,
         actor=current_user,
-        cine_id=cine_id,
+        cine_id=resolve_cine_scope(current_user, cine_id),
     )
     return _download_response(content, mime, fname)
 
@@ -204,6 +216,7 @@ def exportar_acta_documento(
     db: Session = Depends(get_db),
 ) -> Response:
     """Exporta el Acta / Guía de Despacho y Recepción de un documento ERP en PDF."""
+    assert_documento_access(db, current_user, documento_id)
     svc = ReporteService(db)
     content, mime, fname = svc.exportar_acta_documento(documento_id, actor=current_user)
     return _download_response(content, mime, fname)
@@ -218,7 +231,11 @@ def exportar_transito(
 ) -> Response:
     """Exporta el reporte valorizado de inventario actualmente en tránsito."""
     svc = ReporteService(db)
-    content, mime, fname = svc.exportar_transito(formato=formato, actor=current_user, cine_id=cine_id)
+    content, mime, fname = svc.exportar_transito(
+        formato=formato,
+        actor=current_user,
+        cine_id=resolve_cine_scope(current_user, cine_id),
+    )
     return _download_response(content, mime, fname)
 
 
@@ -235,11 +252,12 @@ def exportar_kardex_erp(
     db: Session = Depends(get_db),
 ) -> Response:
     """Exporta el Kardex inmutable de doble partida en PDF o Excel."""
+    assert_almacen_access(db, current_user, almacen_id)
     svc = ReporteService(db)
     content, mime, fname = svc.exportar_kardex_erp(
         formato=formato,
         actor=current_user,
-        cine_id=cine_id,
+        cine_id=resolve_cine_scope(current_user, cine_id),
         almacen_id=almacen_id,
         codigo_movimiento=codigo_movimiento,
         fecha_desde=fecha_desde,

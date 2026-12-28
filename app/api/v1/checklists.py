@@ -5,8 +5,15 @@ from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, require_permission
+from app.api.deps import (
+    assert_cine_access,
+    assert_record_cine_access,
+    get_current_user,
+    require_permission,
+    resolve_cine_scope,
+)
 from app.db.session import get_db
+from app.models.checklist import ChecklistAuditoria
 from app.models.personal import Empleado
 from app.schemas.checklist import (
     ActualizarRespuestasRequest,
@@ -47,14 +54,14 @@ def obtener_resumen_checklists(
     fecha_hasta: date | None = Query(default=None),
     cine_id: int | None = Query(default=None, gt=0),
     tipo_turno: TipoTurnoChecklist | None = Query(default=None),
-    _: Empleado = Depends(require_permission("sedes", "ver")),
+    current_user: Empleado = Depends(require_permission("sedes", "ver")),
     service: ChecklistService = Depends(get_checklist_service),
 ) -> ChecklistDashboardResumenOut:
     """KPIs globales, ranking de cumplimiento por sede (20 complejos), score por área y hallazgos."""
     return service.obtener_resumen(
         fecha_desde=fecha_desde,
         fecha_hasta=fecha_hasta,
-        cine_id=cine_id,
+        cine_id=resolve_cine_scope(current_user, cine_id),
         tipo_turno=tipo_turno,
     )
 
@@ -67,14 +74,14 @@ def listar_auditorias(
     tipo_turno: TipoTurnoChecklist | None = Query(default=None),
     estado: str | None = Query(default=None),
     limit: int = Query(default=120, ge=1, le=500),
-    _: Empleado = Depends(require_permission("sedes", "ver")),
+    current_user: Empleado = Depends(require_permission("sedes", "ver")),
     service: ChecklistService = Depends(get_checklist_service),
 ) -> list[ChecklistAuditoriaResumenOut]:
     """Historial de auditorías de Apertura y Cierre filtrable por fecha, sede, turno y estado."""
     return service.listar_auditorias(
         fecha_desde=fecha_desde,
         fecha_hasta=fecha_hasta,
-        cine_id=cine_id,
+        cine_id=resolve_cine_scope(current_user, cine_id),
         tipo_turno=tipo_turno,
         estado=estado,
         limit=limit,
@@ -88,6 +95,7 @@ def iniciar_o_obtener_auditoria(
     service: ChecklistService = Depends(get_checklist_service),
 ) -> ChecklistAuditoriaDetalleOut:
     """Inicia (o recupera si ya existe) el checklist de Apertura/Cierre para una sede y fecha."""
+    assert_cine_access(current_user, payload.cine_id)
     try:
         return service.iniciar_o_obtener_auditoria(payload, actor=current_user)
     except ValueError as exc:
@@ -97,9 +105,11 @@ def iniciar_o_obtener_auditoria(
 @router.get("/auditorias/{auditoria_id}", response_model=ChecklistAuditoriaDetalleOut)
 def obtener_auditoria(
     auditoria_id: int,
-    _: Empleado = Depends(require_permission("sedes", "ver")),
+    current_user: Empleado = Depends(require_permission("sedes", "ver")),
+    db: Session = Depends(get_db),
     service: ChecklistService = Depends(get_checklist_service),
 ) -> ChecklistAuditoriaDetalleOut:
+    assert_record_cine_access(db, current_user, ChecklistAuditoria, auditoria_id)
     try:
         return service.obtener_auditoria(auditoria_id)
     except ValueError as exc:
@@ -111,9 +121,11 @@ def actualizar_respuestas(
     auditoria_id: int,
     payload: ActualizarRespuestasRequest,
     current_user: Empleado = Depends(get_current_user),
+    db: Session = Depends(get_db),
     service: ChecklistService = Depends(get_checklist_service),
 ) -> ChecklistAuditoriaDetalleOut:
     """Guarda estados (OK / Falla / N/A), lecturas (°C / PSI) y opcionalmente crea incidencia CMMS."""
+    assert_record_cine_access(db, current_user, ChecklistAuditoria, auditoria_id)
     try:
         return service.actualizar_respuestas(auditoria_id, payload, actor=current_user)
     except ValueError as exc:
@@ -125,9 +137,11 @@ def completar_auditoria(
     auditoria_id: int,
     payload: CompletarAuditoriaRequest,
     current_user: Empleado = Depends(get_current_user),
+    db: Session = Depends(get_db),
     service: ChecklistService = Depends(get_checklist_service),
 ) -> ChecklistAuditoriaDetalleOut:
     """Finaliza y firma la auditoría operativa, generando tickets automáticos en fallas críticas."""
+    assert_record_cine_access(db, current_user, ChecklistAuditoria, auditoria_id)
     try:
         return service.completar_auditoria(auditoria_id, payload, actor=current_user)
     except ValueError as exc:
@@ -147,7 +161,7 @@ def exportar_reporte_checklists_pdf(
     content, media_type, filename = service.exportar_pdf(
         fecha_desde=fecha_desde,
         fecha_hasta=fecha_hasta,
-        cine_id=cine_id,
+        cine_id=resolve_cine_scope(current_user, cine_id),
         tipo_turno=tipo_turno,
         actor=current_user,
     )
@@ -164,14 +178,14 @@ def exportar_reporte_checklists_excel(
     fecha_hasta: date | None = Query(default=None),
     cine_id: int | None = Query(default=None, gt=0),
     tipo_turno: TipoTurnoChecklist | None = Query(default=None),
-    _: Empleado = Depends(get_current_user),
+    current_user: Empleado = Depends(get_current_user),
     service: ChecklistService = Depends(get_checklist_service),
 ) -> Response:
     """Libro Excel multi-hoja (Resumen Sedes, Auditorías y Hallazgos) filtrado por fecha y sede."""
     content, media_type, filename = service.exportar_excel(
         fecha_desde=fecha_desde,
         fecha_hasta=fecha_hasta,
-        cine_id=cine_id,
+        cine_id=resolve_cine_scope(current_user, cine_id),
         tipo_turno=tipo_turno,
     )
     return Response(

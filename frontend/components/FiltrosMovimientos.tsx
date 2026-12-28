@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { useSedeActiva } from "@/context/SedeContext";
 import { TIPO_MOVIMIENTO_LABEL } from "@/lib/format";
 import type { Empleado, Producto, Sede, TipoMovimiento } from "@/types";
 
@@ -48,32 +49,35 @@ export function FiltrosMovimientos({
   onFechaHastaChange,
   onLimpiar,
 }: FiltrosMovimientosProps) {
+  const { esCorporativo } = useSedeActiva();
   const [verMas, setVerMas] = useState(false);
 
   const secundariosActivos = [tipo, empleadoId, fechaDesde, fechaHasta].filter(Boolean).length;
-  const hayFiltros = Boolean(sedeId || productoId || secundariosActivos > 0);
+  const hayFiltros = Boolean((esCorporativo && sedeId) || productoId || secundariosActivos > 0);
 
   return (
     <div className="space-y-3 border-b border-subtle pb-4">
       <div className="flex flex-wrap items-end gap-3">
-        <div>
-          <label htmlFor="f-mov-sede" className="mb-1 block text-small font-semibold text-heading">
-            Sede
-          </label>
-          <select
-            id="f-mov-sede"
-            value={sedeId ?? ""}
-            onChange={(event) => onSedeChange(event.target.value ? Number(event.target.value) : null)}
-            className="min-w-48 rounded-sm border border-subtle bg-surface px-3 py-2 text-body text-heading"
-          >
-            <option value="">Todas las sedes</option>
-            {sedes.map((sede) => (
-              <option key={sede.id} value={sede.id}>
-                {sede.nombre} ({sede.ciudad})
-              </option>
-            ))}
-          </select>
-        </div>
+        {esCorporativo && (
+          <div>
+            <label htmlFor="f-mov-sede" className="mb-1 block text-small font-semibold text-heading">
+              Sede
+            </label>
+            <select
+              id="f-mov-sede"
+              value={sedeId ?? ""}
+              onChange={(event) => onSedeChange(event.target.value ? Number(event.target.value) : null)}
+              className="min-w-48 rounded-sm border border-subtle bg-surface px-3 py-2 text-body text-heading"
+            >
+              <option value="">Todas las sedes</option>
+              {sedes.map((sede) => (
+                <option key={sede.id} value={sede.id}>
+                  {sede.nombre} ({sede.ciudad})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
         <div>
           <label htmlFor="f-mov-prod" className="mb-1 block text-small font-semibold text-heading">

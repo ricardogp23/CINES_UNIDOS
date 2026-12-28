@@ -14,6 +14,7 @@ from app.core.permisos import (
 )
 from app.core.security import hash_password
 from app.models.enums import RolEmpleado
+from app.models.operaciones import Cine
 from app.models.personal import Empleado, UsuarioPermiso
 from app.repositories.usuario_repository import UsuarioRepository
 from app.schemas.common import PaginatedResponse
@@ -76,6 +77,16 @@ class UsuarioService:
             overrides=[PermisoOverrideRead.model_validate(o) for o in empleado.permisos_overrides],
         )
 
+    def _validar_cine_existe(self, cine_id: int | None) -> None:
+        if cine_id is None:
+            return
+        db = self._repository._db
+        if db.get(Cine, cine_id) is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Sede {cine_id} no encontrada.",
+            )
+
     def crear_usuario(self, payload: UsuarioCreate) -> UsuarioCreateResponse:
         email_norm = payload.email.strip().lower()
         if self._repository.get_by_email(email_norm) is not None:
@@ -83,6 +94,8 @@ class UsuarioService:
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"Ya existe un usuario con el email '{email_norm}'.",
             )
+
+        self._validar_cine_existe(payload.cine_id)
 
         overrides = self._validate_and_dedupe_overrides(payload.permisos)
         password_temporal: str | None = None
@@ -121,6 +134,8 @@ class UsuarioService:
         rol: RolEmpleado | None = None,
         activo: bool | None = None,
         email: str | None = None,
+        cine_id: int | None = None,
+        solo_corporativos: bool | None = None,
         limit: int = 50,
         offset: int = 0,
     ) -> PaginatedResponse[UsuarioRead]:
@@ -128,6 +143,8 @@ class UsuarioService:
             rol=rol,
             activo=activo,
             email=email,
+            cine_id=cine_id,
+            solo_corporativos=solo_corporativos,
             limit=limit,
             offset=offset,
         )
@@ -180,6 +197,9 @@ class UsuarioService:
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="No se puede cambiar el rol del último gerente activo del sistema.",
             )
+
+        if "cine_id" in payload.model_fields_set:
+            self._validar_cine_existe(payload.cine_id)
 
         actualizado = self._repository.update(
             empleado,

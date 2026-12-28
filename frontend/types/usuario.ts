@@ -47,4 +47,6 @@ export interface FiltrosUsuariosParams {
   rol?: Rol;
   activo?: boolean;
   email?: string;
+  cine_id?: number;
+  solo_corporativos?: boolean;
 }

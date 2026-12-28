@@ -295,8 +295,8 @@ class ProductoService:
             items=filtrados,
         )
 
-    def listar_bajo_stock(self) -> list[ProductoRead]:
-        productos = self._repository.list_bajo_stock()
+    def listar_bajo_stock(self, *, cine_id: int | None = None) -> list[ProductoRead]:
+        productos = self._repository.list_bajo_stock(cine_id=cine_id)
         return [ProductoRead.model_validate(p) for p in productos]
 
     def obtener_producto(self, producto_id: int) -> ProductoRead:

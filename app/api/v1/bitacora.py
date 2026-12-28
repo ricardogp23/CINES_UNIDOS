@@ -5,7 +5,12 @@ from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, require_permission
+from app.api.deps import (
+    assert_cine_access,
+    get_current_user,
+    require_permission,
+    resolve_cine_scope,
+)
 from app.db.session import get_db
 from app.models.personal import Empleado
 from app.schemas.bitacora import (
@@ -31,11 +36,14 @@ def obtener_resumen_bitacora(
     fecha_hasta: date | None = Query(default=None),
     cine_id: int | None = Query(default=None, gt=0),
     categoria: str | None = Query(default=None),
-    _: Empleado = Depends(require_permission("sedes", "ver")),
+    current_user: Empleado = Depends(require_permission("sedes", "ver")),
     service: BitacoraService = Depends(get_bitacora_service),
 ) -> BitacoraResumenOut:
     return service.obtener_resumen(
-        fecha_desde=fecha_desde, fecha_hasta=fecha_hasta, cine_id=cine_id, categoria=categoria
+        fecha_desde=fecha_desde,
+        fecha_hasta=fecha_hasta,
+        cine_id=resolve_cine_scope(current_user, cine_id),
+        categoria=categoria,
     )
 
 
@@ -45,6 +53,7 @@ def registrar_evento_bitacora(
     current_user: Empleado = Depends(get_current_user),
     service: BitacoraService = Depends(get_bitacora_service),
 ) -> BitacoraEventoOut:
+    assert_cine_access(current_user, payload.cine_id)
     try:
         return service.registrar_evento(payload, actor=current_user)
     except ValueError as exc:
@@ -67,6 +76,7 @@ def confirmar_acuse_circular(
     current_user: Empleado = Depends(get_current_user),
     service: BitacoraService = Depends(get_bitacora_service),
 ) -> CircularOut:
+    assert_cine_access(current_user, payload.cine_id)
     try:
         return service.confirmar_acuse(circular_id, payload, actor=current_user)
     except ValueError as exc:
@@ -82,7 +92,10 @@ def descargar_pdf_bitacora(
     service: BitacoraService = Depends(get_bitacora_service),
 ) -> Response:
     content, media_type, filename = service.exportar_pdf(
-        fecha_desde=fecha_desde, fecha_hasta=fecha_hasta, cine_id=cine_id, actor=current_user
+        fecha_desde=fecha_desde,
+        fecha_hasta=fecha_hasta,
+        cine_id=resolve_cine_scope(current_user, cine_id),
+        actor=current_user,
     )
     return Response(content=content, media_type=media_type, headers={"Content-Disposition": f'attachment; filename="{filename}"'})
 
@@ -92,10 +105,12 @@ def descargar_excel_bitacora(
     fecha_desde: date | None = Query(default=None),
     fecha_hasta: date | None = Query(default=None),
     cine_id: int | None = Query(default=None, gt=0),
-    _: Empleado = Depends(get_current_user),
+    current_user: Empleado = Depends(get_current_user),
     service: BitacoraService = Depends(get_bitacora_service),
 ) -> Response:
     content, media_type, filename = service.exportar_excel(
-        fecha_desde=fecha_desde, fecha_hasta=fecha_hasta, cine_id=cine_id
+        fecha_desde=fecha_desde,
+        fecha_hasta=fecha_hasta,
+        cine_id=resolve_cine_scope(current_user, cine_id),
     )
     return Response(content=content, media_type=media_type, headers={"Content-Disposition": f'attachment; filename="{filename}"'})

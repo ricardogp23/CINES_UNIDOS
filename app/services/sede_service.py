@@ -40,12 +40,14 @@ class SedeService:
         *,
         ciudad: str | None = None,
         activo: bool | None = None,
+        cine_id: int | None = None,
         limit: int = 100,
         offset: int = 0,
     ) -> PaginatedResponse[SedeRead]:
         sedes, total = self._repository.list_with_filters(
             ciudad=ciudad,
             activo=activo,
+            cine_id=cine_id,
             limit=limit,
             offset=offset,
         )

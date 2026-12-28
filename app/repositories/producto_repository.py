@@ -113,10 +113,13 @@ class ProductoRepository(BaseRepository[Producto]):
         )
         return list(self._db.scalars(stmt).all())
 
-    def list_bajo_stock(self) -> list[Producto]:
+    def list_bajo_stock(self, *, cine_id: int | None = None) -> list[Producto]:
+        filters = [Producto.stock_actual <= Producto.stock_minimo]
+        if cine_id is not None:
+            filters.append(Producto.cine_id == cine_id)
         stmt = (
             select(Producto)
-            .where(Producto.stock_actual <= Producto.stock_minimo)
+            .where(*filters)
             .order_by(Producto.stock_actual.asc(), Producto.id.asc())
         )
         return list(self._db.scalars(stmt).all())

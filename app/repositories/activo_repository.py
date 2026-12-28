@@ -41,27 +41,46 @@ class ActivoRepository(BaseRepository[Activo]):
     def list_by_sala(
         self,
         *,
+        cine_id: int | None = None,
         sala_id: int | None = None,
         tipo: TipoActivo | None = None,
         limit: int = 50,
         offset: int = 0,
     ) -> tuple[list[Activo], int]:
         filters = []
+        if cine_id is not None:
+            filters.append(Sala.cine_id == cine_id)
         if sala_id is not None:
             filters.append(Activo.sala_id == sala_id)
         if tipo is not None:
             filters.append(Activo.tipo == tipo)
 
-        count_stmt = select(func.count()).select_from(Activo).where(*filters)
-        total = int(self._db.scalar(count_stmt) or 0)
+        if cine_id is not None:
+            count_stmt = (
+                select(func.count())
+                .select_from(Activo)
+                .join(Sala, Activo.sala_id == Sala.id)
+                .where(*filters)
+            )
+            items_stmt = (
+                select(Activo)
+                .join(Sala, Activo.sala_id == Sala.id)
+                .where(*filters)
+                .order_by(Activo.sala_id.asc(), Activo.id.asc())
+                .limit(limit)
+                .offset(offset)
+            )
+        else:
+            count_stmt = select(func.count()).select_from(Activo).where(*filters)
+            items_stmt = (
+                select(Activo)
+                .where(*filters)
+                .order_by(Activo.sala_id.asc(), Activo.id.asc())
+                .limit(limit)
+                .offset(offset)
+            )
 
-        items_stmt = (
-            select(Activo)
-            .where(*filters)
-            .order_by(Activo.sala_id.asc(), Activo.id.asc())
-            .limit(limit)
-            .offset(offset)
-        )
+        total = int(self._db.scalar(count_stmt) or 0)
         items = list(self._db.scalars(items_stmt).all())
         return items, total
 
@@ -94,27 +113,31 @@ class ActivoRepository(BaseRepository[Activo]):
         *,
         desde: datetime,
         hasta: datetime,
+        cine_id: int | None = None,
     ) -> list[Activo]:
-        stmt = (
-            select(Activo)
-            .where(
-                Activo.proximo_mantenimiento.is_not(None),
-                Activo.proximo_mantenimiento >= desde,
-                Activo.proximo_mantenimiento <= hasta,
-            )
-            .order_by(Activo.proximo_mantenimiento.asc(), Activo.id.asc())
-        )
+        stmt = select(Activo)
+        if cine_id is not None:
+            stmt = stmt.join(Sala, Activo.sala_id == Sala.id).where(Sala.cine_id == cine_id)
+        stmt = stmt.where(
+            Activo.proximo_mantenimiento.is_not(None),
+            Activo.proximo_mantenimiento >= desde,
+            Activo.proximo_mantenimiento <= hasta,
+        ).order_by(Activo.proximo_mantenimiento.asc(), Activo.id.asc())
         return list(self._db.scalars(stmt).all())
 
-    def list_vencidos_o_proximos(self, *, hasta: datetime) -> list[Activo]:
-        stmt = (
-            select(Activo)
-            .where(
-                Activo.proximo_mantenimiento.is_not(None),
-                Activo.proximo_mantenimiento <= hasta,
-            )
-            .order_by(Activo.proximo_mantenimiento.asc(), Activo.id.asc())
-        )
+    def list_vencidos_o_proximos(
+        self,
+        *,
+        hasta: datetime,
+        cine_id: int | None = None,
+    ) -> list[Activo]:
+        stmt = select(Activo)
+        if cine_id is not None:
+            stmt = stmt.join(Sala, Activo.sala_id == Sala.id).where(Sala.cine_id == cine_id)
+        stmt = stmt.where(
+            Activo.proximo_mantenimiento.is_not(None),
+            Activo.proximo_mantenimiento <= hasta,
+        ).order_by(Activo.proximo_mantenimiento.asc(), Activo.id.asc())
         return list(self._db.scalars(stmt).all())
 
     def get_sala(self, sala_id: int) -> Sala | None:

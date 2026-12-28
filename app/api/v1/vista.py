@@ -5,7 +5,7 @@ from datetime import date
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import require_permission
+from app.api.deps import require_permission, resolve_cine_scope
 from app.db.session import get_db
 from app.models.personal import Empleado
 from app.schemas.pos import (
@@ -33,12 +33,12 @@ def listar_funciones_vista(
     fecha: date | None = Query(default=None),
     solo_con_incidencia: bool = Query(default=False),
     limit: int = Query(default=200, ge=1, le=500),
-    _: Empleado = Depends(require_permission("sedes", "ver")),
+    current_user: Empleado = Depends(require_permission("sedes", "ver")),
     service: VistaOperacionesService = Depends(get_vista_ops_service),
 ) -> list[FuncionVistaRead]:
     """Lista funciones sincronizadas desde VISTA con ocupación y alertas de incidencias CMMS en sala."""
     return service.listar_funciones(
-        cine_id=cine_id,
+        cine_id=resolve_cine_scope(current_user, cine_id),
         fecha=fecha,
         solo_con_incidencia=solo_con_incidencia,
         limit=limit,
@@ -50,12 +50,12 @@ def obtener_taquilla_kpi(
     cine_id: int | None = Query(default=None, gt=0),
     fecha_desde: date | None = Query(default=None),
     fecha_hasta: date | None = Query(default=None),
-    _: Empleado = Depends(require_permission("sedes", "ver")),
+    current_user: Empleado = Depends(require_permission("sedes", "ver")),
     service: VistaOperacionesService = Depends(get_vista_ops_service),
 ) -> TaquillaKpiCircuitoResponse:
     """KPIs ejecutivos de Taquilla + Caramelería (Boletos, Ocupación, SPH USD y Strike Rate)."""
     return service.obtener_taquilla_kpi(
-        cine_id=cine_id,
+        cine_id=resolve_cine_scope(current_user, cine_id),
         fecha_desde=fecha_desde,
         fecha_hasta=fecha_hasta,
     )
@@ -65,11 +65,14 @@ def obtener_taquilla_kpi(
 def listar_recetas_bom(
     producto_padre_id: int | None = Query(default=None, gt=0),
     cine_id: int | None = Query(default=None, gt=0),
-    _: Empleado = Depends(require_permission("productos", "ver")),
+    current_user: Empleado = Depends(require_permission("productos", "ver")),
     service: VistaOperacionesService = Depends(get_vista_ops_service),
 ) -> list[RecetaBOMRead]:
     """Lista recetas y explosión de combos (BOM) para rebaje automático de ventas VISTA."""
-    return service.listar_recetas(producto_padre_id=producto_padre_id, cine_id=cine_id)
+    return service.listar_recetas(
+        producto_padre_id=producto_padre_id,
+        cine_id=resolve_cine_scope(current_user, cine_id),
+    )
 
 
 @router.post("/recetas", response_model=RecetaBOMRead, status_code=status.HTTP_201_CREATED)

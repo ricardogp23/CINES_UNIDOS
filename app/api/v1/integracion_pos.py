@@ -5,7 +5,7 @@ from fastapi import APIRouter, Body, Depends, Header, HTTPException, Query, stat
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app.api.deps import require_permission
+from app.api.deps import require_permission, resolve_cine_scope
 from app.core.config import settings
 from app.db.session import get_db
 from app.integration.vista.base import VistaConfigError, VistaFetchError
@@ -136,11 +136,15 @@ def listar_pendientes_pos(
     cine_id: int | None = Query(default=None, gt=0),
     estado_erp: str | None = Query(default=None),
     limit: int = Query(default=100, ge=1, le=500),
-    _: Empleado = Depends(require_permission("movimientos", "ver")),
+    current_user: Empleado = Depends(require_permission("movimientos", "ver")),
     vista_ops: VistaOperacionesService = Depends(get_vista_ops_service),
 ) -> PendientesPOSResponse:
     """Lista transacciones recibidas de VISTA con su estado de conciliación ERP y errores de stock/SKU."""
-    return vista_ops.listar_pendientes(cine_id=cine_id, estado_erp=estado_erp, limit=limit)
+    return vista_ops.listar_pendientes(
+        cine_id=resolve_cine_scope(current_user, cine_id),
+        estado_erp=estado_erp,
+        limit=limit,
+    )
 
 
 @router.post(

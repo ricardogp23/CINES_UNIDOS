@@ -3,7 +3,13 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, require_permission
+from app.api.deps import (
+    assert_incidencia_access,
+    assert_sala_access,
+    get_current_user,
+    require_permission,
+    resolve_cine_scope,
+)
 from app.db.session import get_db
 from app.models.personal import Empleado
 from app.schemas.common import PaginatedResponse
@@ -84,13 +90,15 @@ def exportar_incidencias(
     q: str | None = Query(default=None),
     fecha_desde: datetime | None = Query(default=None),
     fecha_hasta: datetime | None = Query(default=None),
-    _: Empleado = Depends(get_current_user),
+    current_user: Empleado = Depends(get_current_user),
+    db: Session = Depends(get_db),
     service: IncidenciaService = Depends(get_incidencia_service),
 ) -> Response:
     """Exporta incidencias filtradas a PDF membretado o Excel (.xlsx) corporativo Cines Unidos."""
+    assert_sala_access(db, current_user, sala_id)
     content, media_type, filename = service.exportar_incidencias(
         formato=formato,
-        cine_id=cine_id,
+        cine_id=resolve_cine_scope(current_user, cine_id),
         sala_id=sala_id,
         estado=estado,
         prioridad=prioridad,
@@ -115,10 +123,12 @@ def exportar_incidencias(
 )
 def crear_incidencia(
     payload: IncidenciaCreate,
-    _: Empleado = Depends(require_permission("incidencias", "crear")),
+    current_user: Empleado = Depends(require_permission("incidencias", "crear")),
+    db: Session = Depends(get_db),
     service: IncidenciaService = Depends(get_incidencia_service),
 ) -> IncidenciaRead:
     """Reporta una incidencia en una sala con equipos afectados, estatus inicial y bitácora."""
+    assert_sala_access(db, current_user, payload.sala_id)
     return service.reportar_incidencia(payload)
 
 
@@ -136,12 +146,14 @@ def listar_incidencias(
     fecha_hasta: datetime | None = Query(default=None, description="Fecha/hora final (ISO 8601)"),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
-    _: Empleado = Depends(get_current_user),
+    current_user: Empleado = Depends(get_current_user),
+    db: Session = Depends(get_db),
     service: IncidenciaService = Depends(get_incidencia_service),
 ) -> PaginatedResponse[IncidenciaRead]:
     """Lista incidencias con filtros por sede, sala, estatus configurable, prioridad, búsqueda y fechas."""
+    assert_sala_access(db, current_user, sala_id)
     return service.listar_incidencias(
-        cine_id=cine_id,
+        cine_id=resolve_cine_scope(current_user, cine_id),
         sala_id=sala_id,
         estado=estado,
         prioridad=prioridad,
@@ -159,10 +171,12 @@ def listar_incidencias(
 )
 def obtener_incidencia(
     incidencia_id: int,
-    _: Empleado = Depends(get_current_user),
+    current_user: Empleado = Depends(get_current_user),
+    db: Session = Depends(get_db),
     service: IncidenciaService = Depends(get_incidencia_service),
 ) -> IncidenciaDetalleRead:
     """Obtiene el detalle completo de una incidencia con su bitácora cronológica de acciones."""
+    assert_incidencia_access(db, current_user, incidencia_id)
     return service.obtener_incidencia(incidencia_id)
 
 
@@ -174,9 +188,11 @@ def actualizar_incidencia(
     incidencia_id: int,
     payload: IncidenciaUpdate,
     current_user: Empleado = Depends(require_permission("incidencias", "cambiar_estado")),
+    db: Session = Depends(get_db),
     service: IncidenciaService = Depends(get_incidencia_service),
 ) -> IncidenciaDetalleRead:
     """Actualiza estatus configurable, prioridad, responsable o datos y registra cada acción en bitácora."""
+    assert_incidencia_access(db, current_user, incidencia_id)
     return service.actualizar_incidencia(incidencia_id, payload, actor=current_user)
 
 
@@ -187,9 +203,11 @@ def actualizar_incidencia(
 def eliminar_incidencia(
     incidencia_id: int,
     current_user: Empleado = Depends(get_current_user),
+    db: Session = Depends(get_db),
     service: IncidenciaService = Depends(get_incidencia_service),
 ) -> Response:
     """Elimina una incidencia y su bitácora (solo rol gerente)."""
+    assert_incidencia_access(db, current_user, incidencia_id)
     service.eliminar_incidencia(incidencia_id, actor=current_user)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -203,9 +221,11 @@ def agregar_nota_bitacora(
     incidencia_id: int,
     payload: IncidenciaBitacoraCreate,
     current_user: Empleado = Depends(get_current_user),
+    db: Session = Depends(get_db),
     service: IncidenciaService = Depends(get_incidencia_service),
 ) -> IncidenciaBitacoraRead:
     """Registra una nueva nota operativa o acción en la bitácora cronológica de la incidencia."""
+    assert_incidencia_access(db, current_user, incidencia_id)
     return service.agregar_nota_bitacora(incidencia_id, payload, actor=current_user)
 
 
@@ -217,8 +237,10 @@ def listar_incidencias_por_sala(
     sala_id: int,
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
-    _: Empleado = Depends(get_current_user),
+    current_user: Empleado = Depends(get_current_user),
+    db: Session = Depends(get_db),
     service: IncidenciaService = Depends(get_incidencia_service),
 ) -> PaginatedResponse[IncidenciaRead]:
     """Lista las incidencias registradas para una sala específica."""
+    assert_sala_access(db, current_user, sala_id)
     return service.listar_por_sala(sala_id=sala_id, limit=limit, offset=offset)

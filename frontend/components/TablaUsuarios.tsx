@@ -5,6 +5,7 @@ import type { Usuario } from "@/types";
 
 interface TablaUsuariosProps {
   usuarios: Usuario[];
+  sedePorId: Map<number, string>;
   busyId: number | null;
   onEditar: (usuario: Usuario) => void;
   onToggleActivo: (usuario: Usuario) => void;
@@ -14,6 +15,7 @@ interface TablaUsuariosProps {
 
 export function TablaUsuarios({
   usuarios,
+  sedePorId,
   busyId,
   onEditar,
   onToggleActivo,
@@ -36,6 +38,7 @@ export function TablaUsuarios({
             <th className="px-4 py-3">Nombre</th>
             <th className="px-4 py-3">Email</th>
             <th className="px-4 py-3">Rol</th>
+            <th className="px-4 py-3">Alcance / Sede</th>
             <th className="px-4 py-3">Estado</th>
             <th className="px-4 py-3 text-right">Acciones</th>
           </tr>
@@ -43,6 +46,8 @@ export function TablaUsuarios({
         <tbody className="divide-y divide-subtle">
           {usuarios.map((u) => {
             const isBusy = busyId === u.id;
+            const esCorp = u.cine_id == null;
+            const nombreSede = u.cine_id != null ? (sedePorId.get(u.cine_id) ?? `Sede #${u.cine_id}`) : null;
             return (
               <tr key={u.id} className="hover:bg-page">
                 <td className="px-4 py-3 font-semibold text-heading">
@@ -59,6 +64,19 @@ export function TablaUsuarios({
                   <span className="inline-flex items-center rounded-sm border border-subtle bg-page px-2 py-0.5 text-small font-semibold text-heading">
                     {ROL_LABEL[u.rol]}
                   </span>
+                </td>
+                <td className="px-4 py-3">
+                  {esCorp ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-sm border border-primary/40 bg-page px-2 py-0.5 text-small font-semibold text-primary-ink">
+                      <span aria-hidden="true">◆</span>
+                      Corporativo
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 rounded-sm border border-subtle bg-page px-2 py-0.5 text-small font-medium text-heading">
+                      <span aria-hidden="true" className="text-muted">●</span>
+                      {nombreSede}
+                    </span>
+                  )}
                 </td>
                 <td className="px-4 py-3">
                   {u.activo ? (

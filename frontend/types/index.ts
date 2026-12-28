@@ -175,8 +175,22 @@ export interface LoginResponse {
   token_type: string;
   rol: Rol;
   nombre: string;
+  cine_id?: number | null;
+  cine_nombre?: string | null;
   debe_cambiar_password?: boolean;
   permisos_efectivos?: Record<string, string[]>;
+}
+
+/** AuthMeResponse de GET /v1/auth/me */
+export interface AuthMeResponse {
+  id: number;
+  nombre: string;
+  email: string;
+  rol: Rol;
+  cine_id: number | null;
+  cine_nombre: string | null;
+  debe_cambiar_password: boolean;
+  permisos_efectivos: Record<string, string[]>;
 }
 
 /** PaginatedResponse[T] */
@@ -192,6 +206,8 @@ export interface SessionUser {
   id: number;
   nombre: string;
   rol: Rol;
+  cine_id: number | null;
+  cine_nombre?: string | null;
   debe_cambiar_password?: boolean;
   permisos_efectivos?: Record<string, string[]>;
 }

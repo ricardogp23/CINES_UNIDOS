@@ -3,7 +3,14 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, require_permission, require_roles
+from app.api.deps import (
+    assert_almacen_access,
+    assert_documento_access,
+    get_current_user,
+    require_permission,
+    require_roles,
+    resolve_cine_scope,
+)
 from app.db.session import get_db
 from app.models.enums import (
     EstadoDocumentoInventario,
@@ -46,12 +53,12 @@ def listar_almacenes(
     incluir_virtuales: bool = Query(default=False),
     incluir_transito: bool = Query(default=True),
     solo_activos: bool = Query(default=True),
-    _: Empleado = Depends(get_current_user),
+    current_user: Empleado = Depends(get_current_user),
     service: InventarioERPService = Depends(get_erp_service),
 ) -> list[AlmacenRead]:
     """Lista almacenes por sede con stock y valorización USD/Bs."""
     return service.listar_almacenes(
-        cine_id=cine_id,
+        cine_id=resolve_cine_scope(current_user, cine_id),
         incluir_virtuales=incluir_virtuales,
         incluir_transito=incluir_transito,
         solo_activos=solo_activos,
@@ -102,11 +109,11 @@ def obtener_auditoria_transito(
 @router.get("/resumen", response_model=ResumenInventarioERP)
 def obtener_resumen_inventario(
     cine_id: int | None = Query(default=None, gt=0),
-    _: Empleado = Depends(get_current_user),
+    current_user: Empleado = Depends(get_current_user),
     service: InventarioERPService = Depends(get_erp_service),
 ) -> ResumenInventarioERP:
     """Devuelve la valorización exacta en sedes, inventario en tránsito y total empresa (USD y Bs.)."""
-    return service.obtener_resumen_erp(cine_id=cine_id)
+    return service.obtener_resumen_erp(cine_id=resolve_cine_scope(current_user, cine_id))
 
 
 # --- Existencias por Almacén (Quants) ---
@@ -121,12 +128,14 @@ def listar_existencias(
     incluir_transito: bool = Query(default=True),
     limit: int = Query(default=100, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
-    _: Empleado = Depends(get_current_user),
+    current_user: Empleado = Depends(get_current_user),
+    db: Session = Depends(get_db),
     service: InventarioERPService = Depends(get_erp_service),
 ) -> PaginatedResponse[StockAlmacenRead]:
     """Lista existencias exactas por almacén, producto y lote."""
+    assert_almacen_access(db, current_user, almacen_id)
     return service.listar_existencias(
-        cine_id=cine_id,
+        cine_id=resolve_cine_scope(current_user, cine_id),
         almacen_id=almacen_id,
         q=q,
         solo_con_stock=solo_con_stock,
@@ -148,12 +157,14 @@ def listar_documentos(
     q: str | None = Query(default=None),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
-    _: Empleado = Depends(get_current_user),
+    current_user: Empleado = Depends(get_current_user),
+    db: Session = Depends(get_db),
     service: InventarioERPService = Depends(get_erp_service),
 ) -> PaginatedResponse[DocumentoInventarioRead]:
     """Lista documentos de inventario con filtros por sede, almacén, tipo y estado."""
+    assert_almacen_access(db, current_user, almacen_id)
     return service.listar_documentos(
-        cine_id=cine_id,
+        cine_id=resolve_cine_scope(current_user, cine_id),
         almacen_id=almacen_id,
         tipo_operacion=tipo_operacion,
         estado=estado,
@@ -166,10 +177,12 @@ def listar_documentos(
 @router.get("/documentos/{documento_id}", response_model=DocumentoInventarioRead)
 def obtener_documento(
     documento_id: int,
-    _: Empleado = Depends(get_current_user),
+    current_user: Empleado = Depends(get_current_user),
+    db: Session = Depends(get_db),
     service: InventarioERPService = Depends(get_erp_service),
 ) -> DocumentoInventarioRead:
     """Obtiene el detalle completo de un documento de inventario y sus líneas."""
+    assert_documento_access(db, current_user, documento_id)
     return service.obtener_documento(documento_id)
 
 
@@ -177,9 +190,17 @@ def obtener_documento(
 def crear_documento(
     payload: DocumentoInventarioCreate,
     current_user: Empleado = Depends(require_permission("movimientos", "crear")),
+    db: Session = Depends(get_db),
     service: InventarioERPService = Depends(get_erp_service),
 ) -> DocumentoInventarioRead:
     """Crea y opcionalmente valida/despacha a tránsito un documento multi-producto."""
+    if current_user.cine_id is not None:
+        if payload.tipo_operacion != TipoOperacionInventario.TRANSFERENCIA:
+            assert_almacen_access(db, current_user, payload.almacen_origen_id)
+            assert_almacen_access(db, current_user, payload.almacen_destino_id)
+        else:
+            # En transferencia inter-sede, al menos el almacén origen debe ser de su sede
+            assert_almacen_access(db, current_user, payload.almacen_origen_id)
     return service.crear_documento(payload, actor=current_user)
 
 
@@ -187,9 +208,11 @@ def crear_documento(
 def validar_documento(
     documento_id: int,
     current_user: Empleado = Depends(require_permission("movimientos", "crear")),
+    db: Session = Depends(get_db),
     service: InventarioERPService = Depends(get_erp_service),
 ) -> DocumentoInventarioRead:
     """Valida un documento en borrador (afecta stock o despacha a inventario en tránsito)."""
+    assert_documento_access(db, current_user, documento_id)
     return service.validar_documento(documento_id, actor=current_user)
 
 
@@ -198,9 +221,11 @@ def recibir_transito(
     documento_id: int,
     payload: RecepcionTransitoRequest,
     current_user: Empleado = Depends(require_permission("movimientos", "crear")),
+    db: Session = Depends(get_db),
     service: InventarioERPService = Depends(get_erp_service),
 ) -> DocumentoInventarioRead:
     """Confirma recepción física desde TRN-CIRCUITO al almacén destino (con soporte de mermas en ruta)."""
+    assert_documento_access(db, current_user, documento_id)
     return service.recibir_transito(documento_id, payload, actor=current_user)
 
 
@@ -209,9 +234,11 @@ def reversar_documento(
     documento_id: int,
     payload: ReversoDocumentoRequest,
     current_user: Empleado = Depends(require_roles([RolEmpleado.GERENTE, RolEmpleado.SISTEMA])),
+    db: Session = Depends(get_db),
     service: InventarioERPService = Depends(get_erp_service),
 ) -> DocumentoInventarioRead:
     """Anula un documento mediante contra-asiento inmutable (código SAP 102)."""
+    assert_documento_access(db, current_user, documento_id)
     return service.reversar_documento(documento_id, payload, actor=current_user)
 
 
@@ -221,9 +248,11 @@ def reversar_documento(
 def aplicar_conteo_fisico(
     payload: ConteoFisicoRequest,
     current_user: Empleado = Depends(require_roles([RolEmpleado.SUPERVISOR, RolEmpleado.GERENTE, RolEmpleado.SISTEMA])),
+    db: Session = Depends(get_db),
     service: InventarioERPService = Depends(get_erp_service),
 ) -> ConteoFisicoResultado:
     """Aplica un conteo físico por almacén y genera el documento de ajuste 701/702."""
+    assert_almacen_access(db, current_user, payload.almacen_id)
     return service.aplicar_conteo_fisico(payload, actor=current_user)
 
 
@@ -241,12 +270,14 @@ def listar_kardex(
     q: str | None = Query(default=None),
     limit: int = Query(default=80, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
-    _: Empleado = Depends(get_current_user),
+    current_user: Empleado = Depends(get_current_user),
+    db: Session = Depends(get_db),
     service: InventarioERPService = Depends(get_erp_service),
 ) -> PaginatedResponse[KardexMovimientoRead]:
     """Consulta el libro mayor (Kardex) inmutable con saldos antes y después por almacén."""
+    assert_almacen_access(db, current_user, almacen_id)
     return service.listar_kardex(
-        cine_id=cine_id,
+        cine_id=resolve_cine_scope(current_user, cine_id),
         almacen_id=almacen_id,
         producto_id=producto_id,
         codigo_movimiento=codigo_movimiento,

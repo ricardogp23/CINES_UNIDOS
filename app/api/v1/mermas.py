@@ -5,7 +5,12 @@ from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, require_permission
+from app.api.deps import (
+    assert_cine_access,
+    get_current_user,
+    require_permission,
+    resolve_cine_scope,
+)
 from app.db.session import get_db
 from app.models.personal import Empleado
 from app.schemas.mermas import (
@@ -37,13 +42,13 @@ def obtener_resumen_mermas(
     fecha_hasta: date | None = Query(default=None),
     cine_id: int | None = Query(default=None, gt=0),
     categoria: str | None = Query(default=None),
-    _: Empleado = Depends(require_permission("sedes", "ver")),
+    current_user: Empleado = Depends(require_permission("sedes", "ver")),
     service: MermasService = Depends(get_mermas_service),
 ) -> MermasDashboardResumenOut:
     return service.obtener_resumen(
         fecha_desde=fecha_desde,
         fecha_hasta=fecha_hasta,
-        cine_id=cine_id,
+        cine_id=resolve_cine_scope(current_user, cine_id),
         categoria=categoria,
     )
 
@@ -111,13 +116,13 @@ def listar_mermas_operativas(
     causa: str | None = Query(default=None),
     turno: str | None = Query(default=None),
     insumo_id: int | None = Query(default=None, gt=0),
-    _: Empleado = Depends(require_permission("sedes", "ver")),
+    current_user: Empleado = Depends(require_permission("sedes", "ver")),
     service: MermasService = Depends(get_mermas_service),
 ) -> list[MermaOperativaOut]:
     return service.listar_mermas(
         fecha_desde=fecha_desde,
         fecha_hasta=fecha_hasta,
-        cine_id=cine_id,
+        cine_id=resolve_cine_scope(current_user, cine_id),
         causa=causa,
         turno=turno,
         insumo_id=insumo_id,
@@ -130,6 +135,7 @@ def registrar_merma_operativa(
     current_user: Empleado = Depends(get_current_user),
     service: MermasService = Depends(get_mermas_service),
 ) -> MermaOperativaOut:
+    assert_cine_access(current_user, payload.cine_id)
     try:
         return service.registrar_merma(payload, actor=current_user)
     except ValueError as exc:
@@ -142,13 +148,13 @@ def listar_cierres_teorico_real(
     fecha_hasta: date | None = Query(default=None),
     cine_id: int | None = Query(default=None, gt=0),
     insumo_id: int | None = Query(default=None, gt=0),
-    _: Empleado = Depends(require_permission("sedes", "ver")),
+    current_user: Empleado = Depends(require_permission("sedes", "ver")),
     service: MermasService = Depends(get_mermas_service),
 ) -> list[CierreTeoricoRealOut]:
     return service.listar_cierres(
         fecha_desde=fecha_desde,
         fecha_hasta=fecha_hasta,
-        cine_id=cine_id,
+        cine_id=resolve_cine_scope(current_user, cine_id),
         insumo_id=insumo_id,
     )
 
@@ -159,6 +165,7 @@ def registrar_cierre_teorico_real(
     current_user: Empleado = Depends(get_current_user),
     service: MermasService = Depends(get_mermas_service),
 ) -> CierreTeoricoRealOut:
+    assert_cine_access(current_user, payload.cine_id)
     try:
         return service.registrar_cierre(payload, actor=current_user)
     except ValueError as exc:
@@ -177,7 +184,7 @@ def descargar_reporte_mermas_pdf(
     content, media_type, filename = service.exportar_pdf(
         fecha_desde=fecha_desde,
         fecha_hasta=fecha_hasta,
-        cine_id=cine_id,
+        cine_id=resolve_cine_scope(current_user, cine_id),
         categoria=categoria,
         actor=current_user,
     )
@@ -194,13 +201,13 @@ def descargar_reporte_mermas_excel(
     fecha_hasta: date | None = Query(default=None),
     cine_id: int | None = Query(default=None, gt=0),
     categoria: str | None = Query(default=None),
-    _: Empleado = Depends(get_current_user),
+    current_user: Empleado = Depends(get_current_user),
     service: MermasService = Depends(get_mermas_service),
 ) -> Response:
     content, media_type, filename = service.exportar_excel(
         fecha_desde=fecha_desde,
         fecha_hasta=fecha_hasta,
-        cine_id=cine_id,
+        cine_id=resolve_cine_scope(current_user, cine_id),
         categoria=categoria,
     )
     return Response(

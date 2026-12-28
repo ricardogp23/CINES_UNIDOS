@@ -59,6 +59,7 @@ class OrdenTrabajoService:
     def listar_ordenes(
         self,
         *,
+        cine_id: int | None = None,
         estado: EstadoOrdenTrabajo | None = None,
         activo_id: int | None = None,
         tecnico_id: int | None = None,
@@ -74,6 +75,7 @@ class OrdenTrabajoService:
             )
 
         ordenes, total = self._repository.list_with_filters(
+            cine_id=cine_id,
             estado=estado,
             activo_id=activo_id,
             tecnico_id=tecnico_id,
@@ -205,11 +207,11 @@ class OrdenTrabajoService:
         self._repository.refresh(actualizada)
         return OrdenTrabajoRead.model_validate(actualizada)
 
-    def generar_ordenes_preventivas(self) -> GenerarPreventivasResponse:
+    def generar_ordenes_preventivas(self, *, cine_id: int | None = None) -> GenerarPreventivasResponse:
         """Crea órdenes preventivas pendientes para activos vencidos o próximos (<= 7 días) sin duplicar."""
         ahora = datetime.now(timezone.utc)
         limite = ahora + timedelta(days=VENTANA_GENERACION_PREVENTIVA_DIAS)
-        activos = self._activo_repository.list_vencidos_o_proximos(hasta=limite)
+        activos = self._activo_repository.list_vencidos_o_proximos(hasta=limite, cine_id=cine_id)
 
         creadas: list[OrdenTrabajoRead] = []
         omitidos = 0

@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.models.enums import EstadoOrdenTrabajo
 from app.models.mantenimiento import Activo, OrdenDeTrabajo
+from app.models.operaciones import Sala
 from app.models.personal import Empleado
 from app.repositories.base import BaseRepository
 
@@ -20,6 +21,7 @@ class OrdenTrabajoRepository(BaseRepository[OrdenDeTrabajo]):
     def list_with_filters(
         self,
         *,
+        cine_id: int | None = None,
         estado: EstadoOrdenTrabajo | None = None,
         activo_id: int | None = None,
         tecnico_id: int | None = None,
@@ -29,6 +31,8 @@ class OrdenTrabajoRepository(BaseRepository[OrdenDeTrabajo]):
         offset: int = 0,
     ) -> tuple[list[OrdenDeTrabajo], int]:
         filters = []
+        if cine_id is not None:
+            filters.append(Sala.cine_id == cine_id)
         if estado is not None:
             filters.append(OrdenDeTrabajo.estado == estado)
         if activo_id is not None:
@@ -40,16 +44,34 @@ class OrdenTrabajoRepository(BaseRepository[OrdenDeTrabajo]):
         if fecha_hasta is not None:
             filters.append(OrdenDeTrabajo.fecha_programada <= fecha_hasta)
 
-        count_stmt = select(func.count()).select_from(OrdenDeTrabajo).where(*filters)
-        total = int(self._db.scalar(count_stmt) or 0)
+        if cine_id is not None:
+            count_stmt = (
+                select(func.count())
+                .select_from(OrdenDeTrabajo)
+                .join(Activo, OrdenDeTrabajo.activo_id == Activo.id)
+                .join(Sala, Activo.sala_id == Sala.id)
+                .where(*filters)
+            )
+            items_stmt = (
+                select(OrdenDeTrabajo)
+                .join(Activo, OrdenDeTrabajo.activo_id == Activo.id)
+                .join(Sala, Activo.sala_id == Sala.id)
+                .where(*filters)
+                .order_by(OrdenDeTrabajo.fecha_programada.desc(), OrdenDeTrabajo.id.desc())
+                .limit(limit)
+                .offset(offset)
+            )
+        else:
+            count_stmt = select(func.count()).select_from(OrdenDeTrabajo).where(*filters)
+            items_stmt = (
+                select(OrdenDeTrabajo)
+                .where(*filters)
+                .order_by(OrdenDeTrabajo.fecha_programada.desc(), OrdenDeTrabajo.id.desc())
+                .limit(limit)
+                .offset(offset)
+            )
 
-        items_stmt = (
-            select(OrdenDeTrabajo)
-            .where(*filters)
-            .order_by(OrdenDeTrabajo.fecha_programada.desc(), OrdenDeTrabajo.id.desc())
-            .limit(limit)
-            .offset(offset)
-        )
+        total = int(self._db.scalar(count_stmt) or 0)
         items = list(self._db.scalars(items_stmt).all())
         return items, total
 

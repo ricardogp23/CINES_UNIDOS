@@ -23,10 +23,12 @@ class EmpleadoRepository(BaseRepository[Empleado]):
         nombre: str,
         email: str,
         rol: RolEmpleado,
+        cine_id: int | None = None,
         password_hash: str | None = None,
         activo: bool = True,
     ) -> Empleado:
         empleado = Empleado(
+            cine_id=cine_id,
             nombre=nombre,
             email=email,
             rol=rol,
@@ -62,7 +64,7 @@ class EmpleadoRepository(BaseRepository[Empleado]):
                 .join(Sala, Turno.sala_id == Sala.id)
                 .where(Turno.empleado_id == Empleado.id, Sala.cine_id == cine_id)
             )
-            filters.append(exists(cine_subq))
+            filters.append(or_(Empleado.cine_id == cine_id, exists(cine_subq)))
 
         count_stmt = select(func.count()).select_from(Empleado).where(*filters)
         total = int(self._db.scalar(count_stmt) or 0)
@@ -85,6 +87,8 @@ class EmpleadoRepository(BaseRepository[Empleado]):
         email: str | None = None,
         rol: RolEmpleado | None = None,
         activo: bool | None = None,
+        cine_id: int | None = None,
+        update_cine_id: bool = False,
     ) -> Empleado:
         if nombre is not None:
             empleado.nombre = nombre
@@ -94,6 +98,8 @@ class EmpleadoRepository(BaseRepository[Empleado]):
             empleado.rol = rol
         if activo is not None:
             empleado.activo = activo
+        if update_cine_id:
+            empleado.cine_id = cine_id
 
         self._db.add(empleado)
         self._db.commit()

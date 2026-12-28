@@ -42,7 +42,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuth();
-  const { sedes, sedeActivaId, setSedeActivaId } = useSedeActiva();
+  const { sedes, sedeActivaId, sedeActiva, esCorporativo, setSedeActivaId } = useSedeActiva();
   const { isDark, toggleTheme } = useTheme();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -253,27 +253,55 @@ export function AppShell({ children }: { children: ReactNode }) {
               </kbd>
             </button>
 
-            {sedes.length > 0 && (
-              <div className="hidden items-center sm:flex">
-                <label htmlFor="sede-activa-global" className="sr-only">
-                  Sede activa del circuito
-                </label>
-                <select
-                  id="sede-activa-global"
-                  value={sedeActivaId ?? ""}
-                  onChange={(event) =>
-                    setSedeActivaId(event.target.value ? Number(event.target.value) : null)
-                  }
-                  className="h-9 max-w-48 rounded-sm border border-subtle bg-page px-3 text-small font-medium text-heading"
+            {esCorporativo ? (
+              sedes.length > 0 && (
+                <div className="hidden items-center sm:flex">
+                  <label htmlFor="sede-activa-global" className="sr-only">
+                    Alcance o sede activa del circuito
+                  </label>
+                  <select
+                    id="sede-activa-global"
+                    value={sedeActivaId ?? ""}
+                    onChange={(event) =>
+                      setSedeActivaId(event.target.value ? Number(event.target.value) : null)
+                    }
+                    className="h-9 max-w-56 rounded-sm border border-subtle bg-page px-3 text-small font-medium text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                  >
+                    <option value="">Corporativo · Todas ({sedes.length})</option>
+                    {sedes.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.nombre}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )
+            ) : (
+              user && (
+                <div
+                  title="Usuario con acceso exclusivo a esta sede"
+                  className="hidden h-9 items-center gap-2 rounded-sm border border-subtle bg-page px-3 text-small font-semibold text-heading sm:inline-flex"
                 >
-                  <option value="">Todas las sedes ({sedes.length})</option>
-                  {sedes.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.nombre}
-                    </option>
-                  ))}
-                </select>
-              </div>
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                    className="shrink-0 text-primary-ink"
+                  >
+                    <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                    <circle cx="12" cy="10" r="3" />
+                  </svg>
+                  <span className="max-w-44 truncate">
+                    {sedeActiva?.nombre ?? user.cine_nombre ?? "Sede asignada"}
+                  </span>
+                </div>
+              )
             )}
 
             {sinRed && (
@@ -347,7 +375,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <p className="max-w-44 truncate text-small font-semibold text-heading">
                       {user.nombre}
                     </p>
-                    <p className="text-small text-muted">{ROL_LABEL[user.rol]}</p>
+                    <p className="max-w-44 truncate text-small text-muted">
+                      {ROL_LABEL[user.rol]} ·{" "}
+                      {esCorporativo
+                        ? "Corporativo"
+                        : (sedeActiva?.nombre ?? user.cine_nombre ?? "Sede")}
+                    </p>
                   </div>
                 </div>
 
@@ -381,27 +414,38 @@ export function AppShell({ children }: { children: ReactNode }) {
         </header>
 
         {/* Barra móvil de selección de sede (visible en celulares < 640px) */}
-        {sedes.length > 0 && (
-          <div className="flex flex-shrink-0 items-center gap-2 border-b border-subtle bg-surface px-4 py-2 sm:hidden">
-            <label htmlFor="sede-activa-mobile" className="shrink-0 text-small font-medium text-muted">
-              Sede:
-            </label>
-            <select
-              id="sede-activa-mobile"
-              value={sedeActivaId ?? ""}
-              onChange={(event) =>
-                setSedeActivaId(event.target.value ? Number(event.target.value) : null)
-              }
-              className="h-9 min-w-0 flex-1 rounded-sm border border-subtle bg-page px-3 text-control font-medium text-heading"
-            >
-              <option value="">Todas las sedes ({sedes.length})</option>
-              {sedes.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.nombre}
-                </option>
-              ))}
-            </select>
-          </div>
+        {esCorporativo ? (
+          sedes.length > 0 && (
+            <div className="flex flex-shrink-0 items-center gap-2 border-b border-subtle bg-surface px-4 py-2 sm:hidden">
+              <label htmlFor="sede-activa-mobile" className="shrink-0 text-small font-medium text-muted">
+                Alcance:
+              </label>
+              <select
+                id="sede-activa-mobile"
+                value={sedeActivaId ?? ""}
+                onChange={(event) =>
+                  setSedeActivaId(event.target.value ? Number(event.target.value) : null)
+                }
+                className="h-9 min-w-0 flex-1 rounded-sm border border-subtle bg-page px-3 text-control font-medium text-heading"
+              >
+                <option value="">Corporativo · Todas ({sedes.length})</option>
+                {sedes.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.nombre}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )
+        ) : (
+          user && (
+            <div className="flex flex-shrink-0 items-center justify-between gap-2 border-b border-subtle bg-surface px-4 py-2 text-small sm:hidden">
+              <span className="font-medium text-muted">Sede asignada:</span>
+              <span className="truncate font-semibold text-heading">
+                {sedeActiva?.nombre ?? user.cine_nombre ?? "Sede asignada"}
+              </span>
+            </div>
+          )
         )}
 
         <main

@@ -5,7 +5,7 @@ from datetime import date
 from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, require_permission
+from app.api.deps import get_current_user, require_permission, resolve_cine_scope
 from app.db.session import get_db
 from app.models.personal import Empleado
 from app.schemas.facturacion import (
@@ -32,14 +32,14 @@ def facturacion_taquilla(
     fecha_desde: date | None = Query(default=None),
     fecha_hasta: date | None = Query(default=None),
     cine_id: int | None = Query(default=None, gt=0),
-    _: Empleado = Depends(require_permission("sedes", "ver")),
+    current_user: Empleado = Depends(require_permission("sedes", "ver")),
     service: FacturacionService = Depends(get_facturacion_service),
 ) -> FacturacionTaquillaResponse:
     """Insights de facturación en Taquilla (USD y Bs. Con IVA 16% y Sin IVA), L-D, horarios y tiendas."""
     return service.obtener_taquilla(
         fecha_desde=fecha_desde,
         fecha_hasta=fecha_hasta,
-        cine_id=cine_id,
+        cine_id=resolve_cine_scope(current_user, cine_id),
     )
 
 
@@ -48,14 +48,14 @@ def facturacion_carameleria(
     fecha_desde: date | None = Query(default=None),
     fecha_hasta: date | None = Query(default=None),
     cine_id: int | None = Query(default=None, gt=0),
-    _: Empleado = Depends(require_permission("productos", "ver")),
+    current_user: Empleado = Depends(require_permission("productos", "ver")),
     service: FacturacionService = Depends(get_facturacion_service),
 ) -> FacturacionCarameleriaResponse:
     """Insights de facturación en Caramelería (USD y Bs. Con IVA 16% y Sin IVA), L-D, horarios, tiendas y top SKUs."""
     return service.obtener_carameleria(
         fecha_desde=fecha_desde,
         fecha_hasta=fecha_hasta,
-        cine_id=cine_id,
+        cine_id=resolve_cine_scope(current_user, cine_id),
     )
 
 
@@ -64,14 +64,14 @@ def facturacion_peliculas(
     fecha_desde: date | None = Query(default=None),
     fecha_hasta: date | None = Query(default=None),
     cine_id: int | None = Query(default=None, gt=0),
-    _: Empleado = Depends(require_permission("sedes", "ver")),
+    current_user: Empleado = Depends(require_permission("sedes", "ver")),
     service: FacturacionService = Depends(get_facturacion_service),
 ) -> FacturacionPeliculasResponse:
     """Facturación de taquilla agrupada por película con desglose fiscal USD/Bs. y ocupación."""
     return service.obtener_peliculas(
         fecha_desde=fecha_desde,
         fecha_hasta=fecha_hasta,
-        cine_id=cine_id,
+        cine_id=resolve_cine_scope(current_user, cine_id),
     )
 
 
@@ -89,7 +89,7 @@ def exportar_facturacion_pdf(
         vista=vista,
         fecha_desde=fecha_desde,
         fecha_hasta=fecha_hasta,
-        cine_id=cine_id,
+        cine_id=resolve_cine_scope(current_user, cine_id),
         actor=current_user,
     )
     return Response(

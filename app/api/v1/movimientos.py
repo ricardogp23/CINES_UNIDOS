@@ -3,7 +3,12 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, require_permission
+from app.api.deps import (
+    assert_producto_access,
+    get_current_user,
+    require_permission,
+    resolve_cine_scope,
+)
 from app.db.session import get_db
 from app.models.enums import TipoMovimiento
 from app.models.personal import Empleado
@@ -25,10 +30,12 @@ def get_movimiento_service(db: Session = Depends(get_db)) -> MovimientoService:
 )
 def registrar_movimiento(
     payload: MovimientoCreate,
-    _: Empleado = Depends(require_permission("movimientos", "crear")),
+    current_user: Empleado = Depends(require_permission("movimientos", "crear")),
+    db: Session = Depends(get_db),
     service: MovimientoService = Depends(get_movimiento_service),
 ) -> MovimientoRead:
     """Registra un movimiento de inventario y actualiza stock_actual de forma atómica."""
+    assert_producto_access(db, current_user, payload.producto_id)
     return service.registrar_movimiento(payload)
 
 
@@ -45,12 +52,15 @@ def listar_movimientos(
     fecha_hasta: datetime | None = Query(default=None, description="Fecha final (ISO 8601 UTC)"),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
-    _: Empleado = Depends(get_current_user),
+    current_user: Empleado = Depends(get_current_user),
+    db: Session = Depends(get_db),
     service: MovimientoService = Depends(get_movimiento_service),
 ) -> PaginatedResponse[MovimientoRead]:
     """Lista movimientos de inventario con filtros por sede, producto, tipo, empleado y fechas."""
+    if producto_id is not None:
+        assert_producto_access(db, current_user, producto_id)
     return service.listar_movimientos(
-        cine_id=cine_id,
+        cine_id=resolve_cine_scope(current_user, cine_id),
         producto_id=producto_id,
         tipo=tipo,
         empleado_id=empleado_id,

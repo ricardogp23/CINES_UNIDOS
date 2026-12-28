@@ -147,3 +147,195 @@ def require_roles(roles: Sequence[RolEmpleado | str]) -> Callable[[Empleado], Em
         return current_user
 
     return _role_checker
+
+
+# --- Alcance multi-sede vs. Corporativo (cine_id = None => Corporativo) ---
+
+
+def is_corporativo(user: Empleado) -> bool:
+    """True si el usuario tiene acceso corporativo (todas las sedes)."""
+    return user.cine_id is None
+
+
+def resolve_cine_scope(user: Empleado, requested_cine_id: int | None) -> int | None:
+    """Devuelve el cine_id efectivo para consultas/reportes según el alcance del usuario.
+
+    - Usuario corporativo (`cine_id is None`): respeta el `requested_cine_id` (o `None` para todas).
+    - Usuario asignado a una sede (`cine_id is not None`): siempre fuerza su `user.cine_id`.
+    """
+    if user.cine_id is not None:
+        return user.cine_id
+    return requested_cine_id
+
+
+def assert_corporativo(user: Empleado, detail: str | None = None) -> None:
+    """Exige acceso corporativo para operaciones globales del circuito."""
+    if user.cine_id is not None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=detail or "Esta acción está restringida a usuarios con acceso corporativo.",
+        )
+
+
+def assert_cine_access(
+    user: Empleado,
+    target_cine_id: int | None,
+    detail: str | None = None,
+) -> None:
+    """Valida que un usuario asignado a sede solo opere sobre su propia sede."""
+    if user.cine_id is None:
+        return
+    if target_cine_id != user.cine_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=detail or "No tiene permisos para acceder o modificar información de otra sede.",
+        )
+
+
+def assert_sala_access(db: Session, user: Empleado, sala_id: int | None) -> None:
+    """Valida que la sala pertenezca a la sede del usuario (si el usuario es de sede)."""
+    if user.cine_id is None or sala_id is None:
+        return
+    from app.models.operaciones import Sala
+
+    sala = db.get(Sala, sala_id)
+    if sala is not None and sala.cine_id != user.cine_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No tiene permisos para operar en salas de otra sede.",
+        )
+
+
+def assert_almacen_access(db: Session, user: Empleado, almacen_id: int | None) -> None:
+    """Valida acceso a un almacén físico cuando el usuario está restringido a una sede."""
+    if user.cine_id is None or almacen_id is None:
+        return
+    from app.models.inventario import Almacen
+
+    almacen = db.get(Almacen, almacen_id)
+    if (
+        almacen is not None
+        and not almacen.es_virtual
+        and not almacen.es_transito
+        and almacen.cine_id is not None
+        and almacen.cine_id != user.cine_id
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No tiene permisos para operar en almacenes de otra sede.",
+        )
+
+
+def assert_producto_access(db: Session, user: Empleado, producto_id: int) -> None:
+    """Valida que un producto asignado a sede pertenezca a la sede del usuario."""
+    if user.cine_id is None:
+        return
+    from app.models.inventario import Producto
+
+    producto = db.get(Producto, producto_id)
+    if producto is not None and producto.cine_id is not None and producto.cine_id != user.cine_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No tiene permisos para acceder a productos de otra sede.",
+        )
+
+
+def assert_incidencia_access(db: Session, user: Empleado, incidencia_id: int) -> None:
+    """Valida que la incidencia pertenezca a una sala de la sede del usuario."""
+    if user.cine_id is None:
+        return
+    from app.models.operaciones import Incidencia, Sala
+
+    incidencia = db.get(Incidencia, incidencia_id)
+    if incidencia is None:
+        return
+    sala = db.get(Sala, incidencia.sala_id)
+    if sala is not None and sala.cine_id != user.cine_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No tiene permisos para acceder a incidencias de otra sede.",
+        )
+
+
+def assert_activo_access(db: Session, user: Empleado, activo_id: int) -> None:
+    """Valida que el activo pertenezca a una sala de la sede del usuario."""
+    if user.cine_id is None:
+        return
+    from app.models.mantenimiento import Activo
+    from app.models.operaciones import Sala
+
+    activo = db.get(Activo, activo_id)
+    if activo is None:
+        return
+    sala = db.get(Sala, activo.sala_id)
+    if sala is not None and sala.cine_id != user.cine_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No tiene permisos para acceder a equipos de otra sede.",
+        )
+
+
+def assert_orden_access(db: Session, user: Empleado, orden_id: int) -> None:
+    """Valida que la orden de trabajo corresponda a un activo de la sede del usuario."""
+    if user.cine_id is None:
+        return
+    from app.models.mantenimiento import Activo, OrdenDeTrabajo
+    from app.models.operaciones import Sala
+
+    orden = db.get(OrdenDeTrabajo, orden_id)
+    if orden is None:
+        return
+    activo = db.get(Activo, orden.activo_id)
+    if activo is None:
+        return
+    sala = db.get(Sala, activo.sala_id)
+    if sala is not None and sala.cine_id != user.cine_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No tiene permisos para acceder a órdenes de otra sede.",
+        )
+
+
+def assert_documento_access(db: Session, user: Empleado, documento_id: int) -> None:
+    """Valida que el documento de inventario involucre al menos un almacén de la sede del usuario."""
+    if user.cine_id is None:
+        return
+    from app.models.inventario import Almacen, DocumentoInventario
+
+    doc = db.get(DocumentoInventario, documento_id)
+    if doc is None:
+        return
+    almacen_origen = db.get(Almacen, doc.almacen_origen_id) if doc.almacen_origen_id else None
+    almacen_destino = db.get(Almacen, doc.almacen_destino_id) if doc.almacen_destino_id else None
+    cines_involucrados = {
+        a.cine_id
+        for a in (almacen_origen, almacen_destino)
+        if a is not None and a.cine_id is not None
+    }
+    if cines_involucrados and user.cine_id not in cines_involucrados:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No tiene permisos para acceder a documentos de inventario de otra sede.",
+        )
+
+
+def assert_record_cine_access(
+    db: Session,
+    user: Empleado,
+    model_cls: type,
+    record_id: int,
+    *,
+    cine_attr: str = "cine_id",
+) -> None:
+    """Valida que un registro con atributo `cine_id` pertenezca a la sede del usuario."""
+    if user.cine_id is None:
+        return
+    record = db.get(model_cls, record_id)
+    if record is None:
+        return
+    target_cine_id = getattr(record, cine_attr, None)
+    if target_cine_id is not None and target_cine_id != user.cine_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No tiene permisos para acceder o modificar información de otra sede.",
+        )

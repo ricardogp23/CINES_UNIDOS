@@ -1,5 +1,6 @@
 "use client";
 
+import { useSedeActiva } from "@/context/SedeContext";
 import { CATEGORIA_LABEL } from "@/lib/format";
 import type { CategoriaProducto, Sede } from "@/types";
 
@@ -40,10 +41,13 @@ export function FiltrosProductos({
   onBusquedaChange,
   onSoloBajoStockChange,
 }: FiltrosProductosProps) {
-  const hayFiltros = Boolean(cineId || categoria || busqueda.trim() || soloBajoStock);
+  const { esCorporativo } = useSedeActiva();
+  const hayFiltros = Boolean(
+    (esCorporativo && cineId) || categoria || busqueda.trim() || soloBajoStock,
+  );
 
   function limpiarTodo() {
-    onCineChange(null);
+    if (esCorporativo) onCineChange(null);
     onCategoriaChange(null);
     onBusquedaChange("");
     onSoloBajoStockChange(false);
@@ -52,24 +56,26 @@ export function FiltrosProductos({
   return (
     <div className="space-y-3 border-b border-subtle pb-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
-        <div>
-          <label htmlFor="filtro-prod-sede" className="mb-1 block text-small font-semibold text-heading">
-            Sede
-          </label>
-          <select
-            id="filtro-prod-sede"
-            value={cineId ?? ""}
-            onChange={(event) => onCineChange(event.target.value ? Number(event.target.value) : null)}
-            className="min-w-52 rounded-sm border border-subtle bg-surface px-3 py-2 text-body text-heading"
-          >
-            <option value="">Todas las sedes ({sedes.length})</option>
-            {sedes.map((sede) => (
-              <option key={sede.id} value={sede.id}>
-                {sede.nombre} ({sede.ciudad})
-              </option>
-            ))}
-          </select>
-        </div>
+        {esCorporativo && (
+          <div>
+            <label htmlFor="filtro-prod-sede" className="mb-1 block text-small font-semibold text-heading">
+              Sede
+            </label>
+            <select
+              id="filtro-prod-sede"
+              value={cineId ?? ""}
+              onChange={(event) => onCineChange(event.target.value ? Number(event.target.value) : null)}
+              className="min-w-52 rounded-sm border border-subtle bg-surface px-3 py-2 text-body text-heading"
+            >
+              <option value="">Todas las sedes ({sedes.length})</option>
+              {sedes.map((sede) => (
+                <option key={sede.id} value={sede.id}>
+                  {sede.nombre} ({sede.ciudad})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
         <div>
           <label htmlFor="filtro-prod-categoria" className="mb-1 block text-small font-semibold text-heading">

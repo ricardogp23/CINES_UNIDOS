@@ -2,6 +2,7 @@ import { clearSession, getToken } from "@/lib/session";
 import type {
   Activo,
   ActivoCreatePayload,
+  AuthMeResponse,
   Almacen,
   AlmacenOrigenBOM,
   AprovisionarAlmacenesResultado,
@@ -245,6 +246,10 @@ export const api = {
       body: { email, password },
       auth: false,
     });
+  },
+
+  getMe(): Promise<AuthMeResponse> {
+    return request<AuthMeResponse>("/auth/me");
   },
 
   listarSalas(filtros: { cineId?: number; activa?: boolean; q?: string } = {}): Promise<Paginated<Sala>> {
@@ -642,6 +647,10 @@ export const api = {
     if (filtros.rol) params.set("rol", filtros.rol);
     if (filtros.activo !== undefined) params.set("activo", String(filtros.activo));
     if (filtros.email && filtros.email.trim()) params.set("email", filtros.email.trim());
+    if (filtros.cine_id !== undefined) params.set("cine_id", String(filtros.cine_id));
+    if (filtros.solo_corporativos !== undefined) {
+      params.set("solo_corporativos", String(filtros.solo_corporativos));
+    }
     return request<Paginated<Usuario>>(`/usuarios?${params.toString()}`);
   },
 

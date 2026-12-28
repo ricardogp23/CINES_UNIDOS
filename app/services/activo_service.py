@@ -43,12 +43,14 @@ class ActivoService:
     def listar_activos(
         self,
         *,
+        cine_id: int | None = None,
         sala_id: int | None = None,
         tipo: TipoActivo | None = None,
         limit: int = 50,
         offset: int = 0,
     ) -> PaginatedResponse[ActivoRead]:
         activos, total = self._repository.list_by_sala(
+            cine_id=cine_id,
             sala_id=sala_id,
             tipo=tipo,
             limit=limit,
@@ -89,9 +91,13 @@ class ActivoService:
         )
         return ActivoRead.model_validate(actualizado)
 
-    def listar_proximos_mantenimiento(self) -> list[ActivoRead]:
+    def listar_proximos_mantenimiento(self, *, cine_id: int | None = None) -> list[ActivoRead]:
         """Devuelve activos cuyo proximo_mantenimiento cae dentro de los próximos 7 días."""
         ahora = datetime.now(timezone.utc)
         limite = ahora + timedelta(days=VENTANA_PROXIMO_MANTENIMIENTO_DIAS)
-        activos = self._repository.list_proximos_mantenimiento(desde=ahora, hasta=limite)
+        activos = self._repository.list_proximos_mantenimiento(
+            desde=ahora,
+            hasta=limite,
+            cine_id=cine_id,
+        )
         return [ActivoRead.model_validate(a) for a in activos]

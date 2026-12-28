@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, require_permission
+from app.api.deps import assert_cine_access, assert_corporativo, get_current_user, require_permission
 from app.db.session import get_db
 from app.models.personal import Empleado
 from app.schemas.common import PaginatedResponse
@@ -24,13 +24,14 @@ def listar_sedes(
     activo: bool | None = Query(default=None, description="Filtrar por estado activo"),
     limit: int = Query(default=100, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
-    _: Empleado = Depends(get_current_user),
+    current_user: Empleado = Depends(get_current_user),
     service: SedeService = Depends(get_sede_service),
 ) -> PaginatedResponse[SedeRead]:
-    """Lista las sedes oficiales de Cines Unidos con conteo de salas y catálogo de caramelería."""
+    """Lista las sedes oficiales de Cines Unidos (acotado a la sede asignada si no es corporativo)."""
     return service.listar_sedes(
         ciudad=ciudad,
         activo=activo,
+        cine_id=current_user.cine_id,
         limit=limit,
         offset=offset,
     )
@@ -42,10 +43,11 @@ def listar_sedes(
 )
 def obtener_sede(
     sede_id: int,
-    _: Empleado = Depends(get_current_user),
+    current_user: Empleado = Depends(get_current_user),
     service: SedeService = Depends(get_sede_service),
 ) -> SedeRead:
     """Obtiene el detalle de una sede por ID."""
+    assert_cine_access(current_user, sede_id)
     return service.obtener_sede(sede_id)
 
 
@@ -56,10 +58,11 @@ def obtener_sede(
 )
 def crear_sede(
     payload: CineCreate,
-    _: Empleado = Depends(require_permission("sedes", "crear")),
+    current_user: Empleado = Depends(require_permission("sedes", "crear")),
     service: SedeService = Depends(get_sede_service),
 ) -> SedeRead:
-    """Registra una nueva sede de Cines Unidos (permiso sedes:crear)."""
+    """Registra una nueva sede de Cines Unidos (solo usuarios corporativos con sedes:crear)."""
+    assert_corporativo(current_user, "Solo usuarios corporativos pueden crear nuevas sedes.")
     return service.crear_sede(payload)
 
 
@@ -70,10 +73,11 @@ def crear_sede(
 def actualizar_sede(
     sede_id: int,
     payload: CineUpdate,
-    _: Empleado = Depends(require_permission("sedes", "editar")),
+    current_user: Empleado = Depends(require_permission("sedes", "editar")),
     service: SedeService = Depends(get_sede_service),
 ) -> SedeRead:
     """Actualiza los datos, foto o número de salas de una sede (permiso sedes:editar)."""
+    assert_cine_access(current_user, sede_id)
     return service.actualizar_sede(sede_id, payload)
 
 
@@ -83,10 +87,11 @@ def actualizar_sede(
 )
 def listar_salas_sede(
     sede_id: int,
-    _: Empleado = Depends(get_current_user),
+    current_user: Empleado = Depends(get_current_user),
     service: SedeService = Depends(get_sede_service),
 ) -> list[SalaRead]:
     """Lista las salas configuradas para una sede específica."""
+    assert_cine_access(current_user, sede_id)
     return service.listar_salas_sede(sede_id)
 
 
@@ -98,8 +103,9 @@ def actualizar_sala_sede(
     sede_id: int,
     sala_id: int,
     payload: SalaUpdate,
-    _: Empleado = Depends(require_permission("sedes", "editar")),
+    current_user: Empleado = Depends(require_permission("sedes", "editar")),
     service: SedeService = Depends(get_sede_service),
 ) -> SalaRead:
     """Edita el nombre, capacidad o estado activo de una sala de la sede."""
+    assert_cine_access(current_user, sede_id)
     return service.actualizar_sala_sede(sede_id, sala_id, payload)

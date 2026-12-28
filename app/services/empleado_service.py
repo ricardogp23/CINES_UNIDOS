@@ -41,6 +41,7 @@ class EmpleadoService:
             nombre=payload.nombre.strip(),
             email=email_normalizado,
             rol=payload.rol,
+            cine_id=payload.cine_id,
             password_hash=hash_password(payload.password),
             activo=payload.activo,
         )
@@ -106,6 +107,8 @@ class EmpleadoService:
             email=email_normalizado,
             rol=payload.rol,
             activo=payload.activo,
+            cine_id=payload.cine_id,
+            update_cine_id="cine_id" in payload.model_fields_set,
         )
         return EmpleadoRead.model_validate(actualizado)
 

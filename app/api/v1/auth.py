@@ -5,6 +5,7 @@ from app.api.deps import get_current_user
 from app.db.session import get_db
 from app.models.personal import Empleado
 from app.schemas.auth import (
+    AuthMeResponse,
     CambiarPasswordObligatorioRequest,
     CambiarPasswordRequest,
     LoginRequest,
@@ -17,6 +18,19 @@ router = APIRouter(prefix="/auth", tags=["Autenticación y RBAC (Cines Unidos)"]
 
 def get_auth_service(db: Session = Depends(get_db)) -> AuthService:
     return AuthService.from_session(db)
+
+
+@router.get(
+    "/me",
+    response_model=AuthMeResponse,
+    status_code=status.HTTP_200_OK,
+)
+def obtener_sesion_actual(
+    current_user: Empleado = Depends(get_current_user),
+    service: AuthService = Depends(get_auth_service),
+) -> AuthMeResponse:
+    """Devuelve el perfil actualizado, sede asignada (o corporativo) y permisos efectivos del usuario."""
+    return service.me(current_user)
 
 
 @router.post(

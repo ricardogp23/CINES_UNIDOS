@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { ConfirmModal } from "@/components/ConfirmModal";
@@ -10,6 +10,7 @@ import { ModalResetPassword } from "@/components/ModalResetPassword";
 import { MetricSummaryBand, PageHeader } from "@/components/ModuloUI";
 import { TablaUsuarios } from "@/components/TablaUsuarios";
 import { useAuth } from "@/context/AuthContext";
+import { useSedeActiva } from "@/context/SedeContext";
 import { ApiError, api } from "@/lib/api";
 import { ROL_LABEL } from "@/lib/format";
 import type { Rol, Usuario, UsuarioCreateResponse } from "@/types";
@@ -23,9 +24,15 @@ const ROLES_FILTRO: readonly Rol[] = [
 ];
 
 export default function UsuariosPage() {
-  const { ready, user, hasPermission } = useAuth();
+  const { ready, user, hasPermission, refreshUser } = useAuth();
+  const { sedes, esCorporativo } = useSedeActiva();
   const router = useRouter();
   const puedeAdmin = hasPermission("usuarios", "admin");
+
+  const sedePorId = useMemo(
+    () => new Map(sedes.map((s) => [s.id, s.nombre])),
+    [sedes],
+  );
 
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
   const [loading, setLoading] = useState(true);
@@ -36,6 +43,7 @@ export default function UsuariosPage() {
   // Filtros
   const [filtroRol, setFiltroRol] = useState<string>("");
   const [filtroActivo, setFiltroActivo] = useState<string>("");
+  const [filtroAlcance, setFiltroAlcance] = useState<string>("");
   const [filtroEmail, setFiltroEmail] = useState<string>("");
 
   // Modales
@@ -70,6 +78,11 @@ export default function UsuariosPage() {
             : filtroActivo === "false"
               ? false
               : undefined,
+        solo_corporativos: filtroAlcance === "corporativo" ? true : undefined,
+        cine_id:
+          filtroAlcance && filtroAlcance !== "corporativo"
+            ? Number(filtroAlcance)
+            : undefined,
         email: filtroEmail.trim() || undefined,
       });
       setUsuarios(res.items);
@@ -78,7 +91,7 @@ export default function UsuariosPage() {
     } finally {
       setLoading(false);
     }
-  }, [puedeAdmin, filtroRol, filtroActivo, filtroEmail]);
+  }, [puedeAdmin, filtroRol, filtroActivo, filtroAlcance, filtroEmail]);
 
   useEffect(() => {
     if (!ready || !puedeAdmin) return;
@@ -150,16 +163,21 @@ export default function UsuariosPage() {
   function handleUpdated(updated: Usuario) {
     setUsuarios((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
     setNotice(`Usuario ${updated.nombre} actualizado correctamente.`);
+    if (user && updated.id === user.id) {
+      void refreshUser();
+    }
   }
 
   const activosCount = usuarios.filter((u) => u.activo).length;
   const inactivosCount = usuarios.length - activosCount;
+  const corporativosCount = usuarios.filter((u) => u.cine_id == null).length;
+  const porSedeCount = usuarios.length - corporativosCount;
 
   return (
     <section className="space-y-6">
       <PageHeader
         title="Gestión de usuarios y permisos"
-        subtitle="Administre cuentas del personal, estados de acceso, reseteo de contraseñas y permisos granulares por módulo."
+        subtitle="Administre cuentas del personal, asignación por sede o acceso corporativo, estados y permisos granulares."
         actions={
           <button
             type="button"
@@ -179,12 +197,14 @@ export default function UsuariosPage() {
         items={[
           { label: "Total mostrados", value: usuarios.length },
           { label: "Cuentas activas", value: activosCount, tone: "success" },
-          { label: "Cuentas inactivas", value: inactivosCount, tone: inactivosCount > 0 ? "danger" : "default" },
+          { label: "Corporativos", value: corporativosCount },
+          { label: "Asignados a sede", value: porSedeCount },
+          { label: "Inactivas", value: inactivosCount, tone: inactivosCount > 0 ? "danger" : "default" },
         ]}
       />
 
       {/* Filtros */}
-      <div className="grid gap-3 rounded-md border border-subtle bg-surface p-4 sm:grid-cols-4">
+      <div className="grid gap-3 rounded-md border border-subtle bg-surface p-4 sm:grid-cols-2 lg:grid-cols-5">
         <div>
           <label htmlFor="f-rol" className="block text-small font-semibold text-heading">
             Rol
@@ -220,7 +240,29 @@ export default function UsuariosPage() {
           </select>
         </div>
 
-        <div className="sm:col-span-2">
+        {esCorporativo && (
+          <div>
+            <label htmlFor="f-alcance" className="block text-small font-semibold text-heading">
+              Alcance / Sede
+            </label>
+            <select
+              id="f-alcance"
+              value={filtroAlcance}
+              onChange={(e) => setFiltroAlcance(e.target.value)}
+              className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-small text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+            >
+              <option value="">Todos los alcances</option>
+              <option value="corporativo">Solo Corporativo</option>
+              {sedes.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.nombre}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        <div className={esCorporativo ? "sm:col-span-2" : "sm:col-span-3"}>
           <label htmlFor="f-email" className="block text-small font-semibold text-heading">
             Buscar por email
           </label>
@@ -275,6 +317,7 @@ export default function UsuariosPage() {
       ) : (
         <TablaUsuarios
           usuarios={usuarios}
+          sedePorId={sedePorId}
           busyId={busyId}
           onEditar={(u) => {
             setUsuarioEditar(u);

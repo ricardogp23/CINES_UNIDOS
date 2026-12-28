@@ -76,7 +76,19 @@ export function readSession(): { token: string; user: SessionUser } | null {
       typeof (parsed as SessionUser).nombre === "string" &&
       isRol((parsed as SessionUser).rol)
     ) {
-      return { token, user: parsed as SessionUser };
+      const raw = parsed as SessionUser;
+      const cineId =
+        typeof raw.cine_id === "number" && Number.isInteger(raw.cine_id) && raw.cine_id > 0
+          ? raw.cine_id
+          : null;
+      return {
+        token,
+        user: {
+          ...raw,
+          cine_id: cineId,
+          cine_nombre: typeof raw.cine_nombre === "string" ? raw.cine_nombre : null,
+        },
+      };
     }
   } catch {
     // sesión corrupta: se limpia abajo

@@ -3,8 +3,15 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, require_permission
+from app.api.deps import (
+    assert_cine_access,
+    assert_record_cine_access,
+    get_current_user,
+    require_permission,
+    resolve_cine_scope,
+)
 from app.db.session import get_db
+from app.models.compras import OrdenCompra
 from app.models.personal import Empleado
 from app.schemas.compras import (
     ComprasResumenOut,
@@ -29,10 +36,10 @@ def get_compras_service(db: Session = Depends(get_db)) -> ComprasService:
 def obtener_resumen_compras(
     cine_id: int | None = Query(default=None, gt=0),
     estado: str | None = Query(default=None),
-    _: Empleado = Depends(require_permission("sedes", "ver")),
+    current_user: Empleado = Depends(require_permission("sedes", "ver")),
     service: ComprasService = Depends(get_compras_service),
 ) -> ComprasResumenOut:
-    return service.obtener_resumen(cine_id=cine_id, estado=estado)
+    return service.obtener_resumen(cine_id=resolve_cine_scope(current_user, cine_id), estado=estado)
 
 
 @router.post("/proveedores", response_model=ProveedorOut, status_code=status.HTTP_201_CREATED)
@@ -53,6 +60,11 @@ def crear_orden_compra(
     current_user: Empleado = Depends(get_current_user),
     service: ComprasService = Depends(get_compras_service),
 ) -> OrdenCompraOut:
+    if current_user.cine_id is not None:
+        if payload.cine_id is None:
+            payload = payload.model_copy(update={"cine_id": current_user.cine_id})
+        else:
+            assert_cine_access(current_user, payload.cine_id)
     try:
         return service.crear_orden(payload, actor=current_user)
     except ValueError as exc:
@@ -64,8 +76,10 @@ def actualizar_estado_orden(
     orden_id: int,
     payload: OrdenCompraEstadoUpdate,
     current_user: Empleado = Depends(get_current_user),
+    db: Session = Depends(get_db),
     service: ComprasService = Depends(get_compras_service),
 ) -> OrdenCompraOut:
+    assert_record_cine_access(db, current_user, OrdenCompra, orden_id)
     try:
         return service.actualizar_estado_orden(orden_id, payload, actor=current_user)
     except ValueError as exc:
@@ -78,6 +92,14 @@ def disparar_traslado_303(
     current_user: Empleado = Depends(get_current_user),
     service: ComprasService = Depends(get_compras_service),
 ) -> Traslado303Out:
+    if current_user.cine_id is not None and current_user.cine_id not in (
+        payload.cine_origen_id,
+        payload.cine_destino_id,
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Solo puede despachar o solicitar traslados que involucren a su sede asignada.",
+        )
     try:
         return service.generar_traslado_303(payload, actor=current_user)
     except ValueError as exc:
@@ -90,15 +112,20 @@ def descargar_pdf_compras(
     current_user: Empleado = Depends(get_current_user),
     service: ComprasService = Depends(get_compras_service),
 ) -> Response:
-    content, media_type, filename = service.exportar_pdf(cine_id=cine_id, actor=current_user)
+    content, media_type, filename = service.exportar_pdf(
+        cine_id=resolve_cine_scope(current_user, cine_id),
+        actor=current_user,
+    )
     return Response(content=content, media_type=media_type, headers={"Content-Disposition": f'attachment; filename="{filename}"'})
 
 
 @router.get("/reportes/excel")
 def descargar_excel_compras(
     cine_id: int | None = Query(default=None, gt=0),
-    _: Empleado = Depends(get_current_user),
+    current_user: Empleado = Depends(get_current_user),
     service: ComprasService = Depends(get_compras_service),
 ) -> Response:
-    content, media_type, filename = service.exportar_excel(cine_id=cine_id)
+    content, media_type, filename = service.exportar_excel(
+        cine_id=resolve_cine_scope(current_user, cine_id),
+    )
     return Response(content=content, media_type=media_type, headers={"Content-Disposition": f'attachment; filename="{filename}"'})

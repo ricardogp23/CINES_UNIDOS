@@ -46,10 +46,13 @@ class SedeRepository(BaseRepository[Cine]):
         *,
         ciudad: str | None = None,
         activo: bool | None = None,
+        cine_id: int | None = None,
         limit: int = 100,
         offset: int = 0,
     ) -> tuple[list[Cine], int]:
         filters = []
+        if cine_id is not None:
+            filters.append(Cine.id == cine_id)
         if ciudad is not None:
             filters.append(func.lower(Cine.ciudad) == ciudad.lower())
         if activo is not None:
