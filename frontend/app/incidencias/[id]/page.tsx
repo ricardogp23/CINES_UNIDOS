@@ -514,12 +514,12 @@ export default function IncidenciaDetallePage() {
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-semibold text-heading">{eq.modelo}</span>
-                        <span className="rounded-sm border border-subtle bg-surface px-1.5 py-0.5 text-[11px] font-medium text-muted">
+                        <span className="rounded-sm border border-subtle bg-surface px-1.5 py-0.5 text-small font-medium text-muted">
                           {eq.tipo}
                         </span>
                       </div>
                       {eq.serial_nota && (
-                        <p className="mt-1 font-mono text-[12px] text-primary-ink">
+                        <p className="mt-1 font-mono text-small text-primary-ink">
                           Ref / Serial: {eq.serial_nota}
                         </p>
                       )}
@@ -559,7 +559,7 @@ export default function IncidenciaDetallePage() {
                           </span>
                         </span>
                         {actual && (
-                          <span className="text-[11px] font-semibold text-primary-ink">
+                          <span className="text-small font-semibold text-primary-ink">
                             Actual
                           </span>
                         )}

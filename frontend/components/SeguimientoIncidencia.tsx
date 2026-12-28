@@ -308,7 +308,7 @@ export function SeguimientoIncidencia({
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                   <span className="text-small text-muted">Por: {evento.autor_nombre}</span>
                   {hayTransicion && (
-                    <span className="rounded-sm border border-subtle bg-page px-2.5 py-0.5 text-[11px] font-semibold text-muted dark:bg-surface">
+                    <span className="rounded-sm border border-subtle bg-page px-2.5 py-0.5 text-small font-semibold text-muted dark:bg-surface">
                       {estadoAntLabel} → {estadoNuevoLabel}
                     </span>
                   )}
@@ -374,7 +374,7 @@ export function SeguimientoIncidencia({
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            strokeWidth="1.9"
+            strokeWidth="1.6"
             strokeLinecap="round"
             strokeLinejoin="round"
             aria-hidden="true"

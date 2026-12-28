@@ -248,7 +248,7 @@ export default function IncidenciasPage() {
     <div className="space-y-6">
       <PageHeader
         title="Seguimiento Interno de Incidencias"
-        subtitle="Control interno de fallas de sala y equipos, estatus configurables, bitácora cronológica y exportación membretada PDF/Excel."
+        subtitle="Control interno de fallas de sala y equipos, estatus configurables, bitácora cronológica y exportación membretada PDF/Excel"
         actions={
           <>
             {esGerente && (
@@ -271,7 +271,7 @@ export default function IncidenciasPage() {
                 onClick={() => setModalOpen(true)}
                 className="inline-flex h-10 items-center gap-2 rounded-sm bg-primary px-4 text-control font-semibold text-inverse transition-colors hover:bg-secondary"
               >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-4 w-4" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} className="h-4 w-4" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v14M5 12h14" />
                 </svg>
                 Nueva incidencia
@@ -301,7 +301,7 @@ export default function IncidenciasPage() {
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth={1.8}
+                strokeWidth={1.6}
                 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
                 aria-hidden="true"
               >
@@ -369,7 +369,7 @@ export default function IncidenciasPage() {
                 onClick={() => setExportMenuOpen((prev) => !prev)}
                 className="inline-flex h-9 items-center gap-1.5 rounded-sm border border-subtle bg-surface px-3 text-small font-semibold text-heading transition-colors hover:bg-page disabled:opacity-50"
               >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-3.5 w-3.5" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} className="h-3.5 w-3.5" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" />
                 </svg>
                 <span>
@@ -381,7 +381,7 @@ export default function IncidenciasPage() {
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth={2}
+                  strokeWidth={1.6}
                   className={`h-3.5 w-3.5 text-muted transition-transform ${exportMenuOpen ? "rotate-180" : ""}`}
                   aria-hidden="true"
                 >
@@ -401,7 +401,7 @@ export default function IncidenciasPage() {
                     className="flex w-full items-center justify-between px-3 py-2 text-left text-small font-medium text-heading transition-colors hover:bg-page"
                   >
                     <span>Descargar PDF</span>
-                    <span className="rounded-sm border border-subtle bg-page px-1.5 py-0.5 font-mono text-[11px] font-semibold text-primary-ink">
+                    <span className="rounded-sm border border-subtle bg-page px-1.5 py-0.5 font-mono text-small font-semibold text-primary-ink">
                       .PDF
                     </span>
                   </button>
@@ -411,7 +411,7 @@ export default function IncidenciasPage() {
                     className="flex w-full items-center justify-between px-3 py-2 text-left text-small font-medium text-heading transition-colors hover:bg-page"
                   >
                     <span>Descargar Excel</span>
-                    <span className="rounded-sm border border-subtle bg-page px-1.5 py-0.5 font-mono text-[11px] font-semibold text-success">
+                    <span className="rounded-sm border border-subtle bg-page px-1.5 py-0.5 font-mono text-small font-semibold text-success">
                       .XLSX
                     </span>
                   </button>
@@ -427,7 +427,7 @@ export default function IncidenciasPage() {
               }}
               className="inline-flex h-9 items-center gap-1.5 rounded-sm border border-subtle bg-page px-3 text-small font-medium text-heading transition-colors hover:bg-surface"
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-3.5 w-3.5" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} className="h-3.5 w-3.5" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h5M20 20v-5h-5M20 9A8 8 0 006.3 5.3L4 9m0 6a8 8 0 0013.7 3.7L20 15" />
               </svg>
               Actualizar
@@ -667,7 +667,7 @@ export default function IncidenciasPage() {
                               aria-label={`Eliminar incidencia ${codigo}`}
                               className="flex h-7 w-7 items-center justify-center rounded-sm text-muted transition-colors hover:bg-danger/10 hover:text-danger"
                             >
-                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-3.5 w-3.5" aria-hidden="true">
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} className="h-3.5 w-3.5" aria-hidden="true">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3" />
                               </svg>
                             </button>
@@ -676,7 +676,7 @@ export default function IncidenciasPage() {
                             viewBox="0 0 24 24"
                             fill="none"
                             stroke="currentColor"
-                            strokeWidth={1.8}
+                            strokeWidth={1.6}
                             className="h-4 w-4 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-heading"
                             aria-hidden="true"
                           >

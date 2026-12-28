@@ -385,7 +385,7 @@ export function ReportarIncidenciaModal({
                         className="flex w-full items-start gap-3 text-left"
                       >
                         <span
-                          className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-sm border text-small font-bold ${
+                          className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-sm border text-small font-semibold ${
                             st.selected
                               ? "border-primary bg-primary text-inverse"
                               : "border-subtle bg-page text-transparent"

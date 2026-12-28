@@ -324,7 +324,7 @@ export function OperacionInventarioModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-op-inv-title"
-        className="backdrop-enter fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-overlay px-3 pb-6 pt-5 backdrop-blur-[2px] sm:px-5 sm:pt-7"
+        className="backdrop-enter fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-overlay px-3 pb-6 pt-5 sm:px-5 sm:pt-7"
       >
         <div className="reveal-panel flex max-h-[calc(100dvh-3.5rem)] w-full max-w-4xl flex-col overflow-hidden rounded-md border border-subtle bg-surface shadow-float">
         <div className="flex items-center justify-between border-b border-subtle px-5 py-4">
@@ -495,7 +495,7 @@ export function OperacionInventarioModal({
                   return (
                     <div key={ln.uid} className="grid grid-cols-12 items-end gap-2 p-3">
                       <div className="col-span-12 sm:col-span-5">
-                        <label className="mb-1 block text-[11px] font-medium text-muted">
+                        <label className="mb-1 block text-small font-medium text-muted">
                           Producto {necesitaOrigen && dispOrigen !== null ? `(Disp. origen: ${dispOrigen})` : ""}
                         </label>
                         <select
@@ -525,7 +525,7 @@ export function OperacionInventarioModal({
                       </div>
 
                       <div className="col-span-4 sm:col-span-2">
-                        <label className="mb-1 block text-[11px] font-medium text-muted">Cantidad</label>
+                        <label className="mb-1 block text-small font-medium text-muted">Cantidad</label>
                         <input
                           type="number"
                           min={1}
@@ -538,18 +538,18 @@ export function OperacionInventarioModal({
                       </div>
 
                       <div className="col-span-4 sm:col-span-2">
-                        <label className="mb-1 block text-[11px] font-medium text-muted">Lote</label>
+                        <label className="mb-1 block text-small font-medium text-muted">Lote</label>
                         <input
                           type="text"
                           value={ln.lote}
                           onChange={(e) => updateLinea(ln.uid, { lote: e.target.value })}
                           placeholder="GENERAL"
-                          className="login-input-themed h-9 w-full rounded-sm border border-subtle bg-surface px-2.5 text-small uppercase text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                          className="login-input-themed h-9 w-full rounded-sm border border-subtle bg-surface px-2.5 text-small text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                         />
                       </div>
 
                       <div className="col-span-3 sm:col-span-2">
-                        <label className="mb-1 block text-[11px] font-medium text-muted">
+                        <label className="mb-1 block text-small font-medium text-muted">
                           {tipo === "recepcion" ? "Costo USD" : "Vencimiento"}
                         </label>
                         {tipo === "recepcion" ? (

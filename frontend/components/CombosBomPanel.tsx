@@ -356,17 +356,17 @@ export function CombosBomPanel({
       )}
 
       {/* Barra de búsqueda + acciones BOM */}
-      <div className="flex flex-col gap-3 rounded-[10px] border border-subtle bg-surface p-3.5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-md border border-subtle bg-surface p-3.5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-1 flex-wrap items-center gap-2">
           <input
             type="search"
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
             placeholder="Buscar combo por nombre…"
-            className="h-9 min-w-[220px] flex-1 rounded-[8px] border border-subtle bg-page px-3 text-[13px] text-heading placeholder:text-muted focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60 sm:max-w-xs"
+            className="h-9 min-w-[220px] flex-1 rounded-sm border border-subtle bg-page px-3 text-control text-heading placeholder:text-muted focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60 sm:max-w-xs"
           />
           {resumen && (
-            <span className="text-[12px] text-muted">
+            <span className="text-small text-muted">
               Sede de cálculo: <strong className="text-heading">{resumen.sede_referencia_nombre}</strong> · Tasa BCV{" "}
               <strong className="tabular-nums text-heading">Bs. {Number(resumen.tasa_bcv_vigente).toFixed(2)}</strong>
             </span>
@@ -378,7 +378,7 @@ export function CombosBomPanel({
             <button
               type="button"
               onClick={abrirCrearCombo}
-              className="press-tactile h-10 rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-inverse transition-colors duration-150 hover:bg-secondary"
+              className="press-tactile h-10 rounded-sm bg-primary px-4 text-control font-semibold text-inverse transition-colors duration-150 hover:bg-secondary"
             >
               + Nuevo Combo BOM
             </button>
@@ -387,9 +387,9 @@ export function CombosBomPanel({
       </div>
 
       {/* Tabla principal de Combos y Costeo */}
-      <section className="overflow-hidden rounded-[12px] border border-subtle bg-surface">
+      <section className="overflow-hidden rounded-lg border border-subtle bg-surface">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[960px] border-collapse text-left text-[12.5px]">
+          <table className="w-full min-w-[960px] border-collapse text-left text-control">
             <thead className="sticky top-0 z-10 border-b border-subtle bg-thead text-small font-medium text-thead-text">
               <tr>
                 <th className="px-4 py-2.5">Combo / Modo Inventario</th>
@@ -423,13 +423,13 @@ export function CombosBomPanel({
                         <div className="font-semibold text-heading">{cb.nombre}</div>
                         <div className="mt-1 flex flex-wrap items-center gap-1.5">
                           <span
-                            className="inline-flex rounded-[5px] border px-1.5 py-0.5 text-[10.5px] font-semibold"
+                            className="inline-flex rounded-sm border px-1.5 py-0.5 text-[10.5px] font-semibold"
                             style={badgeStyle(esCupo ? "var(--color-warning)" : "var(--color-primary)")}
                           >
                             {esCupo ? `Cupo (${cb.stock_actual}) + Comp.` : "Kit Virtual BOM"}
                           </span>
                           {cb.ahorro_cliente_usd > 0 && (
-                            <span className="text-[11px] text-muted">
+                            <span className="text-small text-muted">
                               Ahorro cliente: {fmtUsd(cb.ahorro_cliente_usd)} ({Number(cb.ahorro_cliente_pct).toFixed(0)}%)
                             </span>
                           )}
@@ -437,7 +437,7 @@ export function CombosBomPanel({
                       </td>
                       <td className="max-w-[320px] px-3.5 py-3">
                         {cb.tiene_receta ? (
-                          <ul className="space-y-0.5 text-[12px] text-body">
+                          <ul className="space-y-0.5 text-small text-body">
                             {cb.componentes.map((cp) => (
                               <li key={cp.id} className="flex items-center justify-between gap-2">
                                 <span className="truncate">
@@ -446,25 +446,25 @@ export function CombosBomPanel({
                                   </strong>{" "}
                                   {cp.producto_insumo_nombre}
                                 </span>
-                                <span className="shrink-0 text-[11px] text-muted">
+                                <span className="shrink-0 text-small text-muted">
                                   {fmtUsd(cp.costo_linea_usd)} · stk {cp.stock_disponible_sede}
                                 </span>
                               </li>
                             ))}
                           </ul>
                         ) : (
-                          <span className="text-[12px] italic text-muted">Sin receta configurada</span>
+                          <span className="text-small text-muted">Sin receta configurada</span>
                         )}
                       </td>
                       <td className="whitespace-nowrap px-3.5 py-3 text-right">
                         <div className="font-semibold text-heading">{fmtUsd(cb.precio_usd)}</div>
-                        <div className="text-[11px] text-muted">{fmtBs(cb.precio_bs)}</div>
+                        <div className="text-small text-muted">{fmtBs(cb.precio_bs)}</div>
                       </td>
                       <td className="whitespace-nowrap px-3.5 py-3 text-right">
                         {cb.tiene_receta ? (
                           <>
                             <div className="font-semibold text-heading">{fmtUsd(cb.costo_bom_usd)}</div>
-                            <div className="text-[11px] text-muted">{fmtBs(cb.costo_bom_bs)}</div>
+                            <div className="text-small text-muted">{fmtBs(cb.costo_bom_bs)}</div>
                           </>
                         ) : (
                           <span className="text-muted">—</span>
@@ -476,7 +476,7 @@ export function CombosBomPanel({
                             <div className="font-semibold text-success">
                               {fmtUsd(cb.margen_bruto_usd)} ({Number(cb.margen_bruto_pct).toFixed(1)}%)
                             </div>
-                            <div className="text-[11px] font-semibold" style={{ color: fcColor }}>
+                            <div className="text-small font-semibold" style={{ color: fcColor }}>
                               Food Cost: {Number(cb.food_cost_pct).toFixed(1)}%
                             </div>
                           </>
@@ -508,7 +508,7 @@ export function CombosBomPanel({
                             <button
                               type="button"
                               onClick={() => abrirEditarReceta(cb)}
-                              className="press-tactile rounded-[6px] border border-subtle bg-page px-2.5 py-1 text-[11.5px] font-semibold text-heading hover:border-primary"
+                              className="press-tactile rounded-sm border border-subtle bg-page px-2.5 py-1 text-small font-semibold text-heading hover:border-primary"
                             >
                               Receta BOM
                             </button>
@@ -521,7 +521,7 @@ export function CombosBomPanel({
                                 setVentaQty("1");
                                 setVentaRef("");
                               }}
-                              className="press-tactile rounded-[6px] bg-primary px-2.5 py-1 text-[11.5px] font-semibold text-inverse hover:bg-secondary"
+                              className="press-tactile rounded-sm bg-primary px-2.5 py-1 text-small font-semibold text-inverse hover:bg-secondary"
                             >
                               Vender 261
                             </button>
@@ -548,7 +548,7 @@ export function CombosBomPanel({
           {!editCombo && (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="sm:col-span-2">
-                <label className="mb-1 block text-[12px] font-semibold text-heading">
+                <label className="mb-1 block text-small font-semibold text-heading">
                   Nombre del Combo *
                 </label>
                 <input
@@ -558,11 +558,11 @@ export function CombosBomPanel({
                   value={fNombre}
                   onChange={(e) => setFNombre(e.target.value)}
                   placeholder="Ej. Combo Pareja Estreno"
-                  className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                  className="h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-control text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[12px] font-semibold text-heading">
+                <label className="mb-1 block text-small font-semibold text-heading">
                   Descripción
                 </label>
                 <input
@@ -570,7 +570,7 @@ export function CombosBomPanel({
                   value={fDesc}
                   onChange={(e) => setFDesc(e.target.value)}
                   placeholder="Opcional"
-                  className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                  className="h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-control text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                 />
               </div>
             </div>
@@ -578,7 +578,7 @@ export function CombosBomPanel({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">
+              <label className="mb-1 block text-small font-semibold text-heading">
                 PVP Combo Con IVA (USD) *
               </label>
               <input
@@ -588,17 +588,17 @@ export function CombosBomPanel({
                 required
                 value={fPrecio}
                 onChange={(e) => setFPrecio(e.target.value)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-right text-[13px] font-semibold tabular-nums text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                className="h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-right text-control font-semibold tabular-nums text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">
+              <label className="mb-1 block text-small font-semibold text-heading">
                 Modo de Inventario ERP
               </label>
               <select
                 value={fModo}
                 onChange={(e) => setFModo(e.target.value as ModoComboInventario)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[12.5px] font-medium text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                className="h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-control font-medium text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               >
                 <option value="kit_virtual">Kit Virtual (solo rebaja componentes)</option>
                 <option value="cupo_y_componentes">Cupo + Componentes (promo/coleccionable)</option>
@@ -606,7 +606,7 @@ export function CombosBomPanel({
             </div>
             {fModo === "cupo_y_componentes" ? (
               <div>
-                <label className="mb-1 block text-[12px] font-semibold text-heading">
+                <label className="mb-1 block text-small font-semibold text-heading">
                   Cupo propio del Combo (uds)
                 </label>
                 <input
@@ -614,11 +614,11 @@ export function CombosBomPanel({
                   min={0}
                   value={fStockCupo}
                   onChange={(e) => setFStockCupo(e.target.value)}
-                  className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-right text-[13px] tabular-nums text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                  className="h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-right text-control tabular-nums text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                 />
               </div>
             ) : (
-              <div className="flex items-end pb-2 text-[11.5px] text-muted">
+              <div className="flex items-end pb-2 text-small text-muted">
                 Stock calculado en vivo desde los componentes.
               </div>
             )}
@@ -627,13 +627,13 @@ export function CombosBomPanel({
           {/* Lista dinámica de componentes unitarios */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label className="text-[12px] font-semibold text-heading">
+              <label className="text-small font-semibold text-heading">
                 Productos Unitarios de la Receta *
               </label>
               <button
                 type="button"
                 onClick={agregarComponente}
-                className="text-[12px] font-semibold text-primary-ink hover:underline"
+                className="text-small font-semibold text-primary-ink hover:underline"
               >
                 + Agregar componente
               </button>
@@ -642,14 +642,14 @@ export function CombosBomPanel({
               {fLineas.map((ln, idx) => (
                 <div
                   key={idx}
-                  className="grid grid-cols-1 gap-2 rounded-[8px] border border-subtle bg-page p-2.5 sm:grid-cols-12"
+                  className="grid grid-cols-1 gap-2 rounded-sm border border-subtle bg-page p-2.5 sm:grid-cols-12"
                 >
                   <select
                     value={ln.producto_insumo_id}
                     onChange={(e) =>
                       actualizarLinea(idx, { producto_insumo_id: Number(e.target.value) })
                     }
-                    className="h-9 rounded-[6px] border border-subtle bg-surface px-2.5 text-[12.5px] text-heading sm:col-span-6 focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                    className="h-9 rounded-sm border border-subtle bg-surface px-2.5 text-control text-heading sm:col-span-6 focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                   >
                     {(resumen?.productos_unitarios ?? []).map((u) => (
                       <option key={u.id} value={u.id}>
@@ -664,7 +664,7 @@ export function CombosBomPanel({
                     required
                     value={ln.cantidad_insumo}
                     onChange={(e) => actualizarLinea(idx, { cantidad_insumo: e.target.value })}
-                    className="h-9 rounded-[6px] border border-subtle bg-surface px-2.5 text-right text-[12.5px] font-semibold tabular-nums text-heading sm:col-span-2 focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                    className="h-9 rounded-sm border border-subtle bg-surface px-2.5 text-right text-control font-semibold tabular-nums text-heading sm:col-span-2 focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                     title="Unidades por combo"
                   />
                   <select
@@ -674,7 +674,7 @@ export function CombosBomPanel({
                         almacen_origen_tipo: e.target.value as AlmacenOrigenBOM,
                       })
                     }
-                    className="h-9 rounded-[6px] border border-subtle bg-surface px-2 text-[12px] text-heading sm:col-span-3 focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                    className="h-9 rounded-sm border border-subtle bg-surface px-2 text-small text-heading sm:col-span-3 focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                   >
                     {(Object.keys(ALMACEN_BOM_LABEL) as AlmacenOrigenBOM[]).map((k) => (
                       <option key={k} value={k}>
@@ -687,7 +687,7 @@ export function CombosBomPanel({
                       type="button"
                       disabled={fLineas.length <= 1}
                       onClick={() => eliminarLinea(idx)}
-                      className="rounded-[6px] px-2 py-1 text-[12px] font-semibold text-muted hover:text-danger disabled:opacity-30"
+                      className="rounded-sm px-2 py-1 text-small font-semibold text-muted hover:text-danger disabled:opacity-30"
                       title="Quitar componente"
                     >
                       ✕
@@ -699,28 +699,28 @@ export function CombosBomPanel({
           </div>
 
           {/* Simulador de Costo y Margen en Vivo */}
-          <div className="grid grid-cols-2 gap-3 rounded-[10px] border border-subtle bg-page p-3.5 text-[12.5px] tabular-nums sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 rounded-md border border-subtle bg-page p-3.5 text-control tabular-nums sm:grid-cols-4">
             <div>
-              <span className="block text-[11px] text-muted">Costo BOM Real</span>
-              <strong className="text-[15px] text-heading">
+              <span className="block text-small text-muted">Costo BOM Real</span>
+              <strong className="text-section text-heading">
                 {fmtUsd(simulacionCosteo.costoBom)}
               </strong>
             </div>
             <div>
-              <span className="block text-[11px] text-muted">PVP Sin IVA (16%)</span>
-              <strong className="text-[15px] text-heading">
+              <span className="block text-small text-muted">PVP Sin IVA (16%)</span>
+              <strong className="text-section text-heading">
                 {fmtUsd(simulacionCosteo.pvpSinIva)}
               </strong>
             </div>
             <div>
-              <span className="block text-[11px] text-muted">Margen Bruto</span>
-              <strong className="text-[15px] text-success">
+              <span className="block text-small text-muted">Margen Bruto</span>
+              <strong className="text-section text-success">
                 {fmtUsd(simulacionCosteo.margenUsd)} ({simulacionCosteo.margenPct.toFixed(1)}%)
               </strong>
             </div>
             <div>
-              <span className="block text-[11px] text-muted">Food Cost / Ahorro</span>
-              <strong className="text-[15px] text-primary-ink">
+              <span className="block text-small text-muted">Food Cost / Ahorro</span>
+              <strong className="text-section text-primary-ink">
                 {simulacionCosteo.foodCostPct.toFixed(1)}%
               </strong>
               <span className="block text-[10.5px] text-muted">
@@ -729,7 +729,7 @@ export function CombosBomPanel({
             </div>
           </div>
 
-          <label className="flex items-center gap-2 text-[12.5px] font-medium text-heading">
+          <label className="flex items-center gap-2 text-control font-medium text-heading">
             <input
               type="checkbox"
               checked={fReplicar}
@@ -743,14 +743,14 @@ export function CombosBomPanel({
             <button
               type="button"
               onClick={() => setModalOpen(false)}
-              className="press-tactile h-10 rounded-[8px] border border-subtle bg-surface px-4 text-[13px] font-semibold text-heading"
+              className="press-tactile h-10 rounded-sm border border-subtle bg-surface px-4 text-control font-semibold text-heading"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={guardando}
-              className="press-tactile h-10 rounded-[8px] bg-primary px-5 text-[13px] font-semibold text-inverse hover:bg-secondary disabled:opacity-60"
+              className="press-tactile h-10 rounded-sm bg-primary px-5 text-control font-semibold text-inverse hover:bg-secondary disabled:opacity-60"
             >
               {guardando ? "Guardando…" : "✓ Guardar Receta BOM"}
             </button>
@@ -767,7 +767,7 @@ export function CombosBomPanel({
       >
         {comboVenta && (
           <form onSubmit={(e) => void handleVenderPos(e)} className="space-y-4">
-            <div className="rounded-[8px] border border-subtle bg-page p-3.5 text-[12.5px]">
+            <div className="rounded-sm border border-subtle bg-page p-3.5 text-control">
               <p className="font-semibold text-heading">
                 Al confirmar, el motor ERP (Mov. 261) rebajará automáticamente:
               </p>
@@ -789,7 +789,7 @@ export function CombosBomPanel({
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="mb-1 block text-[12px] font-semibold text-heading">
+                <label className="mb-1 block text-small font-semibold text-heading">
                   Cantidad de Combos *
                 </label>
                 <input
@@ -799,11 +799,11 @@ export function CombosBomPanel({
                   required
                   value={ventaQty}
                   onChange={(e) => setVentaQty(e.target.value)}
-                  className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-right text-[13px] font-semibold tabular-nums text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                  className="h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-right text-control font-semibold tabular-nums text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[12px] font-semibold text-heading">
+                <label className="mb-1 block text-small font-semibold text-heading">
                   Referencia POS / Factura
                 </label>
                 <input
@@ -811,7 +811,7 @@ export function CombosBomPanel({
                   value={ventaRef}
                   onChange={(e) => setVentaRef(e.target.value)}
                   placeholder="Ej. POS-CAJA02-0094"
-                  className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                  className="h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-control text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                 />
               </div>
             </div>
@@ -820,14 +820,14 @@ export function CombosBomPanel({
               <button
                 type="button"
                 onClick={() => setComboVenta(null)}
-                className="press-tactile h-10 rounded-[8px] border border-subtle bg-surface px-4 text-[13px] font-semibold text-heading"
+                className="press-tactile h-10 rounded-sm border border-subtle bg-surface px-4 text-control font-semibold text-heading"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={vendiendo}
-                className="press-tactile h-10 rounded-[8px] bg-primary px-5 text-[13px] font-semibold text-inverse hover:bg-secondary disabled:opacity-60"
+                className="press-tactile h-10 rounded-sm bg-primary px-5 text-control font-semibold text-inverse hover:bg-secondary disabled:opacity-60"
               >
                 {vendiendo ? "Contabilizando 261…" : "✓ Confirmar Salida POS 261"}
               </button>

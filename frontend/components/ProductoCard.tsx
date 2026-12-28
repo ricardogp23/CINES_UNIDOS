@@ -111,7 +111,7 @@ export function ProductoCard({
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-small">
         <div className="flex flex-col">
           <span className="text-small font-medium text-muted">Precio oficial</span>
-          <strong className="tabular-nums text-body font-bold text-heading">
+          <strong className="tabular-nums text-body font-semibold text-heading">
             {formatBolivares(precioBsNum)}
           </strong>
           <span className="tabular-nums text-small font-semibold text-secondary-ink">

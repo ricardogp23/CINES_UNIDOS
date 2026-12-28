@@ -19,12 +19,12 @@ import { ConfirmModal } from "@/components/ConfirmModal";
 import { Modal } from "@/components/Modal";
 import {
   ExportPairButtons,
+  HorizontalMeterPanel,
   InlineAlertBanner,
   MetricSummaryBand,
   PageHeader,
   SegmentedTabs,
 } from "@/components/ModuloUI";
-import { RadialTickGauge } from "@/components/MotionCharts";
 import { useSedeActiva } from "@/context/SedeContext";
 import { api, errorMessage } from "@/lib/api";
 import type {
@@ -103,7 +103,7 @@ function SemaforoBadge({ estado }: { estado: EstadoSemaforoMerma }) {
         borderColor: `color-mix(in srgb, ${meta.colorVar} 35%, transparent)`,
         backgroundColor: `color-mix(in srgb, ${meta.colorVar} 10%, transparent)`,
       }}
-      className="inline-flex items-center gap-1 rounded-[5px] border px-2 py-0.5 text-[11px] font-bold"
+      className="inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-small font-semibold"
     >
       <span aria-hidden="true">{meta.symbol}</span>
       {meta.label}
@@ -513,13 +513,13 @@ export default function MermasPage() {
             backgroundColor: "color-mix(in srgb, var(--color-success) 8%, transparent)",
             color: "var(--color-success)",
           }}
-          className="reveal-panel flex items-center justify-between gap-3 rounded-[10px] border px-4 py-3 text-[13px] font-medium"
+          className="reveal-panel flex items-center justify-between gap-3 rounded-md border px-4 py-3 text-control font-medium"
         >
           <span>✓ {aviso}</span>
           <button
             type="button"
             onClick={() => setAviso(null)}
-            className="text-[12px] font-semibold text-muted hover:text-heading"
+            className="text-small font-semibold text-muted hover:text-heading"
           >
             Cerrar
           </button>
@@ -578,7 +578,7 @@ export default function MermasPage() {
             aria-label="Filtrar categoría de insumo"
             value={filtroCategoria}
             onChange={(e) => setFiltroCategoria(e.target.value)}
-            className="h-9 rounded-[8px] border border-subtle bg-surface px-3 text-[12.5px] font-medium text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+            className="h-9 rounded-sm border border-subtle bg-surface px-3 text-control font-medium text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
           >
             <option value="">Todas las categorías</option>
             {Object.entries(CATEGORIA_LABELS).map(([k, v]) => (
@@ -644,14 +644,20 @@ export default function MermasPage() {
                       <div className="space-y-1">
                         <div className="h-1.5 w-full overflow-hidden rounded-sm bg-page">
                           <div
-                            style={{ width: `${teoW}%`, backgroundColor: "var(--text-muted)" }}
-                            className="h-full opacity-60 transition-[width] duration-300"
+                            style={{
+                              transform: `scaleX(${Math.max(0.02, teoW / 100)})`,
+                              backgroundColor: "var(--text-muted)",
+                            }}
+                            className="h-full w-full origin-left opacity-60 transition-transform duration-300 ease-out"
                           />
                         </div>
                         <div className="h-2 w-full overflow-hidden rounded-sm bg-page">
                           <div
-                            style={{ width: `${realW}%`, backgroundColor: barColor }}
-                            className="h-full transition-[width] duration-300"
+                            style={{
+                              transform: `scaleX(${Math.max(0.02, realW / 100)})`,
+                              backgroundColor: barColor,
+                            }}
+                            className="h-full w-full origin-left transition-transform duration-300 ease-out"
                           />
                         </div>
                       </div>
@@ -662,7 +668,7 @@ export default function MermasPage() {
             </section>
 
             <div className="xl:col-span-5">
-              <RadialTickGauge
+              <HorizontalMeterPanel
                 title="Sedes dentro de tolerancia"
                 subtitle="Cumplimiento de merma teórica vs. real en red"
                 percentage={
@@ -670,7 +676,7 @@ export default function MermasPage() {
                     ? (resumen.sedes_optimas / resumen.sedes_totales) * 100
                     : 100
                 }
-                centerDetail={`${resumen.sedes_optimas} de ${resumen.sedes_totales} sedes óptimas`}
+                detail={`${resumen.sedes_optimas} de ${resumen.sedes_totales} sedes óptimas`}
                 tone={resumen.sedes_criticas > 0 ? "primary" : "success"}
                 rows={resumen.por_insumo.slice(0, 4).map((ins) => {
                   const vp = Number(ins.variacion_pct);
@@ -723,7 +729,7 @@ export default function MermasPage() {
                       <div className="h-2 w-full overflow-hidden rounded-sm bg-surface">
                         <div
                           style={{
-                            width: `${pctW}%`,
+                            transform: `scaleX(${Math.max(0.04, pctW / 100)})`,
                             backgroundColor:
                               idx === 0
                                 ? "var(--color-primary)"
@@ -731,7 +737,7 @@ export default function MermasPage() {
                                   ? "var(--color-secondary)"
                                   : "var(--text-muted)",
                           }}
-                          className="h-full transition-[width] duration-300"
+                          className="h-full w-full origin-left transition-transform duration-300 ease-out"
                         />
                       </div>
                       <p className="flex items-center justify-between text-small tabular-nums text-muted">
@@ -853,13 +859,13 @@ export default function MermasPage() {
 
       {/* ===================== TAB 2: BITÁCORA DE MERMAS OPERATIVAS ===================== */}
       {tab === "bitacora" && (
-        <section className="rounded-[10px] border border-subtle bg-surface">
+        <section className="rounded-md border border-subtle bg-surface">
           <div className="flex flex-col gap-3 border-b border-subtle p-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-[16px] font-semibold text-heading">
+              <h2 className="text-section font-semibold text-heading">
                 Bitácora de Mermas Operativas ({mermas.length})
               </h2>
-              <p className="text-[12px] text-muted">
+              <p className="text-small text-muted">
                 Registro trazable de merma por barra, turno y causa raíz valorizado en USD y Bs. BCV
               </p>
             </div>
@@ -868,7 +874,7 @@ export default function MermasPage() {
                 aria-label="Filtrar por causa"
                 value={filtroCausa}
                 onChange={(e) => setFiltroCausa(e.target.value)}
-                className="h-9 rounded-[8px] border border-subtle bg-page px-2.5 text-[12.5px] text-heading"
+                className="h-9 rounded-sm border border-subtle bg-page px-2.5 text-control text-heading"
               >
                 <option value="">Todas las causas</option>
                 {Object.entries(CAUSA_LABELS).map(([k, v]) => (
@@ -881,7 +887,7 @@ export default function MermasPage() {
                 aria-label="Filtrar por turno"
                 value={filtroTurno}
                 onChange={(e) => setFiltroTurno(e.target.value)}
-                className="h-9 rounded-[8px] border border-subtle bg-page px-2.5 text-[12.5px] text-heading"
+                className="h-9 rounded-sm border border-subtle bg-page px-2.5 text-control text-heading"
               >
                 <option value="">Todos los turnos</option>
                 {Object.entries(TURNO_LABELS).map(([k, v]) => (
@@ -894,7 +900,7 @@ export default function MermasPage() {
           </div>
 
           {mermas.length === 0 ? (
-            <p className="px-5 py-10 text-center text-[13px] text-muted">
+            <p className="px-5 py-10 text-center text-control text-muted">
               No hay mermas registradas para los filtros seleccionados.
             </p>
           ) : (
@@ -903,18 +909,18 @@ export default function MermasPage() {
                 {mermas.slice(0, 40).map((m) => (
                   <div key={m.id} className="space-y-1.5 p-4">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-[12px] font-bold text-primary-ink">{m.codigo}</span>
-                      <span className="text-[11.5px] tabular-nums text-muted">
+                      <span className="font-mono text-small font-semibold text-primary-ink">{m.codigo}</span>
+                      <span className="text-small tabular-nums text-muted">
                         {fmtFecha(m.fecha_operativa)} · {TURNO_LABELS[m.turno] ?? m.turno}
                       </span>
                     </div>
                     <p className="font-semibold text-heading">
                       {m.insumo_nombre} · {Number(m.cantidad).toFixed(2)} {m.unidad}
                     </p>
-                    <p className="text-[12px] text-muted">
+                    <p className="text-small text-muted">
                       {m.sede_nombre} · {m.causa_label}
                     </p>
-                    <div className="flex items-center justify-between text-[12px] tabular-nums">
+                    <div className="flex items-center justify-between text-small tabular-nums">
                       <strong className="text-heading">{fmtUsd(m.valor_merma_usd)}</strong>
                       <span className="text-muted">{fmtBs(m.valor_merma_bs)}</span>
                     </div>
@@ -923,7 +929,7 @@ export default function MermasPage() {
               </div>
 
               <div className="hidden overflow-x-auto md:block">
-                <table className="w-full text-left text-[12.5px]">
+                <table className="w-full text-left text-control">
                   <thead className="sticky top-0 z-10">
                     <tr className="border-b border-subtle bg-thead text-small font-medium text-thead-text">
                       <th className="px-4 py-2.5">Código</th>
@@ -940,7 +946,7 @@ export default function MermasPage() {
                   <tbody className="divide-y divide-subtle tabular-nums">
                     {mermas.slice(0, 80).map((m) => (
                       <tr key={m.id} className="transition-colors hover:bg-page">
-                        <td className="px-4 py-2.5 font-mono text-[12px] font-bold text-primary-ink">
+                        <td className="px-4 py-2.5 font-mono text-small font-semibold text-primary-ink">
                           {m.codigo}
                         </td>
                         <td className="px-3 py-2.5 text-muted">{fmtFecha(m.fecha_operativa)}</td>
@@ -953,7 +959,7 @@ export default function MermasPage() {
                         <td className="px-3 py-2.5 text-right font-medium text-heading">
                           {Number(m.cantidad).toFixed(2)} {m.unidad}
                         </td>
-                        <td className="px-3 py-2.5 text-right font-bold text-primary-ink">
+                        <td className="px-3 py-2.5 text-right font-semibold text-primary-ink">
                           {fmtUsd(m.valor_merma_usd)}
                         </td>
                         <td className="px-4 py-2.5 text-right text-muted">{fmtBs(m.valor_merma_bs)}</td>
@@ -969,13 +975,13 @@ export default function MermasPage() {
 
       {/* ===================== TAB 3: CIERRES FÍSICOS (701/702) ===================== */}
       {tab === "cierres" && (
-        <section className="rounded-[10px] border border-subtle bg-surface">
+        <section className="rounded-md border border-subtle bg-surface">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-subtle px-4 py-3.5 sm:px-5">
             <div>
-              <h2 className="text-[16px] font-semibold text-heading">
+              <h2 className="text-section font-semibold text-heading">
                 Cierres Físicos Teórico vs. Real ({cierres.length})
               </h2>
-              <p className="text-[12px] text-muted">
+              <p className="text-small text-muted">
                 Conciliación periódica de consumo por receta POS frente a conteos físicos 701/702
               </p>
             </div>
@@ -985,14 +991,14 @@ export default function MermasPage() {
                 setErrorModalCierre(null);
                 setModalCierre(true);
               }}
-              className="press-tactile h-9 rounded-[8px] bg-primary px-3.5 text-[12.5px] font-semibold text-inverse hover:bg-secondary"
+              className="press-tactile h-9 rounded-sm bg-primary px-3.5 text-control font-semibold text-inverse hover:bg-secondary"
             >
               + Nuevo Cierre Físico
             </button>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-[12.5px]">
+            <table className="w-full text-left text-control">
               <thead className="sticky top-0 z-10">
                 <tr className="border-b border-subtle bg-thead text-small font-medium text-thead-text">
                   <th className="px-4 py-2.5">Corte</th>
@@ -1014,7 +1020,7 @@ export default function MermasPage() {
                     <td className="px-3 py-2.5 font-semibold text-heading">{c.sede_nombre}</td>
                     <td className="px-3 py-2.5 text-body">
                       {c.insumo_nombre}{" "}
-                      <span className="font-mono text-[11px] text-muted">({c.unidad})</span>
+                      <span className="font-mono text-small text-muted">({c.unidad})</span>
                     </td>
                     <td className="px-3 py-2.5 text-right text-body">
                       {Number(c.consumo_teorico_qty).toFixed(2)}
@@ -1028,10 +1034,10 @@ export default function MermasPage() {
                     <td className="px-3 py-2.5 text-right font-semibold text-danger">
                       {fmtUsd(c.fuga_no_explicada_usd)}
                     </td>
-                    <td className="px-3 py-2.5 text-right font-bold text-primary-ink">
+                    <td className="px-3 py-2.5 text-right font-semibold text-primary-ink">
                       {fmtUsd(c.variacion_usd)}
                     </td>
-                    <td className="px-3 py-2.5 text-right font-bold text-heading">
+                    <td className="px-3 py-2.5 text-right font-semibold text-heading">
                       {Number(c.variacion_pct) >= 0 ? "+" : ""}
                       {Number(c.variacion_pct).toFixed(2)}%
                     </td>
@@ -1050,20 +1056,20 @@ export default function MermasPage() {
       {tab === "recetas" && (
         <div className="grid gap-4 lg:grid-cols-[1.15fr_1fr]">
           {/* Recetas estándar de porcionamiento */}
-          <section className="rounded-[10px] border border-subtle bg-surface">
+          <section className="rounded-md border border-subtle bg-surface">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-subtle px-4 py-3.5 sm:px-5">
               <div>
-                <h2 className="text-[16px] font-semibold text-heading">
+                <h2 className="text-section font-semibold text-heading">
                   Recetas Estándar de Caramelería ({recetasAgrupadas.length} productos)
                 </h2>
-                <p className="text-[12px] text-muted">
+                <p className="text-small text-muted">
                   Porcionamiento base para calcular consumo teórico desde ventas POS
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setModalReceta(true)}
-                className="press-tactile h-9 rounded-[8px] bg-primary px-3.5 text-[12.5px] font-semibold text-inverse hover:bg-secondary"
+                className="press-tactile h-9 rounded-sm bg-primary px-3.5 text-control font-semibold text-inverse hover:bg-secondary"
               >
                 + Agregar Ingrediente
               </button>
@@ -1075,11 +1081,11 @@ export default function MermasPage() {
                   <div className="flex items-center justify-between gap-2">
                     <div>
                       <span className="font-semibold text-heading">{patron}</span>
-                      <span className="ml-2 rounded-[4px] border border-subtle bg-page px-1.5 py-0.5 text-[10.5px] font-semibold uppercase text-muted">
+                      <span className="ml-2 rounded-sm border border-subtle bg-page px-1.5 py-0.5 text-[10.5px] font-semibold text-muted">
                         {grp.categoria}
                       </span>
                     </div>
-                    <span className="text-[12.5px] font-bold tabular-nums text-primary-ink">
+                    <span className="text-control font-semibold tabular-nums text-primary-ink">
                       Costo teórico: {fmtUsd(grp.costoTotal)} / und
                     </span>
                   </div>
@@ -1087,7 +1093,7 @@ export default function MermasPage() {
                     {grp.items.map((it) => (
                       <div
                         key={it.id}
-                        className="flex items-center justify-between gap-2 rounded-[6px] bg-page px-3 py-1.5 text-[12px]"
+                        className="flex items-center justify-between gap-2 rounded-sm bg-page px-3 py-1.5 text-small"
                       >
                         <span className="text-body">
                           <strong>{it.insumo_nombre}</strong> · {Number(it.cantidad_por_unidad).toFixed(3)}{" "}
@@ -1105,7 +1111,7 @@ export default function MermasPage() {
                                 nombre: `${it.insumo_nombre} (${patron})`,
                               })
                             }
-                            className="text-[11px] font-semibold text-danger hover:underline"
+                            className="text-small font-semibold text-danger hover:underline"
                           >
                             Quitar
                           </button>
@@ -1119,29 +1125,29 @@ export default function MermasPage() {
           </section>
 
           {/* Catálogo de Insumos y Tolerancias */}
-          <section className="rounded-[10px] border border-subtle bg-surface">
+          <section className="rounded-md border border-subtle bg-surface">
             <div className="border-b border-subtle px-4 py-3.5 sm:px-5">
-              <h2 className="text-[16px] font-semibold text-heading">
+              <h2 className="text-section font-semibold text-heading">
                 Insumos Críticos y Tolerancias ({insumos.length})
               </h2>
-              <p className="text-[12px] text-muted">
+              <p className="text-small text-muted">
                 Costo estándar USD y umbral máximo de variación permitido por insumo
               </p>
             </div>
             <div className="divide-y divide-subtle">
               {insumos.map((ins) => (
-                <div key={ins.id} className="flex items-center justify-between gap-3 px-4 py-3 text-[12.5px]">
+                <div key={ins.id} className="flex items-center justify-between gap-3 px-4 py-3 text-control">
                   <div className="min-w-0">
                     <p className="truncate font-semibold text-heading">{ins.nombre}</p>
-                    <p className="text-[11.5px] text-muted">
+                    <p className="text-small text-muted">
                       <span className="font-mono">{ins.codigo}</span> · {CATEGORIA_LABELS[ins.categoria] ?? ins.categoria} · Und:{" "}
                       {ins.unidad}
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-3 tabular-nums">
                     <div className="text-right">
-                      <p className="font-bold text-heading">${Number(ins.costo_unitario_usd).toFixed(4)}</p>
-                      <p className="text-[11px] text-muted">Tol. {Number(ins.tolerancia_merma_pct).toFixed(1)}%</p>
+                      <p className="font-semibold text-heading">${Number(ins.costo_unitario_usd).toFixed(4)}</p>
+                      <p className="text-small text-muted">Tol. {Number(ins.tolerancia_merma_pct).toFixed(1)}%</p>
                     </div>
                     <button
                       type="button"
@@ -1150,7 +1156,7 @@ export default function MermasPage() {
                         setEditCosto(String(Number(ins.costo_unitario_usd)));
                         setEditTol(String(Number(ins.tolerancia_merma_pct)));
                       }}
-                      className="press-tactile rounded-[6px] border border-subtle bg-page px-2.5 py-1 text-[11.5px] font-semibold text-heading hover:border-primary"
+                      className="press-tactile rounded-sm border border-subtle bg-page px-2.5 py-1 text-small font-semibold text-heading hover:border-primary"
                     >
                       Editar
                     </button>
@@ -1173,19 +1179,19 @@ export default function MermasPage() {
       >
         <form onSubmit={(e) => void handleRegistrarMerma(e)} className="space-y-4">
           {errorModalMerma && (
-            <div role="alert" className="rounded-r-[6px] border-l-4 border-danger bg-page px-3.5 py-2.5 text-[12.5px] font-medium text-danger">
+            <div role="alert" className="rounded-r-[6px] border-l-4 border-danger bg-page px-3.5 py-2.5 text-control font-medium text-danger">
               ⚠ {errorModalMerma}
             </div>
           )}
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">Sede *</label>
+              <label className="mb-1 block text-small font-semibold text-heading">Sede *</label>
               <select
                 required
                 value={mCineId}
                 onChange={(e) => setMCineId(Number(e.target.value))}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] text-heading"
+                className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control text-heading"
               >
                 {sedes.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -1195,12 +1201,12 @@ export default function MermasPage() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">Insumo afectado *</label>
+              <label className="mb-1 block text-small font-semibold text-heading">Insumo afectado *</label>
               <select
                 required
                 value={mInsumoId}
                 onChange={(e) => setMInsumoId(Number(e.target.value))}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] text-heading"
+                className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control text-heading"
               >
                 {insumos.map((i) => (
                   <option key={i.id} value={i.id}>
@@ -1213,21 +1219,21 @@ export default function MermasPage() {
 
           <div className="grid gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">Fecha</label>
+              <label className="mb-1 block text-small font-semibold text-heading">Fecha</label>
               <input
                 type="date"
                 required
                 value={mFecha}
                 onChange={(e) => setMFecha(e.target.value)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] text-heading"
+                className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control text-heading"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">Turno</label>
+              <label className="mb-1 block text-small font-semibold text-heading">Turno</label>
               <select
                 value={mTurno}
                 onChange={(e) => setMTurno(e.target.value as TurnoMerma)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] text-heading"
+                className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control text-heading"
               >
                 {Object.entries(TURNO_LABELS).map(([k, v]) => (
                   <option key={k} value={k}>
@@ -1237,7 +1243,7 @@ export default function MermasPage() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">
+              <label className="mb-1 block text-small font-semibold text-heading">
                 Cantidad ({insumoSelMerma?.unidad ?? "und"}) *
               </label>
               <input
@@ -1247,17 +1253,17 @@ export default function MermasPage() {
                 required
                 value={mCantidad}
                 onChange={(e) => setMCantidad(e.target.value)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] font-semibold tabular-nums text-heading"
+                className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control font-semibold tabular-nums text-heading"
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-1 block text-[12px] font-semibold text-heading">Causa raíz *</label>
+            <label className="mb-1 block text-small font-semibold text-heading">Causa raíz *</label>
             <select
               value={mCausa}
               onChange={(e) => setMCausa(e.target.value as CausaMerma)}
-              className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] text-heading"
+              className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control text-heading"
             >
               {Object.entries(CAUSA_LABELS).map(([k, v]) => (
                 <option key={k} value={k}>
@@ -1268,21 +1274,21 @@ export default function MermasPage() {
           </div>
 
           <div>
-            <label className="mb-1 block text-[12px] font-semibold text-heading">Observación operativa</label>
+            <label className="mb-1 block text-small font-semibold text-heading">Observación operativa</label>
             <textarea
               rows={2}
               value={mObs}
               onChange={(e) => setMObs(e.target.value)}
               placeholder="Ej. Lote quemado en cotufera #2 durante función estelar de 19:00…"
-              className="w-full rounded-[8px] border border-subtle bg-page p-3 text-[13px] text-heading"
+              className="w-full rounded-sm border border-subtle bg-page p-3 text-control text-heading"
             />
           </div>
 
-          <div className="flex items-center justify-between rounded-[8px] border border-subtle bg-page px-4 py-3 tabular-nums">
-            <span className="text-[12.5px] font-semibold text-muted">Impacto estimado de merma</span>
+          <div className="flex items-center justify-between rounded-sm border border-subtle bg-page px-4 py-3 tabular-nums">
+            <span className="text-control font-semibold text-muted">Impacto estimado de merma</span>
             <div className="text-right">
-              <p className="text-[18px] font-bold text-primary-ink">{fmtUsd(previewMerma.usd)}</p>
-              <p className="text-[11.5px] text-muted">{fmtBs(previewMerma.bs)}</p>
+              <p className="text-[18px] font-semibold text-primary-ink">{fmtUsd(previewMerma.usd)}</p>
+              <p className="text-small text-muted">{fmtBs(previewMerma.bs)}</p>
             </div>
           </div>
 
@@ -1290,14 +1296,14 @@ export default function MermasPage() {
             <button
               type="button"
               onClick={() => setModalMerma(false)}
-              className="h-10 rounded-[8px] border border-subtle bg-surface px-4 text-[13px] font-semibold text-heading hover:bg-page"
+              className="h-10 rounded-sm border border-subtle bg-surface px-4 text-control font-semibold text-heading hover:bg-page"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={guardandoMerma}
-              className="press-tactile h-10 rounded-[8px] bg-primary px-5 text-[13px] font-semibold text-inverse hover:bg-secondary disabled:opacity-60"
+              className="press-tactile h-10 rounded-sm bg-primary px-5 text-control font-semibold text-inverse hover:bg-secondary disabled:opacity-60"
             >
               {guardandoMerma ? "Registrando…" : "✓ Confirmar Merma"}
             </button>
@@ -1316,19 +1322,19 @@ export default function MermasPage() {
       >
         <form onSubmit={(e) => void handleRegistrarCierre(e)} className="space-y-4">
           {errorModalCierre && (
-            <div role="alert" className="rounded-r-[6px] border-l-4 border-danger bg-page px-3.5 py-2.5 text-[12.5px] font-medium text-danger">
+            <div role="alert" className="rounded-r-[6px] border-l-4 border-danger bg-page px-3.5 py-2.5 text-control font-medium text-danger">
               ⚠ {errorModalCierre}
             </div>
           )}
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">Sede *</label>
+              <label className="mb-1 block text-small font-semibold text-heading">Sede *</label>
               <select
                 required
                 value={cCineId}
                 onChange={(e) => setCCineId(Number(e.target.value))}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] text-heading"
+                className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control text-heading"
               >
                 {sedes.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -1338,12 +1344,12 @@ export default function MermasPage() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">Insumo auditado *</label>
+              <label className="mb-1 block text-small font-semibold text-heading">Insumo auditado *</label>
               <select
                 required
                 value={cInsumoId}
                 onChange={(e) => setCInsumoId(Number(e.target.value))}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] text-heading"
+                className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control text-heading"
               >
                 {insumos.map((i) => (
                   <option key={i.id} value={i.id}>
@@ -1356,31 +1362,31 @@ export default function MermasPage() {
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">Fecha de corte</label>
+              <label className="mb-1 block text-small font-semibold text-heading">Fecha de corte</label>
               <input
                 type="date"
                 required
                 value={cFecha}
                 onChange={(e) => setCFecha(e.target.value)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] text-heading"
+                className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control text-heading"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">Periodo (días)</label>
+              <label className="mb-1 block text-small font-semibold text-heading">Periodo (días)</label>
               <input
                 type="number"
                 min={1}
                 max={60}
                 value={cPeriodo}
                 onChange={(e) => setCPeriodo(Number(e.target.value) || 7)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] tabular-nums text-heading"
+                className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control tabular-nums text-heading"
               />
             </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">
+              <label className="mb-1 block text-small font-semibold text-heading">
                 Teórico ({insumoSelCierre?.unidad ?? "und"})
               </label>
               <input
@@ -1389,11 +1395,11 @@ export default function MermasPage() {
                 min="0"
                 value={cTeorico}
                 onChange={(e) => setCTeorico(e.target.value)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] tabular-nums text-heading"
+                className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control tabular-nums text-heading"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">
+              <label className="mb-1 block text-small font-semibold text-heading">
                 Real Físico ({insumoSelCierre?.unidad ?? "und"}) *
               </label>
               <input
@@ -1403,11 +1409,11 @@ export default function MermasPage() {
                 required
                 value={cReal}
                 onChange={(e) => setCReal(e.target.value)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] font-semibold tabular-nums text-heading"
+                className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control font-semibold tabular-nums text-heading"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">
+              <label className="mb-1 block text-small font-semibold text-heading">
                 Merma Decl. ({insumoSelCierre?.unidad ?? "und"})
               </label>
               <input
@@ -1416,27 +1422,27 @@ export default function MermasPage() {
                 min="0"
                 value={cMermaDecl}
                 onChange={(e) => setCMermaDecl(e.target.value)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] tabular-nums text-heading"
+                className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control tabular-nums text-heading"
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-1 block text-[12px] font-semibold text-heading">Hallazgo / Plan de acción</label>
+            <label className="mb-1 block text-small font-semibold text-heading">Hallazgo / Plan de acción</label>
             <input
               value={cObs}
               onChange={(e) => setCObs(e.target.value)}
               placeholder="Ej. Calibrar dosificador de aceite y revisar gramaje de cotufa grande…"
-              className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] text-heading"
+              className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control text-heading"
             />
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-subtle bg-page px-4 py-3 tabular-nums">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-subtle bg-page px-4 py-3 tabular-nums">
             <div>
-              <p className="text-[11.5px] font-semibold text-muted">
+              <p className="text-small font-semibold text-muted">
                 Desvío proyectado (Tolerancia: {previewCierre.tol.toFixed(1)}%)
               </p>
-              <p className="text-[16px] font-bold text-heading">
+              <p className="text-section font-semibold text-heading">
                 {previewCierre.varUsd >= 0 ? "+" : ""}
                 {fmtUsd(previewCierre.varUsd)} ({previewCierre.varPct >= 0 ? "+" : ""}
                 {previewCierre.varPct.toFixed(2)}%)
@@ -1449,14 +1455,14 @@ export default function MermasPage() {
             <button
               type="button"
               onClick={() => setModalCierre(false)}
-              className="h-10 rounded-[8px] border border-subtle bg-surface px-4 text-[13px] font-semibold text-heading hover:bg-page"
+              className="h-10 rounded-sm border border-subtle bg-surface px-4 text-control font-semibold text-heading hover:bg-page"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={guardandoCierre}
-              className="press-tactile h-10 rounded-[8px] bg-primary px-5 text-[13px] font-semibold text-inverse hover:bg-secondary disabled:opacity-60"
+              className="press-tactile h-10 rounded-sm bg-primary px-5 text-control font-semibold text-inverse hover:bg-secondary disabled:opacity-60"
             >
               {guardandoCierre ? "Guardando…" : "✓ Registrar Cierre"}
             </button>
@@ -1474,22 +1480,22 @@ export default function MermasPage() {
       >
         <form onSubmit={(e) => void handleCrearReceta(e)} className="space-y-3.5">
           <div>
-            <label className="mb-1 block text-[12px] font-semibold text-heading">Producto / Combo POS *</label>
+            <label className="mb-1 block text-small font-semibold text-heading">Producto / Combo POS *</label>
             <input
               required
               value={rPatron}
               onChange={(e) => setRPatron(e.target.value)}
               placeholder="Ej. Mega combo / Cotufa Extra Grande"
-              className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] text-heading"
+              className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control text-heading"
             />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">Categoría</label>
+              <label className="mb-1 block text-small font-semibold text-heading">Categoría</label>
               <select
                 value={rCat}
                 onChange={(e) => setRCat(e.target.value)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] text-heading"
+                className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control text-heading"
               >
                 <option value="combo">Combo</option>
                 <option value="cotufas">Cotufas</option>
@@ -1500,7 +1506,7 @@ export default function MermasPage() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">Cantidad por unidad *</label>
+              <label className="mb-1 block text-small font-semibold text-heading">Cantidad por unidad *</label>
               <input
                 type="number"
                 step="0.0001"
@@ -1508,17 +1514,17 @@ export default function MermasPage() {
                 required
                 value={rQty}
                 onChange={(e) => setRQty(e.target.value)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] tabular-nums text-heading"
+                className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control tabular-nums text-heading"
               />
             </div>
           </div>
           <div>
-            <label className="mb-1 block text-[12px] font-semibold text-heading">Insumo *</label>
+            <label className="mb-1 block text-small font-semibold text-heading">Insumo *</label>
             <select
               required
               value={rInsumoId}
               onChange={(e) => setRInsumoId(Number(e.target.value))}
-              className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] text-heading"
+              className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control text-heading"
             >
               {insumos.map((i) => (
                 <option key={i.id} value={i.id}>
@@ -1531,14 +1537,14 @@ export default function MermasPage() {
             <button
               type="button"
               onClick={() => setModalReceta(false)}
-              className="h-9 rounded-[8px] border border-subtle bg-surface px-4 text-[13px] font-semibold text-heading"
+              className="h-9 rounded-sm border border-subtle bg-surface px-4 text-control font-semibold text-heading"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={guardandoReceta}
-              className="press-tactile h-9 rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-inverse hover:bg-secondary disabled:opacity-60"
+              className="press-tactile h-9 rounded-sm bg-primary px-4 text-control font-semibold text-inverse hover:bg-secondary disabled:opacity-60"
             >
               {guardandoReceta ? "Guardando…" : "Guardar Receta"}
             </button>
@@ -1556,7 +1562,7 @@ export default function MermasPage() {
       >
         <form onSubmit={(e) => void handleGuardarInsumo(e)} className="space-y-3.5">
           <div>
-            <label className="mb-1 block text-[12px] font-semibold text-heading">Costo Unitario Estándar (USD)</label>
+            <label className="mb-1 block text-small font-semibold text-heading">Costo Unitario Estándar (USD)</label>
             <input
               type="number"
               step="0.0001"
@@ -1564,11 +1570,11 @@ export default function MermasPage() {
               required
               value={editCosto}
               onChange={(e) => setEditCosto(e.target.value)}
-              className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] font-semibold tabular-nums text-heading"
+              className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control font-semibold tabular-nums text-heading"
             />
           </div>
           <div>
-            <label className="mb-1 block text-[12px] font-semibold text-heading">Tolerancia máxima de merma (%)</label>
+            <label className="mb-1 block text-small font-semibold text-heading">Tolerancia máxima de merma (%)</label>
             <input
               type="number"
               step="0.1"
@@ -1577,21 +1583,21 @@ export default function MermasPage() {
               required
               value={editTol}
               onChange={(e) => setEditTol(e.target.value)}
-              className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] font-semibold tabular-nums text-heading"
+              className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control font-semibold tabular-nums text-heading"
             />
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
               onClick={() => setEditInsumo(null)}
-              className="h-9 rounded-[8px] border border-subtle bg-surface px-4 text-[13px] font-semibold text-heading"
+              className="h-9 rounded-sm border border-subtle bg-surface px-4 text-control font-semibold text-heading"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={guardandoInsumo}
-              className="press-tactile h-9 rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-inverse hover:bg-secondary disabled:opacity-60"
+              className="press-tactile h-9 rounded-sm bg-primary px-4 text-control font-semibold text-inverse hover:bg-secondary disabled:opacity-60"
             >
               {guardandoInsumo ? "Guardando…" : "Actualizar"}
             </button>

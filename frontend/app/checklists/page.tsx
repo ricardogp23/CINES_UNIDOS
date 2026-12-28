@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 
 import { AnimatedNumber } from "@/components/AnimatedNumber";
 import {
@@ -11,8 +11,12 @@ import {
 import { CinesLoaderOverlay } from "@/components/CinesLoaderOverlay";
 import { CinesSuccessOverlay } from "@/components/CinesSuccessOverlay";
 import { Modal } from "@/components/Modal";
-import { MetricSummaryBand, PageHeader } from "@/components/ModuloUI";
-import { RadialTickGauge } from "@/components/MotionCharts";
+import {
+  HorizontalMeterPanel,
+  MetricSummaryBand,
+  PageHeader,
+  SegmentedTabs,
+} from "@/components/ModuloUI";
 import { useSedeActiva } from "@/context/SedeContext";
 import { api, errorMessage } from "@/lib/api";
 import type {
@@ -90,29 +94,6 @@ export default function ChecklistsPage() {
   const [exportando, setExportando] = useState<"pdf" | "excel" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
-
-  // Cápsula deslizante de pestañas
-  const tabRefs = useRef<Record<TabChecklist, HTMLButtonElement | null>>({
-    ejecutar: null,
-    ranking: null,
-    historial: null,
-  });
-  const [tabIndicator, setTabIndicator] = useState<{ left: number; width: number; ready: boolean }>({
-    left: 0,
-    width: 0,
-    ready: false,
-  });
-
-  useLayoutEffect(() => {
-    const sync = () => {
-      const el = tabRefs.current[tab];
-      if (!el) return;
-      setTabIndicator({ left: el.offsetLeft, width: el.offsetWidth, ready: true });
-    };
-    sync();
-    window.addEventListener("resize", sync);
-    return () => window.removeEventListener("resize", sync);
-  }, [tab]);
 
   // Inicializar sede de ejecución (prioriza sede global o primera sede activa)
   useEffect(() => {
@@ -429,56 +410,21 @@ export default function ChecklistsPage() {
 
       {/* Navegación por pestañas + Filtros por fecha y turno (100% responsive) */}
       <div className="flex flex-col gap-3 border-b border-subtle pb-3 xl:flex-row xl:items-center xl:justify-between">
-        <nav
-          className="relative inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-[10px] border border-subtle bg-page p-1"
-          aria-label="Vistas de Checklist Operativo"
-        >
-          {tabIndicator.ready && (
-            <span
-              aria-hidden="true"
-              style={{
-                width: `${tabIndicator.width}px`,
-                transform: `translate3d(${tabIndicator.left}px, 0, 0)`,
-              }}
-              className="pointer-events-none absolute bottom-1 left-0 top-1 rounded-[7px] bg-surface ring-1 ring-inset ring-subtle transition-[transform,width] duration-[240ms] ease-[cubic-bezier(0.23,1,0.32,1)]"
-            />
-          )}
-          {(
-            [
-              { id: "ejecutar", label: "Ejecutar hoy" },
-              { id: "ranking", label: "Ranking sedes" },
-              { id: "historial", label: "Historial y hallazgos" },
-            ] as const
-          ).map((item) => {
-            const active = tab === item.id;
-            return (
-              <button
-                key={item.id}
-                ref={(node) => {
-                  tabRefs.current[item.id] = node;
-                }}
-                type="button"
-                onClick={() => setTab(item.id)}
-                className={`press-tactile relative z-10 whitespace-nowrap rounded-[7px] px-3 py-1.5 text-[13px] font-semibold transition-colors duration-150 ${
-                  active ? "text-heading" : "text-muted hover:text-heading"
-                }`}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-primary align-middle transition-[transform,opacity] duration-200 ${
-                    active ? "scale-100 opacity-100" : "scale-0 opacity-0"
-                  }`}
-                />
-                {item.label}
-              </button>
-            );
-          })}
-        </nav>
+        <SegmentedTabs
+          ariaLabel="Vistas de Checklist Operativo"
+          value={tab}
+          onChange={setTab}
+          items={[
+            { id: "ejecutar", label: "Ejecutar hoy" },
+            { id: "ranking", label: "Ranking sedes" },
+            { id: "historial", label: "Historial y hallazgos" },
+          ]}
+        />
 
         {/* Filtros de reporte / historial: solo visibles en Ranking e Historial */}
         {tab !== "ejecutar" && (
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex h-9 items-center rounded-[8px] border border-subtle bg-page p-0.5">
+            <div className="inline-flex h-9 items-center rounded-sm border border-subtle bg-page p-0.5">
               {(
                 [
                   { value: "", label: "Todos" },
@@ -492,7 +438,7 @@ export default function ChecklistsPage() {
                     key={opt.label}
                     type="button"
                     onClick={() => setFiltroTurno(opt.value)}
-                    className={`h-full rounded-[6px] px-2.5 text-[12px] font-medium transition-colors duration-150 ${
+                    className={`h-full rounded-sm px-2.5 text-small font-medium transition-colors duration-150 ${
                       sel ? "bg-surface font-semibold text-heading ring-1 ring-inset ring-subtle" : "text-muted hover:text-heading"
                     }`}
                   >
@@ -515,12 +461,12 @@ export default function ChecklistsPage() {
       </div>
 
       {error && (
-        <div role="alert" className="reveal-panel rounded-[8px] border-l-4 border-danger bg-surface px-4 py-3 text-[13px] font-medium text-danger">
+        <div role="alert" className="reveal-panel rounded-sm border-l-4 border-danger bg-surface px-4 py-3 text-control font-medium text-danger">
           ⚠ {error}
         </div>
       )}
       {aviso && (
-        <div role="status" className="reveal-panel flex items-center justify-between gap-2 rounded-[8px] border-l-4 border-success bg-surface px-4 py-3 text-[13px] font-medium text-success">
+        <div role="status" className="reveal-panel flex items-center justify-between gap-2 rounded-sm border-l-4 border-success bg-surface px-4 py-3 text-control font-medium text-success">
           <span>✓ {aviso}</span>
           <button type="button" onClick={() => setAviso(null)} className="text-muted hover:text-heading">
             ✕
@@ -537,17 +483,17 @@ export default function ChecklistsPage() {
       {tab === "ejecutar" && (
         <div key="tab-ejecutar" className="panel-stagger space-y-4">
           {/* Selector táctil de Sede + Turno (Apertura 10:30 / Cierre 23:00) + Progreso */}
-          <section className="rounded-[12px] border border-subtle bg-surface p-4 sm:p-5">
+          <section className="rounded-lg border border-subtle bg-surface p-4 sm:p-5">
             <div className="grid gap-3 md:grid-cols-12 md:items-end">
               <div className="md:col-span-5">
-                <label htmlFor="chk-sede-exec" className="block text-[12px] font-semibold text-muted">
+                <label htmlFor="chk-sede-exec" className="block text-small font-semibold text-muted">
                   Sede a auditar hoy ({fmtFechaCorta(getHoyVenezuelaIso())})
                 </label>
                 <select
                   id="chk-sede-exec"
                   value={sedeEjecucionId}
                   onChange={(e) => setSedeEjecucionId(Number(e.target.value))}
-                  className="mt-1 h-11 w-full rounded-[8px] border border-subtle bg-page px-3 text-[14px] font-medium text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                  className="mt-1 h-11 w-full rounded-sm border border-subtle bg-page px-3 text-body font-medium text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                 >
                   {sedes.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -558,12 +504,12 @@ export default function ChecklistsPage() {
               </div>
 
               <div className="md:col-span-4">
-                <span className="block text-[12px] font-semibold text-muted">Turno operativo</span>
+                <span className="block text-small font-semibold text-muted">Turno operativo</span>
                 <div className="mt-1 grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => setTurnoEjecucion("apertura")}
-                    className={`press-tactile h-11 rounded-[8px] border text-[13px] font-semibold transition-colors ${
+                    className={`press-tactile h-11 rounded-sm border text-control font-semibold transition-colors ${
                       turnoEjecucion === "apertura"
                         ? "border-primary bg-primary text-inverse"
                         : "border-subtle bg-page text-heading hover:border-primary"
@@ -574,7 +520,7 @@ export default function ChecklistsPage() {
                   <button
                     type="button"
                     onClick={() => setTurnoEjecucion("cierre")}
-                    className={`press-tactile h-11 rounded-[8px] border text-[13px] font-semibold transition-colors ${
+                    className={`press-tactile h-11 rounded-sm border text-control font-semibold transition-colors ${
                       turnoEjecucion === "cierre"
                         ? "border-primary bg-primary text-inverse"
                         : "border-subtle bg-page text-heading hover:border-primary"
@@ -587,16 +533,16 @@ export default function ChecklistsPage() {
 
               <div className="md:col-span-3">
                 {auditoriaActiva && (
-                  <div className="rounded-[8px] border border-subtle bg-page px-3 py-2">
-                    <div className="flex items-center justify-between text-[12px]">
+                  <div className="rounded-sm border border-subtle bg-page px-3 py-2">
+                    <div className="flex items-center justify-between text-small">
                       <span className="font-medium text-muted">
                         {progresoAuditoria.verificados}/{progresoAuditoria.total} verificados
                       </span>
-                      <span className={`font-bold tabular-nums ${scoreColorClass(Number(auditoriaActiva.score_cumplimiento))}`}>
+                      <span className={`font-semibold tabular-nums ${scoreColorClass(Number(auditoriaActiva.score_cumplimiento))}`}>
                         {Number(auditoriaActiva.score_cumplimiento).toFixed(0)}%
                       </span>
                     </div>
-                    <div className="mt-1.5 h-2 w-full overflow-hidden rounded-[4px] bg-surface">
+                    <div className="mt-1.5 h-2 w-full overflow-hidden rounded-sm bg-surface">
                       <div
                         style={{
                           width: `${progresoAuditoria.pct}%`,
@@ -618,11 +564,11 @@ export default function ChecklistsPage() {
               {respuestasAgrupadas.map(([areaKey, group]) => (
                 <section
                   key={areaKey}
-                  className="overflow-hidden rounded-[12px] border border-subtle bg-surface"
+                  className="overflow-hidden rounded-lg border border-subtle bg-surface"
                 >
                   <div className="flex items-center justify-between border-b border-subtle bg-page px-4 py-3 sm:px-5">
-                    <h2 className="text-[14px] font-bold text-heading">{group.areaLabel}</h2>
-                    <span className="text-[12px] font-medium tabular-nums text-muted">
+                    <h2 className="text-body font-semibold text-heading">{group.areaLabel}</h2>
+                    <span className="text-small font-medium tabular-nums text-muted">
                       {group.items.filter((i) => i.estado === "ok").length}/{group.items.length} OK
                     </span>
                   </div>
@@ -643,28 +589,28 @@ export default function ChecklistsPage() {
                           <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className="rounded-[4px] border border-subtle bg-page px-1.5 py-0.5 font-mono text-[11px] font-semibold text-muted">
+                                <span className="rounded-sm border border-subtle bg-page px-1.5 py-0.5 font-mono text-small font-semibold text-muted">
                                   {item.codigo}
                                 </span>
                                 {item.es_critico && (
-                                  <span className="rounded-[4px] border border-danger/40 bg-danger/10 px-1.5 py-0.5 text-[11px] font-bold text-danger">
+                                  <span className="rounded-sm border border-danger/40 bg-danger/10 px-1.5 py-0.5 text-small font-semibold text-danger">
                                     ⚠ CRÍTICO
                                   </span>
                                 )}
                                 {item.incidencia_generada_id && (
                                   <Link
                                     href={`/incidencias/${item.incidencia_generada_id}`}
-                                    className="rounded-[4px] border border-primary/40 bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary-ink hover:underline"
+                                    className="rounded-sm border border-primary/40 bg-primary/10 px-2 py-0.5 text-small font-semibold text-primary-ink hover:underline"
                                   >
                                     Ticket CMMS #{item.incidencia_generada_id} →
                                   </Link>
                                 )}
                               </div>
-                              <h3 className="mt-1.5 text-[15px] font-semibold text-heading">
+                              <h3 className="mt-1.5 text-section font-semibold text-heading">
                                 {item.titulo}
                               </h3>
                               {item.descripcion && (
-                                <p className="mt-0.5 text-[12.5px] text-muted">{item.descripcion}</p>
+                                <p className="mt-0.5 text-control text-muted">{item.descripcion}</p>
                               )}
                             </div>
 
@@ -674,7 +620,7 @@ export default function ChecklistsPage() {
                                 type="button"
                                 disabled={saving}
                                 onClick={() => void handleMarcarItem(item, "ok")}
-                                className={`press-tactile h-11 rounded-[8px] border px-3 text-[13px] font-semibold transition-colors ${
+                                className={`press-tactile h-11 rounded-sm border px-3 text-control font-semibold transition-colors ${
                                   item.estado === "ok"
                                     ? "border-success bg-success text-inverse"
                                     : "border-subtle bg-page text-heading hover:border-success"
@@ -686,7 +632,7 @@ export default function ChecklistsPage() {
                                 type="button"
                                 disabled={saving}
                                 onClick={() => void handleMarcarItem(item, "falla")}
-                                className={`press-tactile h-11 rounded-[8px] border px-3 text-[13px] font-semibold transition-colors ${
+                                className={`press-tactile h-11 rounded-sm border px-3 text-control font-semibold transition-colors ${
                                   item.estado === "falla"
                                     ? "border-danger bg-danger text-inverse"
                                     : "border-subtle bg-page text-heading hover:border-danger"
@@ -698,7 +644,7 @@ export default function ChecklistsPage() {
                                 type="button"
                                 disabled={saving}
                                 onClick={() => void handleMarcarItem(item, "na")}
-                                className={`press-tactile h-11 rounded-[8px] border px-3 text-[13px] font-semibold transition-colors ${
+                                className={`press-tactile h-11 rounded-sm border px-3 text-control font-semibold transition-colors ${
                                   item.estado === "na"
                                     ? "border-secondary bg-secondary text-inverse"
                                     : "border-subtle bg-page text-muted hover:text-heading"
@@ -711,12 +657,12 @@ export default function ChecklistsPage() {
 
                           {/* Lectura numérica (°C / PSI / %) + Observación */}
                           {(item.requiere_valor_numerico || item.estado === "falla") && (
-                            <div className="grid gap-3 rounded-[8px] border border-subtle bg-page p-3 sm:grid-cols-12">
+                            <div className="grid gap-3 rounded-sm border border-subtle bg-page p-3 sm:grid-cols-12">
                               {item.requiere_valor_numerico && (
                                 <div className="sm:col-span-4">
                                   <label
                                     htmlFor={`lectura-${item.id}`}
-                                    className="block text-[11.5px] font-semibold text-muted"
+                                    className="block text-small font-semibold text-muted"
                                   >
                                     Lectura ({item.unidad_medida}) · Rango {rangoMin} a {rangoMax} {item.unidad_medida}
                                   </label>
@@ -740,12 +686,12 @@ export default function ChecklistsPage() {
                                         }
                                       }}
                                       placeholder={`Ej. ${rangoMin ?? 2}`}
-                                      className="h-10 w-full rounded-[6px] border border-subtle bg-surface px-3 text-[14px] font-semibold tabular-nums text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                                      className="h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-body font-semibold tabular-nums text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                                     />
-                                    <span className="text-[12px] font-semibold text-muted">{item.unidad_medida}</span>
+                                    <span className="text-small font-semibold text-muted">{item.unidad_medida}</span>
                                   </div>
                                   {(outOfRange || item.fuera_de_rango) && (
-                                    <p className="mt-1 text-[11px] font-semibold text-danger">
+                                    <p className="mt-1 text-small font-semibold text-danger">
                                       ⚠ Fuera de rango técnico — se registra como falla
                                     </p>
                                   )}
@@ -755,7 +701,7 @@ export default function ChecklistsPage() {
                               <div className={item.requiere_valor_numerico ? "sm:col-span-8" : "sm:col-span-12"}>
                                 <label
                                   htmlFor={`obs-${item.id}`}
-                                  className="block text-[11.5px] font-semibold text-muted"
+                                  className="block text-small font-semibold text-muted"
                                 >
                                   Observación / Acción correctiva
                                 </label>
@@ -768,14 +714,14 @@ export default function ChecklistsPage() {
                                       setObsDraft((prev) => ({ ...prev, [item.id]: e.target.value }))
                                     }
                                     placeholder="Detalle del hallazgo o medida tomada…"
-                                    className="h-10 flex-1 rounded-[6px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                                    className="h-10 flex-1 rounded-sm border border-subtle bg-surface px-3 text-control text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                                   />
                                   {item.estado === "falla" && !item.incidencia_generada_id && (
                                     <button
                                       type="button"
                                       disabled={saving}
                                       onClick={() => void handleMarcarItem(item, "falla", true)}
-                                      className="press-tactile h-10 shrink-0 rounded-[6px] border border-danger bg-surface px-3 text-[12px] font-semibold text-danger hover:bg-danger hover:text-inverse"
+                                      className="press-tactile h-10 shrink-0 rounded-sm border border-danger bg-surface px-3 text-small font-semibold text-danger hover:bg-danger hover:text-inverse"
                                     >
                                       + Crear Incidencia
                                     </button>
@@ -792,8 +738,8 @@ export default function ChecklistsPage() {
               ))}
 
               {/* Cierre y Firma de Auditoría */}
-              <section className="rounded-[12px] border border-subtle bg-surface p-4 sm:p-5">
-                <label htmlFor="chk-obs-gen" className="block text-[13px] font-semibold text-heading">
+              <section className="rounded-lg border border-subtle bg-surface p-4 sm:p-5">
+                <label htmlFor="chk-obs-gen" className="block text-control font-semibold text-heading">
                   Observaciones generales del turno
                 </label>
                 <textarea
@@ -802,12 +748,12 @@ export default function ChecklistsPage() {
                   value={obsGeneral}
                   onChange={(e) => setObsGeneral(e.target.value)}
                   placeholder="Novedades relevantes de apertura o cierre para Gerencia de Operaciones…"
-                  className="mt-1.5 w-full rounded-[8px] border border-subtle bg-page p-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                  className="mt-1.5 w-full rounded-sm border border-subtle bg-page p-3 text-control text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                 />
 
                 <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="space-y-1.5">
-                    <label className="inline-flex cursor-pointer items-center gap-2 text-[13px] text-body">
+                    <label className="inline-flex cursor-pointer items-center gap-2 text-control text-body">
                       <input
                         type="checkbox"
                         checked={autoIncidencias}
@@ -817,7 +763,7 @@ export default function ChecklistsPage() {
                       Generar incidencia automática en CMMS por cada ítem crítico en falla
                     </label>
                     {auditoriaActiva.completado_at && (
-                      <p className="text-[12px] font-medium text-success">
+                      <p className="text-small font-medium text-success">
                         ✓ Esta auditoría ya fue firmada (Acta #{auditoriaActiva.id}). Puede actualizar y volver a firmar cambios.
                       </p>
                     )}
@@ -827,11 +773,11 @@ export default function ChecklistsPage() {
                     type="button"
                     disabled={finalizando}
                     onClick={handleAbrirResumenFirma}
-                    className="press-tactile h-11 w-full rounded-[8px] bg-primary px-5 text-[14px] font-semibold text-inverse hover:bg-secondary disabled:opacity-60 sm:w-auto"
+                    className="press-tactile h-11 w-full rounded-sm bg-primary px-5 text-body font-semibold text-inverse hover:bg-secondary disabled:opacity-60 sm:w-auto"
                   >
                     {auditoriaActiva.completado_at
-                      ? "✓ Revisar y actualizar firma"
-                      : "✓ Finalizar y firmar auditoría"}
+                      ? "Revisar y actualizar firma"
+                      : "Finalizar y firmar auditoría"}
                   </button>
                 </div>
               </section>
@@ -843,14 +789,14 @@ export default function ChecklistsPage() {
       {/* ===================== TAB 2: RANKING Y CUMPLIMIENTO POR SEDE ===================== */}
       {tab === "ranking" && resumen && (
         <div key="tab-ranking" className="panel-stagger space-y-6">
-          {/* Gauge Radial 40 ticks + Cumplimiento por Área Operativa */}
+          {/* Cumplimiento global + Cumplimiento por Área Operativa */}
           <div className="grid items-start gap-6 xl:grid-cols-12">
             <div className="xl:col-span-5">
-              <RadialTickGauge
+              <HorizontalMeterPanel
                 title="Score global de auditorías"
                 subtitle={`Del ${fmtFechaCorta(resumen.fecha_desde)} al ${fmtFechaCorta(resumen.fecha_hasta)}`}
                 percentage={Number(resumen.score_global_pct)}
-                centerDetail={`${resumen.auditorias_completadas} auditorías firmadas`}
+                detail={`${resumen.auditorias_completadas} auditorías firmadas`}
                 tone={
                   Number(resumen.score_global_pct) >= 95
                     ? "success"
@@ -868,7 +814,7 @@ export default function ChecklistsPage() {
                     valueText: `${pct.toFixed(1)}%`,
                     deltaText:
                       ar.checks_falla === 0
-                        ? "✓ 0 fallas"
+                        ? "0 fallas"
                         : `${ar.checks_falla} fallas`,
                     deltaTone: ar.checks_falla === 0 ? "success" : "danger",
                     tone: pct >= 95 ? "success" : pct >= 85 ? "warning" : "primary",
@@ -893,13 +839,13 @@ export default function ChecklistsPage() {
                           {pct.toFixed(1)}%
                         </span>
                       </div>
-                      <div className="mt-2 h-2 w-full overflow-hidden rounded-[4px] bg-surface">
+                      <div className="mt-2 h-2 w-full overflow-hidden rounded-sm bg-surface">
                         <div
                           style={{
-                            width: `${Math.max(2, pct)}%`,
+                            transform: `scaleX(${Math.max(0.02, pct / 100)})`,
                             backgroundColor: scoreBarColor(pct),
                           }}
-                          className="h-full transition-[width] duration-500 ease-out"
+                          className="h-full w-full origin-left transition-transform duration-300 ease-out"
                         />
                       </div>
                       <p className="mt-2 text-small tabular-nums text-muted">
@@ -937,7 +883,7 @@ export default function ChecklistsPage() {
                         {pct.toFixed(1)}%
                       </span>
                     </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-[3px] bg-page">
+                    <div className="h-1.5 w-full overflow-hidden rounded-sm bg-page">
                       <div style={{ width: `${Math.max(2, pct)}%`, backgroundColor: scoreBarColor(pct) }} className="h-full" />
                     </div>
                     <div className="flex flex-wrap justify-between gap-2 text-small tabular-nums text-muted">
@@ -1002,19 +948,19 @@ export default function ChecklistsPage() {
       {tab === "historial" && (
         <div key="tab-historial" className="panel-stagger grid items-start gap-6 lg:grid-cols-12">
           {/* Historial de Auditorías */}
-          <section className="overflow-hidden rounded-[12px] border border-subtle bg-surface lg:col-span-7">
+          <section className="overflow-hidden rounded-lg border border-subtle bg-surface lg:col-span-7">
             <div className="border-b border-subtle px-4 py-4 sm:px-5">
-              <h2 className="text-[15px] font-semibold text-heading">
+              <h2 className="text-section font-semibold text-heading">
                 Auditorías registradas ({auditorias.length})
               </h2>
-              <p className="mt-0.5 text-[12px] text-muted">
+              <p className="mt-0.5 text-small text-muted">
                 Pulse una auditoría para ver el detalle completo de los 10 puntos inspeccionados
               </p>
             </div>
 
             <div className="divide-y divide-subtle">
               {auditorias.length === 0 ? (
-                <p className="px-5 py-8 text-center text-[13px] text-muted">
+                <p className="px-5 py-8 text-center text-control text-muted">
                   Sin auditorías registradas para los filtros seleccionados.
                 </p>
               ) : (
@@ -1030,25 +976,25 @@ export default function ChecklistsPage() {
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-semibold text-heading">{a.sede_nombre}</span>
-                          <span className="rounded-[4px] border border-subtle bg-page px-1.5 py-0.5 text-[11px] font-semibold text-muted">
+                          <span className="rounded-sm border border-subtle bg-page px-1.5 py-0.5 text-small font-semibold text-muted">
                             {a.tipo_turno === "apertura" ? "Apertura" : "Cierre"}
                           </span>
                           {a.items_criticos_falla > 0 && (
-                            <span className="rounded-[4px] bg-danger/10 px-1.5 py-0.5 text-[11px] font-bold text-danger">
+                            <span className="rounded-sm bg-danger/10 px-1.5 py-0.5 text-small font-semibold text-danger">
                               ⚠ {a.items_criticos_falla} crít.
                             </span>
                           )}
                         </div>
-                        <p className="mt-0.5 text-[12px] text-muted">
+                        <p className="mt-0.5 text-small text-muted">
                           {fmtFechaCorta(a.fecha_operativa)} · {a.responsable_nombre ?? "Gerencia de sede"}
                         </p>
                       </div>
 
                       <div className="shrink-0 text-right tabular-nums">
-                        <div className={`text-[15px] font-bold ${scoreColorClass(pct)}`}>
+                        <div className={`text-section font-semibold ${scoreColorClass(pct)}`}>
                           {pct.toFixed(0)}%
                         </div>
-                        <div className="text-[11px] text-muted">
+                        <div className="text-small text-muted">
                           {a.items_ok}/{a.total_items} OK
                         </div>
                       </div>
@@ -1060,47 +1006,47 @@ export default function ChecklistsPage() {
           </section>
 
           {/* Hallazgos Recientes */}
-          <section className="overflow-hidden rounded-[12px] border border-subtle bg-surface lg:col-span-5">
+          <section className="overflow-hidden rounded-lg border border-subtle bg-surface lg:col-span-5">
             <div className="border-b border-subtle px-4 py-4 sm:px-5">
-              <h2 className="text-[15px] font-semibold text-heading">
+              <h2 className="text-section font-semibold text-heading">
                 Hallazgos y desvíos ({resumen?.hallazgos_recientes.length ?? 0})
               </h2>
-              <p className="mt-0.5 text-[12px] text-muted">
+              <p className="mt-0.5 text-small text-muted">
                 Fallas detectadas durante aperturas y cierres
               </p>
             </div>
 
             <div className="divide-y divide-subtle">
               {(resumen?.hallazgos_recientes ?? []).length === 0 ? (
-                <p className="px-5 py-8 text-center text-[13px] text-success">
+                <p className="px-5 py-8 text-center text-control text-success">
                   ✓ Sin hallazgos registrados en el periodo seleccionado.
                 </p>
               ) : (
                 (resumen?.hallazgos_recientes ?? []).slice(0, 25).map((h, idx) => (
                   <div key={`${h.auditoria_id}-${h.item_codigo}-${idx}`} className="space-y-1 p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[12px] font-semibold text-heading">
+                      <span className="text-small font-semibold text-heading">
                         {h.sede_nombre} · {fmtFechaCorta(h.fecha_operativa)}
                       </span>
                       {h.es_critico ? (
-                        <span className="rounded-[4px] bg-danger/10 px-1.5 py-0.5 text-[10.5px] font-bold text-danger">
+                        <span className="rounded-sm bg-danger/10 px-1.5 py-0.5 text-[10.5px] font-semibold text-danger">
                           ⚠ CRÍTICO
                         </span>
                       ) : (
-                        <span className="rounded-[4px] bg-warning/10 px-1.5 py-0.5 text-[10.5px] font-semibold text-warning">
+                        <span className="rounded-sm bg-warning/10 px-1.5 py-0.5 text-[10.5px] font-semibold text-warning">
                           Observación
                         </span>
                       )}
                     </div>
-                    <p className="text-[13px] font-semibold text-heading">
+                    <p className="text-control font-semibold text-heading">
                       {h.item_codigo} · {h.item_titulo}
                     </p>
                     {h.valor_medido != null && (
-                      <p className="text-[12px] font-semibold tabular-nums text-danger">
+                      <p className="text-small font-semibold tabular-nums text-danger">
                         Lectura: {h.valor_medido} {h.unidad_medida ?? ""}
                       </p>
                     )}
-                    {h.observacion && <p className="text-[12px] text-muted">{h.observacion}</p>}
+                    {h.observacion && <p className="text-small text-muted">{h.observacion}</p>}
                   </div>
                 ))
               )}
@@ -1142,11 +1088,11 @@ export default function ChecklistsPage() {
           return (
             <div className="space-y-4">
               {isSigned && (
-                <div className="flex items-start gap-3 rounded-[8px] border border-success/40 bg-success/10 px-4 py-3 text-[13px] text-success">
-                  <span className="mt-0.5 text-[16px] font-bold">✓</span>
+                <div className="flex items-start gap-3 rounded-sm border border-success/40 bg-success/10 px-4 py-3 text-control text-success">
+                  <span className="mt-0.5 text-section font-semibold">✓</span>
                   <div>
-                    <p className="font-bold">Acta operativa registrada y firmada con éxito</p>
-                    <p className="mt-0.5 text-[12px] text-body">
+                    <p className="font-semibold">Acta operativa registrada y firmada con éxito</p>
+                    <p className="mt-0.5 text-small text-body">
                       Firmada por <strong>{aud.responsable_nombre ?? "Gerencia de Sede"}</strong> · Estado:{" "}
                       <strong>{aud.estado === "con_hallazgos" ? "Completada con hallazgos" : "Completada conforme"}</strong>.
                     </p>
@@ -1156,27 +1102,27 @@ export default function ChecklistsPage() {
 
               {/* 4 KPIs del resumen */}
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                <div className="rounded-[8px] border border-subtle bg-page p-3">
-                  <p className="text-[11px] font-semibold text-muted">Score</p>
-                  <p className={`mt-0.5 text-[20px] font-bold tabular-nums ${scoreColorClass(scoreVal)}`}>
+                <div className="rounded-sm border border-subtle bg-page p-3">
+                  <p className="text-small font-semibold text-muted">Score</p>
+                  <p className={`mt-0.5 text-h2 font-semibold tabular-nums ${scoreColorClass(scoreVal)}`}>
                     {scoreVal.toFixed(1)}%
                   </p>
                 </div>
-                <div className="rounded-[8px] border border-subtle bg-page p-3">
-                  <p className="text-[11px] font-semibold text-muted">Conformes</p>
-                  <p className="mt-0.5 text-[20px] font-bold tabular-nums text-success">
+                <div className="rounded-sm border border-subtle bg-page p-3">
+                  <p className="text-small font-semibold text-muted">Conformes</p>
+                  <p className="mt-0.5 text-h2 font-semibold tabular-nums text-success">
                     {aud.items_ok}/{aud.total_items}
                   </p>
                 </div>
-                <div className="rounded-[8px] border border-subtle bg-page p-3">
-                  <p className="text-[11px] font-semibold text-muted">Fallas</p>
-                  <p className={`mt-0.5 text-[20px] font-bold tabular-nums ${fallas.length > 0 ? "text-danger" : "text-heading"}`}>
+                <div className="rounded-sm border border-subtle bg-page p-3">
+                  <p className="text-small font-semibold text-muted">Fallas</p>
+                  <p className={`mt-0.5 text-h2 font-semibold tabular-nums ${fallas.length > 0 ? "text-danger" : "text-heading"}`}>
                     {fallas.length}
                   </p>
                 </div>
-                <div className="rounded-[8px] border border-subtle bg-page p-3">
-                  <p className="text-[11px] font-semibold text-muted">Pendientes</p>
-                  <p className={`mt-0.5 text-[20px] font-bold tabular-nums ${pendientes.length > 0 ? "text-warning" : "text-heading"}`}>
+                <div className="rounded-sm border border-subtle bg-page p-3">
+                  <p className="text-small font-semibold text-muted">Pendientes</p>
+                  <p className={`mt-0.5 text-h2 font-semibold tabular-nums ${pendientes.length > 0 ? "text-warning" : "text-heading"}`}>
                     {pendientes.length}
                   </p>
                 </div>
@@ -1184,24 +1130,24 @@ export default function ChecklistsPage() {
 
               {/* Aviso si hay ítems pendientes */}
               {!isSigned && pendientes.length > 0 && (
-                <div className="rounded-[8px] border-l-4 border-warning bg-warning/10 px-3.5 py-2.5 text-[12.5px] text-warning">
+                <div className="rounded-sm border-l-4 border-warning bg-warning/10 px-3.5 py-2.5 text-control text-warning">
                   ⚠ Aún hay <strong>{pendientes.length} punto(s) sin verificar</strong>. Puede volver a revisarlos o firmar la auditoría con el avance actual.
                 </div>
               )}
 
               {/* Resumen de lecturas técnicas */}
               {lecturas.length > 0 && (
-                <div className="rounded-[8px] border border-subtle bg-page p-3.5">
-                  <p className="text-[11.5px] font-bold text-muted">
+                <div className="rounded-sm border border-subtle bg-page p-3.5">
+                  <p className="text-small font-semibold text-muted">
                     Lecturas técnicas registradas
                   </p>
                   <div className="mt-2 grid gap-2 sm:grid-cols-2">
                     {lecturas.map((r) => {
                       const val = isSigned ? r.valor_medido : (valoresDraft[r.id] || r.valor_medido);
                       return (
-                        <div key={r.id} className="flex items-center justify-between gap-2 rounded-[6px] border border-subtle bg-surface px-3 py-2 text-[12px]">
+                        <div key={r.id} className="flex items-center justify-between gap-2 rounded-sm border border-subtle bg-surface px-3 py-2 text-small">
                           <span className="truncate font-medium text-heading">{r.titulo}</span>
-                          <span className={`shrink-0 font-bold tabular-nums ${r.fuera_de_rango ? "text-danger" : "text-heading"}`}>
+                          <span className={`shrink-0 font-semibold tabular-nums ${r.fuera_de_rango ? "text-danger" : "text-heading"}`}>
                             {val != null && String(val).trim() !== "" ? `${val} ${r.unidad_medida ?? ""}` : "Sin lectura"}
                           </span>
                         </div>
@@ -1213,21 +1159,21 @@ export default function ChecklistsPage() {
 
               {/* Hallazgos y Tickets CMMS */}
               {fallas.length > 0 && (
-                <div className="rounded-[8px] border border-danger/30 bg-danger/5 p-3.5">
-                  <p className="text-[12px] font-bold text-danger">
+                <div className="rounded-sm border border-danger/30 bg-danger/5 p-3.5">
+                  <p className="text-small font-semibold text-danger">
                     Hallazgos detectados ({fallas.length})
                   </p>
-                  <ul className="mt-2 space-y-1.5 text-[12.5px]">
+                  <ul className="mt-2 space-y-1.5 text-control">
                     {fallas.map((f) => (
                       <li key={f.id} className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-heading">
                           <strong>{f.codigo}</strong> · {f.titulo}
-                          {f.es_critico && <span className="ml-1.5 font-bold text-danger">[CRÍTICO]</span>}
+                          {f.es_critico && <span className="ml-1.5 font-semibold text-danger">[CRÍTICO]</span>}
                         </span>
                         {f.incidencia_generada_id && (
                           <Link
                             href={`/incidencias/${f.incidencia_generada_id}`}
-                            className="rounded-[4px] bg-primary px-2 py-0.5 text-[11px] font-semibold text-inverse hover:bg-secondary"
+                            className="rounded-sm bg-primary px-2 py-0.5 text-small font-semibold text-inverse hover:bg-secondary"
                           >
                             Ver Ticket #{f.incidencia_generada_id} →
                           </Link>
@@ -1236,7 +1182,7 @@ export default function ChecklistsPage() {
                     ))}
                   </ul>
                   {!isSigned && autoIncidencias && criticasSinTicket.length > 0 && (
-                    <p className="mt-2 border-t border-danger/20 pt-2 text-[11.5px] font-medium text-danger">
+                    <p className="mt-2 border-t border-danger/20 pt-2 text-small font-medium text-danger">
                       Al confirmar la firma se crearán automáticamente <strong>{criticasSinTicket.length} incidencia(s) prioritarias en CMMS</strong>.
                     </p>
                   )}
@@ -1244,13 +1190,13 @@ export default function ChecklistsPage() {
               )}
 
               {isSigned && ticketsCreados.length > 0 && (
-                <p className="text-[12px] text-muted">
+                <p className="text-small text-muted">
                   Se vincularon <strong>{ticketsCreados.length} ticket(s)</strong> en el módulo de Incidencias para seguimiento técnico.
                 </p>
               )}
 
               {obsGeneral.trim() && (
-                <div className="rounded-[8px] border border-subtle bg-page p-3 text-[12.5px]">
+                <div className="rounded-sm border border-subtle bg-page p-3 text-control">
                   <span className="font-semibold text-heading">Observación general: </span>
                   <span className="text-body">{obsGeneral}</span>
                 </div>
@@ -1264,7 +1210,7 @@ export default function ChecklistsPage() {
                       type="button"
                       disabled={finalizando}
                       onClick={() => setModalFirma(null)}
-                      className="press-tactile h-10 rounded-[8px] border border-subtle bg-surface px-4 text-[13px] font-semibold text-heading hover:bg-page"
+                      className="press-tactile h-10 rounded-sm border border-subtle bg-surface px-4 text-control font-semibold text-heading hover:bg-page"
                     >
                       Volver a revisar
                     </button>
@@ -1272,9 +1218,9 @@ export default function ChecklistsPage() {
                       type="button"
                       disabled={finalizando}
                       onClick={() => void handleFinalizarAuditoria()}
-                      className="press-tactile h-10 rounded-[8px] bg-primary px-5 text-[13px] font-semibold text-inverse hover:bg-secondary disabled:opacity-60"
+                      className="press-tactile h-10 rounded-sm bg-primary px-5 text-control font-semibold text-inverse hover:bg-secondary disabled:opacity-60"
                     >
-                      {finalizando ? "Firmando auditoría…" : "✓ Confirmar y firmar auditoría"}
+                      {finalizando ? "Firmando auditoría…" : "Confirmar y firmar auditoría"}
                     </button>
                   </>
                 ) : (
@@ -1285,7 +1231,7 @@ export default function ChecklistsPage() {
                         setModalFirma(null);
                         setTab("historial");
                       }}
-                      className="press-tactile h-10 rounded-[8px] border border-subtle bg-surface px-3.5 text-[13px] font-semibold text-heading hover:bg-page"
+                      className="press-tactile h-10 rounded-sm border border-subtle bg-surface px-3.5 text-control font-semibold text-heading hover:bg-page"
                     >
                       Ver historial
                     </button>
@@ -1295,7 +1241,7 @@ export default function ChecklistsPage() {
                         setModalFirma(null);
                         setTurnoEjecucion(aud.tipo_turno === "apertura" ? "cierre" : "apertura");
                       }}
-                      className="press-tactile h-10 rounded-[8px] border border-subtle bg-surface px-3.5 text-[13px] font-semibold text-heading hover:border-primary"
+                      className="press-tactile h-10 rounded-sm border border-subtle bg-surface px-3.5 text-control font-semibold text-heading hover:border-primary"
                     >
                       {aud.tipo_turno === "apertura" ? "Ir a Cierre · 23:00" : "Ir a Apertura · 10:30"}
                     </button>
@@ -1303,7 +1249,7 @@ export default function ChecklistsPage() {
                       type="button"
                       disabled={descargandoActa}
                       onClick={() => void handleDescargarActaFirmada(aud)}
-                      className="press-tactile h-10 rounded-[8px] bg-primary px-4 text-[13px] font-semibold text-inverse hover:bg-secondary disabled:opacity-60"
+                      className="press-tactile h-10 rounded-sm bg-primary px-4 text-control font-semibold text-inverse hover:bg-secondary disabled:opacity-60"
                     >
                       {descargandoActa ? "Generando PDF…" : "Descargar Acta PDF"}
                     </button>
@@ -1336,23 +1282,23 @@ export default function ChecklistsPage() {
             {detalleModal.respuestas.map((r) => (
               <div
                 key={r.id}
-                className="flex flex-col gap-2 rounded-[8px] border border-subtle bg-page p-3 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-2 rounded-sm border border-subtle bg-page p-3 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="font-mono text-[11px] font-semibold text-muted">{r.codigo}</span>
-                    <span className="text-[13px] font-semibold text-heading">{r.titulo}</span>
+                    <span className="font-mono text-small font-semibold text-muted">{r.codigo}</span>
+                    <span className="text-control font-semibold text-heading">{r.titulo}</span>
                   </div>
-                  {r.observacion && <p className="mt-0.5 text-[12px] text-muted">{r.observacion}</p>}
+                  {r.observacion && <p className="mt-0.5 text-small text-muted">{r.observacion}</p>}
                 </div>
                 <div className="flex shrink-0 items-center gap-2 tabular-nums">
                   {r.valor_medido != null && (
-                    <span className={`text-[12px] font-semibold ${r.fuera_de_rango ? "text-danger" : "text-heading"}`}>
+                    <span className={`text-small font-semibold ${r.fuera_de_rango ? "text-danger" : "text-heading"}`}>
                       {r.valor_medido} {r.unidad_medida ?? ""}
                     </span>
                   )}
                   <span
-                    className={`rounded-[4px] px-2 py-0.5 text-[11px] font-bold ${
+                    className={`rounded-sm px-2 py-0.5 text-small font-semibold ${
                       r.estado === "ok"
                         ? "bg-success/15 text-success"
                         : r.estado === "falla"

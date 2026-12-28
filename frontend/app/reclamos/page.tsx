@@ -351,26 +351,26 @@ export default function ReclamosPage() {
       {tab === "resumen" && resumen && (
         <div className="space-y-6">
           <div className="grid items-start gap-6 lg:grid-cols-[1.2fr_1fr]">
-            <section className="rounded-[10px] border border-subtle bg-surface p-4 sm:p-5">
-              <h2 className="border-b border-subtle pb-3 text-[16px] font-semibold text-heading">
+            <section className="rounded-md border border-subtle bg-surface p-4 sm:p-5">
+              <h2 className="border-b border-subtle pb-3 text-section font-semibold text-heading">
                 Distribución NPS del Invitado
               </h2>
               <div className="mt-4 space-y-3">
-                <div className="flex h-4 w-full overflow-hidden rounded-[6px] bg-page">
+                <div className="flex h-4 w-full overflow-hidden rounded-sm bg-page">
                   <div style={{ width: `${resumen.promotores_pct}%`, backgroundColor: "var(--color-success)" }} />
                   <div style={{ width: `${resumen.pasivos_pct}%`, backgroundColor: "var(--color-warning)" }} />
                   <div style={{ width: `${resumen.detractores_pct}%`, backgroundColor: "var(--color-danger)" }} />
                 </div>
-                <div className="grid grid-cols-3 gap-2 text-[12px] tabular-nums">
-                  <div className="rounded-[8px] border border-subtle bg-page p-3">
+                <div className="grid grid-cols-3 gap-2 text-small tabular-nums">
+                  <div className="rounded-sm border border-subtle bg-page p-3">
                     <span className="block font-semibold text-success">✓ Promotores (9–10)</span>
                     <strong className="text-[18px] text-heading">{Number(resumen.promotores_pct).toFixed(1)}%</strong>
                   </div>
-                  <div className="rounded-[8px] border border-subtle bg-page p-3">
+                  <div className="rounded-sm border border-subtle bg-page p-3">
                     <span className="block font-semibold text-warning">● Pasivos (7–8)</span>
                     <strong className="text-[18px] text-heading">{Number(resumen.pasivos_pct).toFixed(1)}%</strong>
                   </div>
-                  <div className="rounded-[8px] border border-subtle bg-page p-3">
+                  <div className="rounded-sm border border-subtle bg-page p-3">
                     <span className="block font-semibold text-danger">✕ Detractores (0–6)</span>
                     <strong className="text-[18px] text-heading">{Number(resumen.detractores_pct).toFixed(1)}%</strong>
                   </div>
@@ -378,13 +378,13 @@ export default function ReclamosPage() {
               </div>
             </section>
 
-            <section className="rounded-[10px] border border-subtle bg-surface p-4 sm:p-5">
-              <h2 className="border-b border-subtle pb-3 text-[16px] font-semibold text-heading">
+            <section className="rounded-md border border-subtle bg-surface p-4 sm:p-5">
+              <h2 className="border-b border-subtle pb-3 text-section font-semibold text-heading">
                 Motivos Principales de Reclamo / Cortesía
               </h2>
               <div className="mt-3 space-y-2.5">
                 {resumen.por_motivo.map((m) => (
-                  <div key={m.motivo} className="space-y-1 text-[12.5px]">
+                  <div key={m.motivo} className="space-y-1 text-control">
                     <div className="flex justify-between gap-2">
                       <span className="font-semibold text-heading">{m.motivo_label}</span>
                       <span className="tabular-nums text-muted">
@@ -400,14 +400,14 @@ export default function ReclamosPage() {
             </section>
           </div>
 
-          <section className="rounded-[10px] border border-subtle bg-surface">
+          <section className="rounded-md border border-subtle bg-surface">
             <div className="border-b border-subtle px-4 py-3.5 sm:px-5">
-              <h2 className="text-[16px] font-semibold text-heading">
+              <h2 className="text-section font-semibold text-heading">
                 Ranking por Sede — Tasa de Reembolso y NPS ({resumen.por_sede.length} complejos)
               </h2>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-[12.5px]">
+              <table className="w-full text-left text-control">
                 <thead className="sticky top-0 z-10">
                   <tr className="border-b border-subtle bg-thead text-small font-medium text-thead-text">
                     <th className="px-4 py-2.5">Sede</th>
@@ -429,12 +429,12 @@ export default function ReclamosPage() {
                       <td className="px-3 py-2.5 text-right text-muted">{s.boletos_vendidos_periodo.toLocaleString()}</td>
                       <td className="px-3 py-2.5 text-right text-body">{s.reembolsos_count}</td>
                       <td className="px-3 py-2.5 text-right text-body">{s.cortesias_count}</td>
-                      <td className="px-3 py-2.5 text-right font-bold text-primary-ink">
+                      <td className="px-3 py-2.5 text-right font-semibold text-primary-ink">
                         {Number(s.tasa_reembolso_por_1000).toFixed(2)}‰
                       </td>
                       <td className="px-3 py-2.5 text-right font-semibold text-heading">{fmtUsd(s.monto_impacto_usd)}</td>
                       <td className="px-3 py-2.5 text-right text-muted">{s.encuestas_nps}</td>
-                      <td className="px-4 py-2.5 text-right font-bold" style={{ color: Number(s.nps_score) >= 50 ? "var(--color-success)" : "var(--color-warning)" }}>
+                      <td className="px-4 py-2.5 text-right font-semibold" style={{ color: Number(s.nps_score) >= 50 ? "var(--color-success)" : "var(--color-warning)" }}>
                         {Number(s.nps_score) >= 0 ? "+" : ""}
                         {Number(s.nps_score).toFixed(1)}
                       </td>
@@ -448,17 +448,17 @@ export default function ReclamosPage() {
       )}
 
       {tab === "casos" && (
-        <section className="rounded-[10px] border border-subtle bg-surface">
+        <section className="rounded-md border border-subtle bg-surface">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-subtle p-4">
-            <h2 className="text-[16px] font-semibold text-heading">Bitácora Antifraude de Casos ({casos.length})</h2>
+            <h2 className="text-section font-semibold text-heading">Bitácora Antifraude de Casos ({casos.length})</h2>
             <div className="flex gap-2">
-              <select value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)} className="h-9 rounded-[8px] border border-subtle bg-page px-2.5 text-[12.5px] text-heading">
+              <select value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)} className="h-9 rounded-sm border border-subtle bg-page px-2.5 text-control text-heading">
                 <option value="">Todos los tipos</option>
                 <option value="reembolso">Reembolsos</option>
                 <option value="cortesia">Cortesías</option>
                 <option value="reclamo">Reclamos</option>
               </select>
-              <select value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value)} className="h-9 rounded-[8px] border border-subtle bg-page px-2.5 text-[12.5px] text-heading">
+              <select value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value)} className="h-9 rounded-sm border border-subtle bg-page px-2.5 text-control text-heading">
                 <option value="">Todos los estados</option>
                 <option value="abierto">Abierto</option>
                 <option value="en_revision">En revisión</option>
@@ -468,7 +468,7 @@ export default function ReclamosPage() {
             </div>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-[12.5px]">
+            <table className="w-full text-left text-control">
               <thead className="sticky top-0 z-10">
                 <tr className="border-b border-subtle bg-thead text-small font-medium text-thead-text">
                   <th className="px-4 py-2.5">Código</th>
@@ -484,11 +484,11 @@ export default function ReclamosPage() {
                 {casos.map((c) => (
                   <tr key={c.id} className="hover:bg-page">
                     <td className="px-4 py-2.5">
-                      <div className="font-mono text-[12px] font-bold text-primary-ink">{c.codigo}</div>
+                      <div className="font-mono text-small font-semibold text-primary-ink">{c.codigo}</div>
                       {c.incidencia_id && (
                         <Link
                           href={`/incidencias/${c.incidencia_id}`}
-                          className="mt-0.5 inline-block text-[11px] font-semibold text-primary hover:underline"
+                          className="mt-0.5 inline-block text-small font-semibold text-primary hover:underline"
                         >
                           Ticket #{c.incidencia_id}
                         </Link>
@@ -500,7 +500,7 @@ export default function ReclamosPage() {
                       <span className="font-semibold text-heading">{TIPO_LABEL[c.tipo]}</span> ·{" "}
                       <span className="text-muted">{c.motivo_label}</span>
                       {c.aprobado_por_nombre && (
-                        <div className="text-[11px] text-muted">Aprobado: {c.aprobado_por_nombre}</div>
+                        <div className="text-small text-muted">Aprobado: {c.aprobado_por_nombre}</div>
                       )}
                     </td>
                     <td className="px-3 py-2.5 text-body">{c.cliente_nombre}</td>
@@ -512,7 +512,7 @@ export default function ReclamosPage() {
                         value={c.estado}
                         onChange={(e) => void handleCambiarEstado(c.id, e.target.value as EstadoReclamo)}
                         style={{ color: ESTADO_COLOR[c.estado] }}
-                        className="h-8 rounded-[6px] border border-subtle bg-page px-2 text-[12px] font-bold"
+                        className="h-8 rounded-sm border border-subtle bg-page px-2 text-small font-semibold"
                       >
                         <option value="abierto">Abierto</option>
                         <option value="en_revision">En revisión</option>
@@ -530,25 +530,25 @@ export default function ReclamosPage() {
       )}
 
       {tab === "nps" && (
-        <section className="rounded-[10px] border border-subtle bg-surface">
+        <section className="rounded-md border border-subtle bg-surface">
           <div className="border-b border-subtle px-4 py-3.5 sm:px-5">
-            <h2 className="text-[16px] font-semibold text-heading">Encuestas Recientes del Invitado ({encuestas.length})</h2>
+            <h2 className="text-section font-semibold text-heading">Encuestas Recientes del Invitado ({encuestas.length})</h2>
           </div>
           <div className="divide-y divide-subtle">
             {encuestas.slice(0, 40).map((e) => (
-              <div key={e.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-[12.5px]">
+              <div key={e.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-control">
                 <div className="min-w-0">
                   <p className="font-semibold text-heading">
                     {e.sede_nombre} · <span className="font-normal text-muted">{e.pelicula_titulo ?? "Experiencia General"}</span>
                   </p>
                   {e.comentario && <p className="mt-0.5 text-body">{e.comentario}</p>}
-                  <p className="mt-0.5 text-[11px] text-muted">{fmtFecha(e.fecha)} · Canal: {e.canal}</p>
+                  <p className="mt-0.5 text-small text-muted">{fmtFecha(e.fecha)} · Canal: {e.canal}</p>
                 </div>
                 <span
                   style={{
                     color: e.categoria_nps === "promotor" ? "var(--color-success)" : e.categoria_nps === "pasivo" ? "var(--color-warning)" : "var(--color-danger)",
                   }}
-                  className="rounded-[6px] border border-subtle bg-page px-3 py-1 text-[14px] font-bold tabular-nums"
+                  className="rounded-sm border border-subtle bg-page px-3 py-1 text-body font-semibold tabular-nums"
                 >
                   {e.puntaje}/10
                 </span>
@@ -562,14 +562,14 @@ export default function ReclamosPage() {
         <form onSubmit={(e) => void handleCrearCaso(e)} className="space-y-3.5">
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">Sede *</label>
-              <select required value={cineId} onChange={(e) => setCineId(Number(e.target.value))} className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] text-heading">
+              <label className="mb-1 block text-small font-semibold text-heading">Sede *</label>
+              <select required value={cineId} onChange={(e) => setCineId(Number(e.target.value))} className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control text-heading">
                 {sedes.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">Tipo *</label>
-              <select value={tipo} onChange={(e) => setTipo(e.target.value as TipoReclamo)} className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] text-heading">
+              <label className="mb-1 block text-small font-semibold text-heading">Tipo *</label>
+              <select value={tipo} onChange={(e) => setTipo(e.target.value as TipoReclamo)} className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control text-heading">
                 <option value="reembolso">Reembolso</option>
                 <option value="cortesia">Pase de Cortesía</option>
                 <option value="reclamo">Reclamo de Servicio</option>
@@ -577,20 +577,20 @@ export default function ReclamosPage() {
             </div>
           </div>
           <div>
-            <label className="mb-1 block text-[12px] font-semibold text-heading">Motivo *</label>
-            <select value={motivo} onChange={(e) => setMotivo(e.target.value as MotivoReclamo)} className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] text-heading">
+            <label className="mb-1 block text-small font-semibold text-heading">Motivo *</label>
+            <select value={motivo} onChange={(e) => setMotivo(e.target.value as MotivoReclamo)} className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control text-heading">
               {Object.entries(MOTIVO_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-[12px] font-semibold text-heading">
+            <label className="mb-1 block text-small font-semibold text-heading">
               Ticket de Incidencia vinculado {tipo === "cortesia" ? "* (Obligatorio Antifraude)" : "(Opcional)"}
             </label>
             <select
               required={tipo === "cortesia"}
               value={incidenciaId}
               onChange={(e) => setIncidenciaId(e.target.value)}
-              className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] text-heading"
+              className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control text-heading"
             >
               <option value="">
                 {tipo === "cortesia" ? "Seleccione ticket de incidencia obligatorio…" : "Sin ticket vinculado"}
@@ -602,42 +602,42 @@ export default function ReclamosPage() {
               ))}
             </select>
             {tipo === "cortesia" && (
-              <p className="mt-1 text-[11px] text-muted">
+              <p className="mt-1 text-small text-muted">
                 Control antifraude activo: toda cortesía exige motivo, aprobador automático (usuario actual) y ticket de incidencia.
               </p>
             )}
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">Nombre del invitado *</label>
-              <input required value={cliente} onChange={(e) => setCliente(e.target.value)} placeholder="Ej. Ana María Gómez" className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] text-heading" />
+              <label className="mb-1 block text-small font-semibold text-heading">Nombre del invitado *</label>
+              <input required value={cliente} onChange={(e) => setCliente(e.target.value)} placeholder="Ej. Ana María Gómez" className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control text-heading" />
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">Teléfono / Correo</label>
-              <input value={contacto} onChange={(e) => setContacto(e.target.value)} placeholder="0414-0000000" className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] text-heading" />
+              <label className="mb-1 block text-small font-semibold text-heading">Teléfono / Correo</label>
+              <input value={contacto} onChange={(e) => setContacto(e.target.value)} placeholder="0414-0000000" className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control text-heading" />
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">Película</label>
-              <input value={pelicula} onChange={(e) => setPelicula(e.target.value)} placeholder="Título" className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] text-heading" />
+              <label className="mb-1 block text-small font-semibold text-heading">Película</label>
+              <input value={pelicula} onChange={(e) => setPelicula(e.target.value)} placeholder="Título" className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control text-heading" />
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">Boletos</label>
-              <input type="number" min={0} value={boletos} onChange={(e) => setBoletos(e.target.value)} className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] tabular-nums text-heading" />
+              <label className="mb-1 block text-small font-semibold text-heading">Boletos</label>
+              <input type="number" min={0} value={boletos} onChange={(e) => setBoletos(e.target.value)} className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control tabular-nums text-heading" />
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">Monto USD</label>
-              <input type="number" step="0.01" min={0} value={montoUsd} onChange={(e) => setMontoUsd(e.target.value)} className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] tabular-nums text-heading" />
+              <label className="mb-1 block text-small font-semibold text-heading">Monto USD</label>
+              <input type="number" step="0.01" min={0} value={montoUsd} onChange={(e) => setMontoUsd(e.target.value)} className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control tabular-nums text-heading" />
             </div>
           </div>
           <div>
-            <label className="mb-1 block text-[12px] font-semibold text-heading">Detalle / Aprobación</label>
-            <textarea rows={2} value={obs} onChange={(e) => setObs(e.target.value)} className="w-full rounded-[8px] border border-subtle bg-page p-3 text-[13px] text-heading" />
+            <label className="mb-1 block text-small font-semibold text-heading">Detalle / Aprobación</label>
+            <textarea rows={2} value={obs} onChange={(e) => setObs(e.target.value)} className="w-full rounded-sm border border-subtle bg-page p-3 text-control text-heading" />
           </div>
           <div className="flex justify-end gap-2 pt-1">
-            <button type="button" onClick={() => setModalCaso(false)} className="h-10 rounded-[8px] border border-subtle bg-surface px-4 text-[13px] font-semibold text-heading">Cancelar</button>
-            <button type="submit" disabled={guardandoCaso} className="press-tactile h-10 rounded-[8px] bg-primary px-5 text-[13px] font-semibold text-inverse hover:bg-secondary disabled:opacity-60">
+            <button type="button" onClick={() => setModalCaso(false)} className="h-10 rounded-sm border border-subtle bg-surface px-4 text-control font-semibold text-heading">Cancelar</button>
+            <button type="submit" disabled={guardandoCaso} className="press-tactile h-10 rounded-sm bg-primary px-5 text-control font-semibold text-inverse hover:bg-secondary disabled:opacity-60">
               {guardandoCaso ? "Guardando…" : "✓ Registrar Caso"}
             </button>
           </div>
@@ -647,36 +647,36 @@ export default function ReclamosPage() {
       <Modal open={modalNps} onClose={() => setModalNps(false)} title="Registrar Encuesta de Satisfacción (NPS)" maxWidthClass="max-w-md">
         <form onSubmit={(e) => void handleCrearNps(e)} className="space-y-3.5">
           <div>
-            <label className="mb-1 block text-[12px] font-semibold text-heading">Sede *</label>
-            <select required value={npsCineId} onChange={(e) => setNpsCineId(Number(e.target.value))} className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] text-heading">
+            <label className="mb-1 block text-small font-semibold text-heading">Sede *</label>
+            <select required value={npsCineId} onChange={(e) => setNpsCineId(Number(e.target.value))} className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control text-heading">
               {sedes.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-[12px] font-semibold text-heading">Calificación del invitado (0–10): <strong>{npsPuntaje}</strong></label>
+            <label className="mb-1 block text-small font-semibold text-heading">Calificación del invitado (0–10): <strong>{npsPuntaje}</strong></label>
             <input type="range" min={0} max={10} value={npsPuntaje} onChange={(e) => setNpsPuntaje(Number(e.target.value))} className="w-full accent-[var(--color-primary)]" />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">Canal</label>
-              <select value={npsCanal} onChange={(e) => setNpsCanal(e.target.value as CanalNPS)} className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] text-heading">
+              <label className="mb-1 block text-small font-semibold text-heading">Canal</label>
+              <select value={npsCanal} onChange={(e) => setNpsCanal(e.target.value as CanalNPS)} className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control text-heading">
                 <option value="qr_sala">QR en Sala</option>
                 <option value="web">Web / App</option>
                 <option value="taquilla">Taquilla</option>
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">Película</label>
-              <input value={npsPelicula} onChange={(e) => setNpsPelicula(e.target.value)} placeholder="Opcional" className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] text-heading" />
+              <label className="mb-1 block text-small font-semibold text-heading">Película</label>
+              <input value={npsPelicula} onChange={(e) => setNpsPelicula(e.target.value)} placeholder="Opcional" className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control text-heading" />
             </div>
           </div>
           <div>
-            <label className="mb-1 block text-[12px] font-semibold text-heading">Comentario del invitado</label>
-            <textarea rows={2} value={npsComentario} onChange={(e) => setNpsComentario(e.target.value)} className="w-full rounded-[8px] border border-subtle bg-page p-3 text-[13px] text-heading" />
+            <label className="mb-1 block text-small font-semibold text-heading">Comentario del invitado</label>
+            <textarea rows={2} value={npsComentario} onChange={(e) => setNpsComentario(e.target.value)} className="w-full rounded-sm border border-subtle bg-page p-3 text-control text-heading" />
           </div>
           <div className="flex justify-end gap-2 pt-1">
-            <button type="button" onClick={() => setModalNps(false)} className="h-10 rounded-[8px] border border-subtle bg-surface px-4 text-[13px] font-semibold text-heading">Cancelar</button>
-            <button type="submit" disabled={guardandoNps} className="press-tactile h-10 rounded-[8px] bg-primary px-5 text-[13px] font-semibold text-inverse hover:bg-secondary disabled:opacity-60">
+            <button type="button" onClick={() => setModalNps(false)} className="h-10 rounded-sm border border-subtle bg-surface px-4 text-control font-semibold text-heading">Cancelar</button>
+            <button type="submit" disabled={guardandoNps} className="press-tactile h-10 rounded-sm bg-primary px-5 text-control font-semibold text-inverse hover:bg-secondary disabled:opacity-60">
               {guardandoNps ? "Guardando…" : "Guardar NPS"}
             </button>
           </div>

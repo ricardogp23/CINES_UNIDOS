@@ -168,7 +168,7 @@ export function CuadranteTurnos({
                 >
                   <span>{dia.labelCorto}</span>
                   <span
-                    className={`rounded-sm px-1.5 py-0.5 text-[11px] tabular-nums ${
+                    className={`rounded-sm px-1.5 py-0.5 text-small tabular-nums ${
                       activo ? "bg-secondary text-inverse" : "bg-surface text-body"
                     }`}
                   >
@@ -193,10 +193,10 @@ export function CuadranteTurnos({
                 key={areaKey}
                 className="rounded-sm border border-subtle bg-surface px-3 py-2"
               >
-                <p className="text-[11px] font-semibold text-body">
+                <p className="text-small font-semibold text-body">
                   {AREA_TURNO_LABEL[areaKey]}
                 </p>
-                <p className="mt-0.5 text-h2 font-bold tabular-nums text-heading">
+                <p className="mt-0.5 text-h2 font-semibold tabular-nums text-heading">
                   {count} <span className="text-small font-normal text-body">pers.</span>
                 </p>
               </div>
@@ -234,12 +234,12 @@ export function CuadranteTurnos({
                         {emp ? ROL_LABEL[emp.rol] : ""} · {cob.completo}
                       </p>
                     </div>
-                    <span className="shrink-0 whitespace-nowrap rounded-sm border border-subtle bg-page px-2 py-0.5 text-small font-bold tabular-nums text-heading">
+                    <span className="shrink-0 whitespace-nowrap rounded-sm border border-subtle bg-page px-2 py-0.5 text-small font-semibold tabular-nums text-heading">
                       {formatHoraLocal(turno.fecha_inicio)}–{formatHoraLocal(turno.fecha_fin)}
                     </span>
                   </div>
                   {turno.notas && (
-                    <p className="mt-1.5 text-[12px] text-body">{turno.notas}</p>
+                    <p className="mt-1.5 text-small text-body">{turno.notas}</p>
                   )}
                 </button>
               );
@@ -252,7 +252,7 @@ export function CuadranteTurnos({
           <div className="min-w-[740px]">
             <div className="grid grid-cols-[220px_1fr] border-b border-subtle bg-secondary text-inverse">
               <div className="px-4 py-2.5 text-small font-semibold">Empleado · Cobertura</div>
-              <div className="relative grid grid-cols-8 py-2.5 text-[11px] font-semibold tabular-nums">
+              <div className="relative grid grid-cols-8 py-2.5 text-small font-semibold tabular-nums">
                 {HORAS_TIMELINE.slice(0, 8).map((h) => (
                   <div key={h} className="border-l border-white/15 pl-2">
                     {String(h).padStart(2, "0")}:00
@@ -285,7 +285,7 @@ export function CuadranteTurnos({
                         <p className="font-semibold leading-snug text-heading">
                           {emp ? emp.nombre : `Empleado #${turno.empleado_id}`}
                         </p>
-                        <p className="mt-0.5 text-[12px] leading-snug text-body">
+                        <p className="mt-0.5 text-small leading-snug text-body">
                           {emp ? ROL_LABEL[emp.rol] : ""} · {cob.completo}
                         </p>
                       </div>
@@ -304,10 +304,10 @@ export function CuadranteTurnos({
                           className={`absolute top-2 flex h-10 flex-col justify-center overflow-hidden rounded-sm border border-subtle border-l-4 bg-surface px-2.5 text-left transition-colors hover:border-primary ${est.borde}`}
                           title={`${formatHoraLocal(turno.fecha_inicio)}–${formatHoraLocal(turno.fecha_fin)} · ${cob.completo} (${ESTADO_TURNO_LABEL[turno.estado]})`}
                         >
-                          <span className="whitespace-nowrap text-[12px] font-bold tabular-nums text-heading">
+                          <span className="whitespace-nowrap text-small font-semibold tabular-nums text-heading">
                             {formatHoraLocal(turno.fecha_inicio)}–{formatHoraLocal(turno.fecha_fin)}
                           </span>
-                          <span className="truncate text-[11px] text-body">
+                          <span className="truncate text-small text-body">
                             {cob.completo}
                             {turno.notas ? ` · ${turno.notas}` : ""}
                           </span>
@@ -348,7 +348,7 @@ export function CuadranteTurnos({
               >
                 <span>{dia.labelCorto}</span>
                 <span
-                  className={`rounded-sm px-1.5 py-0.5 text-[11px] tabular-nums ${
+                  className={`rounded-sm px-1.5 py-0.5 text-small tabular-nums ${
                     activo ? "bg-secondary text-inverse" : "bg-page text-body"
                   }`}
                 >
@@ -380,11 +380,11 @@ export function CuadranteTurnos({
                     <p className="text-small text-body">{ROL_LABEL[emp.rol]}</p>
                   </div>
                   <div className="shrink-0 text-right">
-                    <span className="block text-[10px] font-semibold text-body">
+                    <span className="block text-small font-semibold text-body">
                       Total Horas
                     </span>
                     <span
-                      className={`inline-block whitespace-nowrap text-small font-bold tabular-nums ${
+                      className={`inline-block whitespace-nowrap text-small font-semibold tabular-nums ${
                         excesoHoras ? "text-warning" : "text-heading"
                       }`}
                     >
@@ -409,14 +409,14 @@ export function CuadranteTurnos({
                           className={`w-full rounded-sm border border-subtle border-l-4 bg-page px-3 py-2 text-left ${est.borde}`}
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="whitespace-nowrap text-small font-bold tabular-nums text-heading">
+                            <span className="whitespace-nowrap text-small font-semibold tabular-nums text-heading">
                               {formatHoraLocal(turno.fecha_inicio)}–{formatHoraLocal(turno.fecha_fin)}
                             </span>
-                            <span className={`text-[11px] font-semibold ${est.texto}`}>
+                            <span className={`text-small font-semibold ${est.texto}`}>
                               {est.icono} {ESTADO_TURNO_LABEL[turno.estado]}
                             </span>
                           </div>
-                          <p className="mt-0.5 text-[12px] leading-snug text-body">
+                          <p className="mt-0.5 text-small leading-snug text-body">
                             {cob.completo}
                           </p>
                         </button>
@@ -472,7 +472,7 @@ export function CuadranteTurnos({
                     <div className="flex items-center justify-between gap-1">
                       <span>{dia.labelCorto}</span>
                       <span
-                        className="rounded-sm bg-black/25 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums"
+                        className="rounded-sm bg-black/25 px-1.5 py-0.5 text-small font-semibold tabular-nums"
                         title={`${conteo} turnos programados`}
                       >
                         {conteo}
@@ -513,14 +513,14 @@ export function CuadranteTurnos({
                           <p className="font-semibold leading-snug text-heading">
                             {emp.nombre}
                           </p>
-                          <p className="mt-0.5 text-[12px] leading-snug text-body">
+                          <p className="mt-0.5 text-small leading-snug text-body">
                             {ROL_LABEL[emp.rol]}
                             {sedeEmp ? ` · ${sedeEmp.nombre}` : ""}
                           </p>
                         </div>
                         {esApoyo && (
                           <span
-                            className="shrink-0 whitespace-nowrap rounded-sm border border-warning px-1.5 py-0.5 text-[10px] font-semibold text-warning"
+                            className="shrink-0 whitespace-nowrap rounded-sm border border-warning px-1.5 py-0.5 text-small font-semibold text-warning"
                             title="Personal asignado a otra sede en apoyo"
                           >
                             Apoyo
@@ -554,14 +554,14 @@ export function CuadranteTurnos({
                                   title={`${formatHoraLocal(turno.fecha_inicio)}–${formatHoraLocal(turno.fecha_fin)} · ${cob.completo} · ${ESTADO_TURNO_LABEL[turno.estado]}`}
                                 >
                                   <div className="flex items-center justify-between gap-1">
-                                    <span className="whitespace-nowrap text-[12px] font-bold tabular-nums text-heading">
+                                    <span className="whitespace-nowrap text-small font-semibold tabular-nums text-heading">
                                       {formatHoraLocal(turno.fecha_inicio)}–{formatHoraLocal(turno.fecha_fin)}
                                     </span>
-                                    <span className={`shrink-0 text-[10px] ${est.texto}`} aria-hidden="true">
+                                    <span className={`shrink-0 text-small ${est.texto}`} aria-hidden="true">
                                       {est.icono}
                                     </span>
                                   </div>
-                                  <p className="mt-0.5 break-words text-[11px] font-medium leading-snug text-body">
+                                  <p className="mt-0.5 break-words text-small font-medium leading-snug text-body">
                                     {cob.completo}
                                   </p>
                                 </button>
@@ -572,7 +572,7 @@ export function CuadranteTurnos({
                               <button
                                 type="button"
                                 onClick={() => onClickCelda(emp.id, dia.iso)}
-                                className={`w-full rounded-sm border border-dashed py-1 text-[11px] font-semibold transition-colors ${
+                                className={`w-full rounded-sm border border-dashed py-1 text-small font-semibold transition-colors ${
                                   items.length === 0
                                     ? "border-subtle/80 text-body/75 hover:border-primary hover:bg-page hover:text-primary"
                                     : "border-transparent text-transparent hover:border-subtle hover:text-primary focus-visible:border-primary focus-visible:text-primary"
@@ -584,7 +584,7 @@ export function CuadranteTurnos({
                             )}
 
                             {!puedeGestionar && items.length === 0 && (
-                              <span className="py-1 text-center text-[11px] text-body/60">Libre</span>
+                              <span className="py-1 text-center text-small text-body/60">Libre</span>
                             )}
                           </div>
                         </td>
@@ -593,7 +593,7 @@ export function CuadranteTurnos({
 
                     <td className="whitespace-nowrap px-2 py-2 text-right align-middle">
                       <span
-                        className={`inline-flex items-center whitespace-nowrap rounded-sm px-1.5 py-0.5 text-small font-bold tabular-nums ${
+                        className={`inline-flex items-center whitespace-nowrap rounded-sm px-1.5 py-0.5 text-small font-semibold tabular-nums ${
                           excesoHoras
                             ? "border border-warning bg-surface text-warning"
                             : horas > 0

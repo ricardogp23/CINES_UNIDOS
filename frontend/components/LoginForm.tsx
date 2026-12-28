@@ -96,7 +96,7 @@ export function LoginForm() {
 
           <h1 className="text-h1 text-heading">Iniciar sesión</h1>
           <p className="mt-2 text-body text-muted">
-            Ingrese sus credenciales corporativas para acceder al sistema.
+            Ingrese sus credenciales corporativas para acceder al sistema
           </p>
 
           {process.env.NEXT_PUBLIC_APP_ENV === "qa" && (
@@ -104,7 +104,7 @@ export function LoginForm() {
               role="status"
               className="mt-4 rounded-r-sm border-l-4 border-warning bg-page px-3.5 py-2.5 text-small text-body dark:rounded-sm dark:border dark:border-subtle dark:border-l-2 dark:border-l-warning dark:bg-surface"
             >
-              <p className="font-bold text-warning">
+              <p className="font-semibold text-warning">
                 <span aria-hidden="true">⚠ </span>
                 Ambiente de Pruebas (QA)
               </p>
@@ -167,7 +167,7 @@ export function LoginForm() {
                   onChange={(event) => setPassword(event.target.value)}
                   required
                   aria-invalid={Boolean(error && !password)}
-                  placeholder="Ingrese su contraseña"
+                  placeholder="Contraseña"
                   className="login-input-themed h-11 w-full rounded-sm border border-subtle bg-surface pl-3.5 pr-11 text-body text-heading placeholder:text-muted focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                 />
                 <button
@@ -186,7 +186,7 @@ export function LoginForm() {
                       viewBox="0 0 24 24"
                       fill="none"
                       stroke="currentColor"
-                      strokeWidth="1.8"
+                      strokeWidth="1.6"
                       strokeLinecap="round"
                       strokeLinejoin="round"
                       aria-hidden="true"
@@ -202,7 +202,7 @@ export function LoginForm() {
                       viewBox="0 0 24 24"
                       fill="none"
                       stroke="currentColor"
-                      strokeWidth="1.8"
+                      strokeWidth="1.6"
                       strokeLinecap="round"
                       strokeLinejoin="round"
                       aria-hidden="true"

@@ -112,7 +112,7 @@ export function ModalGestionPermisos({
           role="alert"
           className="mb-4 rounded-sm border-l-4 border-danger bg-page px-4 py-3 text-small text-danger"
         >
-          <span aria-hidden="true" className="mr-1.5 font-bold">
+          <span aria-hidden="true" className="mr-1.5 font-semibold">
             ✕
           </span>
           {error}
@@ -146,7 +146,7 @@ export function ModalGestionPermisos({
                 key={modulo}
                 className="rounded-sm border border-subtle bg-surface p-3"
               >
-                <legend className="px-1 text-small font-bold text-heading">
+                <legend className="px-1 text-small font-semibold text-heading">
                   {MODULO_LABEL[modulo] ?? modulo}
                 </legend>
                 <div className="mt-2 space-y-2">

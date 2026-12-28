@@ -47,7 +47,7 @@ export function ConfirmModal({
                 : "border-warning text-warning"
             }`}
           >
-            <span aria-hidden="true" className="mr-1.5 font-bold">
+            <span aria-hidden="true" className="mr-1.5 font-semibold">
               ⚠
             </span>
             <span className="text-body">{impacto}</span>

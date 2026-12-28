@@ -170,7 +170,7 @@ export function ModalCrearUsuario({
             role="alert"
             className="rounded-sm border-l-4 border-danger bg-page px-4 py-3 text-small text-danger"
           >
-            <span aria-hidden="true" className="mr-1.5 font-bold">
+            <span aria-hidden="true" className="mr-1.5 font-semibold">
               ✕
             </span>
             {error}
@@ -319,7 +319,7 @@ export function ModalCrearUsuario({
                       key={modulo}
                       className="rounded-sm border border-subtle bg-surface p-2.5"
                     >
-                      <legend className="px-1 text-[11px] font-bold text-heading">
+                      <legend className="px-1 text-small font-semibold text-heading">
                         {MODULO_LABEL[modulo] ?? modulo}
                       </legend>
                       <div className="mt-1.5 space-y-1.5">

@@ -45,7 +45,7 @@ export function ModalResetPassword({
           <div className="mt-2 flex items-center justify-between gap-3">
             <code
               data-testid="password-temporal-value"
-              className="select-all font-mono text-h2 font-bold text-heading"
+              className="select-all font-mono text-h2 font-semibold text-heading"
             >
               {passwordTemporal}
             </code>
@@ -63,7 +63,7 @@ export function ModalResetPassword({
           role="note"
           className="rounded-r-sm border-l-4 border-warning bg-page px-4 py-3 text-small text-body"
         >
-          <span aria-hidden="true" className="mr-1.5 font-bold text-warning">
+          <span aria-hidden="true" className="mr-1.5 font-semibold text-warning">
             ⚠
           </span>
           Por seguridad, esta clave solo se muestra una vez. Si la pierde, ejecute nuevamente

@@ -176,25 +176,25 @@ export function ModalDetalleTurno({
         <div className="flex flex-col gap-4">
           <dl className="grid gap-3 rounded-md border border-subtle bg-page p-4 text-body sm:grid-cols-2">
             <div>
-              <dt className="text-[11px] font-bold text-body">Empleado</dt>
+              <dt className="text-small font-semibold text-body">Empleado</dt>
               <dd className="font-semibold text-heading">
                 {empleado ? empleado.nombre : `Empleado #${turno.empleado_id}`}
               </dd>
             </div>
             <div>
-              <dt className="text-[11px] font-bold text-body">Rol</dt>
+              <dt className="text-small font-semibold text-body">Rol</dt>
               <dd>{empleado ? ROL_LABEL[empleado.rol] : "sin dato"}</dd>
             </div>
             <div>
-              <dt className="text-[11px] font-bold text-body">Sede</dt>
+              <dt className="text-small font-semibold text-body">Sede</dt>
               <dd className="font-medium text-heading">{sedeNombre}</dd>
             </div>
             <div>
-              <dt className="text-[11px] font-bold text-body">Área / Puesto</dt>
+              <dt className="text-small font-semibold text-body">Área / Puesto</dt>
               <dd className="font-medium text-heading">{AREA_TURNO_LABEL[turno.area]}</dd>
             </div>
             <div className="sm:col-span-2">
-              <dt className="text-[11px] font-bold text-body">
+              <dt className="text-small font-semibold text-body">
                 Cobertura / Salas asignadas
               </dt>
               <dd className="mt-1">
@@ -217,26 +217,26 @@ export function ModalDetalleTurno({
               </dd>
             </div>
             <div>
-              <dt className="text-[11px] font-bold text-body">Inicio</dt>
+              <dt className="text-small font-semibold text-body">Inicio</dt>
               <dd className="tabular-nums font-semibold text-heading">{formatFecha(turno.fecha_inicio)}</dd>
             </div>
             <div>
-              <dt className="text-[11px] font-bold text-body">Fin</dt>
+              <dt className="text-small font-semibold text-body">Fin</dt>
               <dd className="tabular-nums font-semibold text-heading">{formatFecha(turno.fecha_fin)}</dd>
             </div>
             <div>
-              <dt className="text-[11px] font-bold text-body">Duración</dt>
+              <dt className="text-small font-semibold text-body">Duración</dt>
               <dd className="tabular-nums font-semibold text-heading">
                 {duracionHoras(turno).toFixed(1)} horas
               </dd>
             </div>
             <div>
-              <dt className="text-[11px] font-bold text-body">Estado</dt>
+              <dt className="text-small font-semibold text-body">Estado</dt>
               <dd className="font-semibold text-heading">{ESTADO_TURNO_LABEL[turno.estado]}</dd>
             </div>
             {turno.notas && (
               <div className="sm:col-span-2">
-                <dt className="text-[11px] font-bold text-body">Observaciones</dt>
+                <dt className="text-small font-semibold text-body">Observaciones</dt>
                 <dd className="text-heading">{turno.notas}</dd>
               </div>
             )}
@@ -386,7 +386,7 @@ export function ModalDetalleTurno({
                   <span className="text-small font-semibold text-heading">
                     Salas asignadas ({salasSeleccionadas.length || "toda la sede"})
                   </span>
-                  <div className="flex gap-1.5 text-[11px]">
+                  <div className="flex gap-1.5 text-small">
                     <button
                       type="button"
                       onClick={() => setSalasSeleccionadas(salasDeSede.map((s) => s.id))}
@@ -412,7 +412,7 @@ export function ModalDetalleTurno({
                         type="button"
                         aria-pressed={sel}
                         onClick={() => toggleSala(s.id)}
-                        className={`rounded-sm border px-2 py-1 text-[12px] font-semibold ${
+                        className={`rounded-sm border px-2 py-1 text-small font-semibold ${
                           sel
                             ? "border-primary bg-primary text-inverse"
                             : "border-subtle bg-surface text-heading hover:border-secondary"
@@ -437,7 +437,7 @@ export function ModalDetalleTurno({
                   setHoraInicio(p.horaInicio);
                   setHoraFin(p.horaFin);
                 }}
-                className="rounded-sm border border-subtle bg-page px-2 py-1 text-[11px] font-semibold text-heading hover:border-primary"
+                className="rounded-sm border border-subtle bg-page px-2 py-1 text-small font-semibold text-heading hover:border-primary"
               >
                 {p.nombre} ({p.horaInicio}–{p.horaFin})
               </button>

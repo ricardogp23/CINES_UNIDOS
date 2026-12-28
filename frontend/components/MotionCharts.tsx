@@ -157,7 +157,7 @@ export function MiniKpiVisual({
                 transform: entered ? "scale(1)" : "scale(0.55)",
                 transitionDelay: `${idx * 18}ms`,
               }}
-              className="block h-2 w-2 rounded-[2px] transition-[transform,opacity,background-color] duration-[280ms] ease-[cubic-bezier(0.23,1,0.32,1)]"
+              className="block h-2 w-2 rounded-sm transition-[transform,opacity,background-color] duration-[280ms] ease-[cubic-bezier(0.23,1,0.32,1)]"
             />
           );
         })}
@@ -430,7 +430,7 @@ export function SegmentedTickRow({
                 opacity: entered ? (isLit ? 0.92 : 0.45) : 0.15,
                 transitionDelay: `${rowDelayMs + i * 14}ms`,
               }}
-              className="block h-3 w-[3px] rounded-[1px] transition-[opacity,background-color] duration-200"
+              className="block h-3 w-[3px] rounded-sm transition-[opacity,background-color] duration-200"
             />
           );
         })}

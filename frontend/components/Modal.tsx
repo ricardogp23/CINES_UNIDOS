@@ -88,7 +88,7 @@ export function Modal({
   return (
     <ViewportPortal>
       <div
-        className="backdrop-enter fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-overlay px-3 pb-6 pt-5 backdrop-blur-[2px] sm:px-5 sm:pt-8"
+        className="backdrop-enter fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-overlay px-3 pb-6 pt-5 sm:px-5 sm:pt-8"
         onMouseDown={(event) => {
           if (closeOnBackdrop && event.target === event.currentTarget) onCloseRef.current();
         }}
@@ -119,7 +119,7 @@ export function Modal({
               aria-label="Cerrar diálogo"
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm text-body transition-colors hover:bg-page hover:text-heading"
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-5 w-5" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} className="h-5 w-5" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M6 6l12 12M18 6L6 18" />
               </svg>
             </button>

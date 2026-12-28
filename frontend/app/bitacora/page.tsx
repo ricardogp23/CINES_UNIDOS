@@ -383,7 +383,7 @@ export default function BitacoraPage() {
               aria-label="Filtrar categoría"
               value={filtroCategoria}
               onChange={(e) => setFiltroCategoria(e.target.value)}
-              className="h-9 rounded-[8px] border border-subtle bg-surface px-3 text-[12.5px] font-medium text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+              className="h-9 rounded-sm border border-subtle bg-surface px-3 text-control font-medium text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
             >
               <option value="">Todas las categorías</option>
               {(Object.keys(CAT_BITACORA_LABEL) as CategoriaBitacora[]).map((k) => (
@@ -408,7 +408,7 @@ export default function BitacoraPage() {
       {tab === "circulares" && (
         <section className="space-y-3.5">
           {!resumen || resumen.circulares.length === 0 ? (
-            <div className="rounded-[12px] border border-subtle bg-surface p-10 text-center text-[13px] text-muted">
+            <div className="rounded-lg border border-subtle bg-surface p-10 text-center text-control text-muted">
               No existen circulares operativas emitidas todavía.
             </div>
           ) : (
@@ -431,21 +431,21 @@ export default function BitacoraPage() {
               return (
                 <article
                   key={c.id}
-                  className="grid overflow-hidden rounded-[12px] border border-subtle bg-surface lg:grid-cols-12"
+                  className="grid overflow-hidden rounded-lg border border-subtle bg-surface lg:grid-cols-12"
                 >
                   {/* Contenido de la Circular (8 cols) */}
                   <div className="border-b border-subtle p-5 lg:col-span-8 lg:border-b-0 lg:border-r">
-                    <div className="flex flex-wrap items-center gap-2 text-[11.5px]">
-                      <span className="whitespace-nowrap rounded-[5px] bg-secondary px-2 py-0.5 font-mono font-semibold text-inverse">
+                    <div className="flex flex-wrap items-center gap-2 text-small">
+                      <span className="whitespace-nowrap rounded-sm bg-secondary px-2 py-0.5 font-mono font-semibold text-inverse">
                         {c.codigo}
                       </span>
                       <span
-                        className="rounded-[5px] border px-2 py-0.5 font-semibold"
+                        className="rounded-sm border px-2 py-0.5 font-semibold"
                         style={badgeStyle(PRIO_COLOR[prioKey])}
                       >
                         {PRIO_LABEL[prioKey]}
                       </span>
-                      <span className="rounded-[5px] border border-subtle bg-page px-2 py-0.5 font-medium text-muted">
+                      <span className="rounded-sm border border-subtle bg-page px-2 py-0.5 font-medium text-muted">
                         {CAT_CIRCULAR_LABEL[catKey]}
                       </span>
                       <span className="text-muted tabular-nums">
@@ -467,18 +467,21 @@ export default function BitacoraPage() {
                   <div className="flex flex-col justify-between bg-page p-5 lg:col-span-4">
                     <div>
                       <div className="flex items-baseline justify-between gap-2">
-                        <span className="text-[12px] font-medium text-muted">Acuse de sedes</span>
-                        <span className="text-[14px] font-semibold tabular-nums" style={{ color: barColor }}>
+                        <span className="text-small font-medium text-muted">Acuse de sedes</span>
+                        <span className="text-body font-semibold tabular-nums" style={{ color: barColor }}>
                           {pct.toFixed(1)}%
                         </span>
                       </div>
-                      <p className="mt-0.5 text-[13px] font-semibold tabular-nums text-heading">
+                      <p className="mt-0.5 text-control font-semibold tabular-nums text-heading">
                         {c.sedes_confirmadas} de {c.sedes_totales} complejos confirmados
                       </p>
                       <div className="mt-2.5 h-2 w-full overflow-hidden rounded-sm bg-subtle">
                         <div
-                          className="h-full transition-[width] duration-300"
-                          style={{ width: `${pct}%`, backgroundColor: barColor }}
+                          className="h-full w-full origin-left transition-transform duration-300 ease-out"
+                          style={{
+                            transform: `scaleX(${Math.max(0.02, pct / 100)})`,
+                            backgroundColor: barColor,
+                          }}
                         />
                       </div>
 
@@ -489,20 +492,20 @@ export default function BitacoraPage() {
                             onClick={() =>
                               setAcusesExpandidos((prev) => ({ ...prev, [c.id]: !prev[c.id] }))
                             }
-                            className="text-[12px] font-semibold text-primary-ink hover:underline"
+                            className="text-small font-semibold text-primary-ink hover:underline"
                           >
                             {abierto
                               ? "Ocultar listado de sedes confirmadas"
                               : `Ver ${c.acuses.length} sedes confirmadas`}
                           </button>
                           {abierto && (
-                            <ul className="mt-2 max-h-36 space-y-1 overflow-y-auto rounded-[8px] border border-subtle bg-surface p-2.5 text-[11.5px] text-body">
+                            <ul className="mt-2 max-h-36 space-y-1 overflow-y-auto rounded-sm border border-subtle bg-surface p-2.5 text-small text-body">
                               {c.acuses.map((a) => (
                                 <li key={a.id} className="flex items-center justify-between gap-2">
                                   <span className="truncate font-medium text-heading">
                                     ✓ {a.sede_nombre}
                                   </span>
-                                  <span className="shrink-0 text-[10.5px] text-muted">
+                                  <span className="shrink-0 text-small text-muted">
                                     {a.confirmado_por_nombre}
                                   </span>
                                 </li>
@@ -518,9 +521,9 @@ export default function BitacoraPage() {
                         <button
                           type="button"
                           onClick={() => abrirModalAcuse(c)}
-                          className="press-tactile h-9 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[12.5px] font-semibold text-heading transition-colors duration-150 hover:border-primary hover:bg-primary hover:text-inverse"
+                          className="press-tactile h-9 w-full rounded-sm border border-subtle bg-surface px-3 text-control font-semibold text-heading transition-colors duration-150 hover:border-primary hover:bg-primary hover:text-inverse"
                         >
-                          ✓ Confirmar Lectura / Acuse
+                          Confirmar lectura / acuse
                         </button>
                       </div>
                     )}
@@ -534,9 +537,9 @@ export default function BitacoraPage() {
 
       {/* TAB 2: BITÁCORA ELÉCTRICA Y SEGURIDAD */}
       {tab === "eventos" && (
-        <section className="overflow-hidden rounded-[12px] border border-subtle bg-surface">
+        <section className="overflow-hidden rounded-lg border border-subtle bg-surface">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[920px] border-collapse text-left text-[12.5px]">
+            <table className="w-full min-w-[920px] border-collapse text-left text-control">
               <thead className="sticky top-0 z-10 border-b border-subtle bg-thead text-small font-medium text-thead-text">
                 <tr>
                   <th className="px-4 py-2.5">Código / Fecha</th>
@@ -562,22 +565,22 @@ export default function BitacoraPage() {
                     return (
                       <tr key={ev.id} className="align-top transition-colors hover:bg-page">
                         <td className="whitespace-nowrap px-4 py-2.5">
-                          <div className="font-mono text-[12px] font-semibold text-primary-ink">
+                          <div className="font-mono text-small font-semibold text-primary-ink">
                             {ev.codigo}
                           </div>
-                          <div className="text-[11px] text-muted">
+                          <div className="text-small text-muted">
                             {fmtFecha(ev.fecha_evento)} · {ev.hora_inicio}
                             {ev.hora_fin ? `–${ev.hora_fin}` : ""}
                           </div>
                         </td>
                         <td className="whitespace-nowrap px-3.5 py-2.5">
                           <div className="font-semibold text-heading">{ev.sede_nombre}</div>
-                          <div className="text-[11px] text-muted">{ev.ciudad}</div>
+                          <div className="text-small text-muted">{ev.ciudad}</div>
                         </td>
                         <td className="px-3.5 py-2.5">
                           <div className="font-medium text-heading">{ev.categoria_label}</div>
                           <span
-                            className="mt-1 inline-flex rounded-[5px] border px-2 py-0.5 text-[11px] font-semibold"
+                            className="mt-1 inline-flex rounded-sm border px-2 py-0.5 text-small font-semibold"
                             style={badgeStyle(SEV_COLOR[sevKey])}
                           >
                             {SEV_LABEL[sevKey]}
@@ -587,7 +590,7 @@ export default function BitacoraPage() {
                           <div className="font-semibold text-heading">
                             {Number(ev.horas_planta).toFixed(2)} h
                           </div>
-                          <div className="text-[11px] text-muted">
+                          <div className="text-small text-muted">
                             {ev.nivel_combustible_pct !== null
                               ? `Tanque: ${Number(ev.nivel_combustible_pct).toFixed(0)}%`
                               : "—"}
@@ -598,7 +601,7 @@ export default function BitacoraPage() {
                         </td>
                         <td className="px-3.5 py-2.5 text-center">
                           <span
-                            className="inline-flex rounded-[5px] border px-2 py-0.5 text-[11.5px] font-semibold"
+                            className="inline-flex rounded-sm border px-2 py-0.5 text-small font-semibold"
                             style={badgeStyle(
                               ev.funciones_afectadas > 0
                                 ? "var(--color-danger)"
@@ -611,12 +614,12 @@ export default function BitacoraPage() {
                         <td className="max-w-[420px] px-4 py-2.5">
                           <p className="text-body">{ev.descripcion}</p>
                           {ev.accion_tomada && (
-                            <p className="mt-1 text-[12px] text-muted">
+                            <p className="mt-1 text-small text-muted">
                               <strong className="text-heading">Acción:</strong> {ev.accion_tomada}
                             </p>
                           )}
                           {ev.registrado_por_nombre && (
-                            <p className="mt-1 text-[11px] text-muted">
+                            <p className="mt-1 text-small text-muted">
                               Reporta: {ev.registrado_por_nombre}
                             </p>
                           )}
@@ -641,12 +644,12 @@ export default function BitacoraPage() {
         <form onSubmit={(e) => void handleRegistrarEvento(e)} className="space-y-3.5">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">Sede *</label>
+              <label className="mb-1 block text-small font-semibold text-heading">Sede *</label>
               <select
                 required
                 value={evCineId}
                 onChange={(e) => setEvCineId(Number(e.target.value))}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                className="h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-control text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               >
                 {sedes.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -656,32 +659,32 @@ export default function BitacoraPage() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">Fecha</label>
+              <label className="mb-1 block text-small font-semibold text-heading">Fecha</label>
               <input
                 type="date"
                 value={evFecha}
                 onChange={(e) => setEvFecha(e.target.value)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                className="h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-control text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               />
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="mb-1 block text-[12px] font-semibold text-heading">Inicio *</label>
+                <label className="mb-1 block text-small font-semibold text-heading">Inicio *</label>
                 <input
                   type="time"
                   required
                   value={evHoraInicio}
                   onChange={(e) => setEvHoraInicio(e.target.value)}
-                  className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-2 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                  className="h-10 w-full rounded-sm border border-subtle bg-surface px-2 text-control text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[12px] font-semibold text-heading">Fin</label>
+                <label className="mb-1 block text-small font-semibold text-heading">Fin</label>
                 <input
                   type="time"
                   value={evHoraFin}
                   onChange={(e) => setEvHoraFin(e.target.value)}
-                  className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-2 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                  className="h-10 w-full rounded-sm border border-subtle bg-surface px-2 text-control text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                 />
               </div>
             </div>
@@ -689,11 +692,11 @@ export default function BitacoraPage() {
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">Categoría</label>
+              <label className="mb-1 block text-small font-semibold text-heading">Categoría</label>
               <select
                 value={evCategoria}
                 onChange={(e) => setEvCategoria(e.target.value as CategoriaBitacora)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                className="h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-control text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               >
                 {(Object.keys(CAT_BITACORA_LABEL) as CategoriaBitacora[]).map((k) => (
                   <option key={k} value={k}>
@@ -703,11 +706,11 @@ export default function BitacoraPage() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">Severidad</label>
+              <label className="mb-1 block text-small font-semibold text-heading">Severidad</label>
               <select
                 value={evSeveridad}
                 onChange={(e) => setEvSeveridad(e.target.value as SeveridadBitacora)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                className="h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-control text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               >
                 <option value="informativa">Informativa</option>
                 <option value="media">Media</option>
@@ -719,7 +722,7 @@ export default function BitacoraPage() {
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">
+              <label className="mb-1 block text-small font-semibold text-heading">
                 Horas Planta
               </label>
               <input
@@ -728,11 +731,11 @@ export default function BitacoraPage() {
                 min="0"
                 value={evHorasPlanta}
                 onChange={(e) => setEvHorasPlanta(e.target.value)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-right text-[13px] text-heading tabular-nums focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                className="h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-right text-control text-heading tabular-nums focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">
+              <label className="mb-1 block text-small font-semibold text-heading">
                 Nivel Gasoil (%)
               </label>
               <input
@@ -742,11 +745,11 @@ export default function BitacoraPage() {
                 value={evNivelComb}
                 onChange={(e) => setEvNivelComb(e.target.value)}
                 placeholder="0-100"
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-right text-[13px] text-heading tabular-nums focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                className="h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-right text-control text-heading tabular-nums focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">
+              <label className="mb-1 block text-small font-semibold text-heading">
                 Recarga (Litros)
               </label>
               <input
@@ -756,11 +759,11 @@ export default function BitacoraPage() {
                 value={evLitros}
                 onChange={(e) => setEvLitros(e.target.value)}
                 placeholder="Opcional"
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-right text-[13px] text-heading tabular-nums focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                className="h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-right text-control text-heading tabular-nums focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">
+              <label className="mb-1 block text-small font-semibold text-heading">
                 Func. Afectadas
               </label>
               <input
@@ -769,13 +772,13 @@ export default function BitacoraPage() {
                 max="200"
                 value={evFunciones}
                 onChange={(e) => setEvFunciones(e.target.value)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-right text-[13px] text-heading tabular-nums focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                className="h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-right text-control text-heading tabular-nums focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-1 block text-[12px] font-semibold text-heading">
+            <label className="mb-1 block text-small font-semibold text-heading">
               Descripción del evento *
             </label>
             <textarea
@@ -785,12 +788,12 @@ export default function BitacoraPage() {
               value={evDesc}
               onChange={(e) => setEvDesc(e.target.value)}
               placeholder="Detalle de la falla eléctrica, arranque de transferencia ATS, recarga de cisterna o incidente de seguridad…"
-              className="w-full rounded-[8px] border border-subtle bg-surface p-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+              className="w-full rounded-sm border border-subtle bg-surface p-3 text-control text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-[12px] font-semibold text-heading">
+            <label className="mb-1 block text-small font-semibold text-heading">
               Acción correctiva / protocolo aplicado
             </label>
             <input
@@ -798,7 +801,7 @@ export default function BitacoraPage() {
               value={evAccion}
               onChange={(e) => setEvAccion(e.target.value)}
               placeholder="Ej. Transferencia automática en 12 segundos sin pérdida de proyección"
-              className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+              className="h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-control text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
             />
           </div>
 
@@ -806,14 +809,14 @@ export default function BitacoraPage() {
             <button
               type="button"
               onClick={() => setModalEvento(false)}
-              className="press-tactile h-10 rounded-[8px] border border-subtle bg-surface px-4 text-[13px] font-semibold text-heading"
+              className="press-tactile h-10 rounded-sm border border-subtle bg-surface px-4 text-control font-semibold text-heading"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={guardandoEv}
-              className="press-tactile h-10 rounded-[8px] bg-primary px-5 text-[13px] font-semibold text-inverse hover:bg-accent disabled:opacity-60"
+              className="press-tactile h-10 rounded-sm bg-primary px-5 text-control font-semibold text-inverse hover:bg-accent disabled:opacity-60"
             >
               {guardandoEv ? "Registrando…" : "Guardar en Bitácora"}
             </button>
@@ -830,7 +833,7 @@ export default function BitacoraPage() {
       >
         <form onSubmit={(e) => void handlePublicarCircular(e)} className="space-y-3.5">
           <div>
-            <label className="mb-1 block text-[12px] font-semibold text-heading">
+            <label className="mb-1 block text-small font-semibold text-heading">
               Título de la Circular *
             </label>
             <input
@@ -840,17 +843,17 @@ export default function BitacoraPage() {
               value={cirTitulo}
               onChange={(e) => setCirTitulo(e.target.value)}
               placeholder="Ej. Protocolo obligatorio de apertura preventiva para estreno fin de semana"
-              className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+              className="h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-control text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
             />
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">Categoría</label>
+              <label className="mb-1 block text-small font-semibold text-heading">Categoría</label>
               <select
                 value={cirCat}
                 onChange={(e) => setCirCat(e.target.value as CategoriaCircular)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                className="h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-control text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               >
                 {(Object.keys(CAT_CIRCULAR_LABEL) as CategoriaCircular[]).map((k) => (
                   <option key={k} value={k}>
@@ -860,11 +863,11 @@ export default function BitacoraPage() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">Prioridad</label>
+              <label className="mb-1 block text-small font-semibold text-heading">Prioridad</label>
               <select
                 value={cirPrio}
                 onChange={(e) => setCirPrio(e.target.value as PrioridadCircular)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                className="h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-control text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               >
                 <option value="normal">Normal</option>
                 <option value="alta">Alta</option>
@@ -872,20 +875,20 @@ export default function BitacoraPage() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">
+              <label className="mb-1 block text-small font-semibold text-heading">
                 Vigente hasta
               </label>
               <input
                 type="date"
                 value={cirVigente}
                 onChange={(e) => setCirVigente(e.target.value)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                className="h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-control text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-1 block text-[12px] font-semibold text-heading">
+            <label className="mb-1 block text-small font-semibold text-heading">
               Instrucción / Contenido oficial *
             </label>
             <textarea
@@ -895,11 +898,11 @@ export default function BitacoraPage() {
               value={cirContenido}
               onChange={(e) => setCirContenido(e.target.value)}
               placeholder="Redacte las directrices operativas que deberán confirmar las gerencias de cada sede…"
-              className="w-full rounded-[8px] border border-subtle bg-surface p-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+              className="w-full rounded-sm border border-subtle bg-surface p-3 text-control text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
             />
           </div>
 
-          <label className="flex items-center gap-2 text-[13px] text-heading">
+          <label className="flex items-center gap-2 text-control text-heading">
             <input
               type="checkbox"
               checked={cirRequiereAcuse}
@@ -913,14 +916,14 @@ export default function BitacoraPage() {
             <button
               type="button"
               onClick={() => setModalCircular(false)}
-              className="press-tactile h-10 rounded-[8px] border border-subtle bg-surface px-4 text-[13px] font-semibold text-heading"
+              className="press-tactile h-10 rounded-sm border border-subtle bg-surface px-4 text-control font-semibold text-heading"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={guardandoCir}
-              className="press-tactile h-10 rounded-[8px] bg-primary px-5 text-[13px] font-semibold text-inverse hover:bg-accent disabled:opacity-60"
+              className="press-tactile h-10 rounded-sm bg-primary px-5 text-control font-semibold text-inverse hover:bg-accent disabled:opacity-60"
             >
               {guardandoCir ? "Publicando…" : "Publicar Circular"}
             </button>
@@ -937,23 +940,23 @@ export default function BitacoraPage() {
       >
         {circularAcuse && (
           <form onSubmit={(e) => void handleConfirmarAcuse(e)} className="space-y-4">
-            <div className="rounded-[8px] border border-subtle bg-page p-3 text-[13px]">
+            <div className="rounded-sm border border-subtle bg-page p-3 text-control">
               <p className="font-semibold text-heading">{circularAcuse.titulo}</p>
-              <p className="mt-1 text-[12px] text-muted">
+              <p className="mt-1 text-small text-muted">
                 Sedes confirmadas hasta ahora: {circularAcuse.sedes_confirmadas} de{" "}
                 {circularAcuse.sedes_totales}
               </p>
             </div>
 
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">
+              <label className="mb-1 block text-small font-semibold text-heading">
                 Sede que confirma lectura *
               </label>
               <select
                 required
                 value={acuseCineId}
                 onChange={(e) => setAcuseCineId(Number(e.target.value))}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                className="h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-control text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               >
                 {sedes.map((s) => {
                   const yaConfirmada = circularAcuse.acuses.some((a) => a.cine_id === s.id);
@@ -967,7 +970,7 @@ export default function BitacoraPage() {
             </div>
 
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">
+              <label className="mb-1 block text-small font-semibold text-heading">
                 Observación de cumplimiento (opcional)
               </label>
               <input
@@ -975,7 +978,7 @@ export default function BitacoraPage() {
                 value={acuseComentario}
                 onChange={(e) => setAcuseComentario(e.target.value)}
                 placeholder="Ej. Socializado con supervisores de turno apertura y cierre"
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                className="h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-control text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               />
             </div>
 
@@ -983,16 +986,16 @@ export default function BitacoraPage() {
               <button
                 type="button"
                 onClick={() => setCircularAcuse(null)}
-                className="press-tactile h-10 rounded-[8px] border border-subtle bg-surface px-4 text-[13px] font-semibold text-heading"
+                className="press-tactile h-10 rounded-sm border border-subtle bg-surface px-4 text-control font-semibold text-heading"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={guardandoAcuse}
-                className="press-tactile h-10 rounded-[8px] bg-primary px-5 text-[13px] font-semibold text-inverse hover:bg-accent disabled:opacity-60"
+                className="press-tactile h-10 rounded-sm bg-primary px-5 text-control font-semibold text-inverse hover:bg-accent disabled:opacity-60"
               >
-                {guardandoAcuse ? "Registrando…" : "✓ Confirmar Lectura"}
+                {guardandoAcuse ? "Registrando…" : "Confirmar lectura"}
               </button>
             </div>
           </form>

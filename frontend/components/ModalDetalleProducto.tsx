@@ -147,7 +147,7 @@ export function ModalDetalleProducto({
   return (
     <ViewportPortal>
       <div
-        className="backdrop-enter fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-overlay px-2 pb-4 pt-4 backdrop-blur-[2px] sm:px-4 sm:pt-6"
+        className="backdrop-enter fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-overlay px-2 pb-4 pt-4 sm:px-4 sm:pt-6"
         onMouseDown={(event) => {
           if (event.target === event.currentTarget) cerrar();
         }}
@@ -174,13 +174,13 @@ export function ModalDetalleProducto({
                     alt={producto.nombre}
                     className="h-full w-full object-contain"
                   />
-                  <span className="pointer-events-none absolute bottom-1 right-1 rounded-sm bg-secondary/90 px-1.5 py-0.5 text-[10px] font-semibold text-inverse opacity-0 transition-opacity group-hover:opacity-100">
+                  <span className="pointer-events-none absolute bottom-1 right-1 rounded-sm bg-secondary/90 px-1.5 py-0.5 text-small font-semibold text-inverse opacity-0 transition-opacity group-hover:opacity-100">
                     Ampliar
                   </span>
                 </button>
               ) : (
                 <div className="flex h-28 w-28 shrink-0 items-center justify-center rounded-md border border-subtle bg-page sm:h-36 sm:w-36">
-                  <span className="text-h1 font-bold text-primary-ink" aria-hidden="true">
+                  <span className="text-h1 font-semibold text-primary-ink" aria-hidden="true">
                     {producto.nombre.slice(0, 2).toUpperCase()}
                   </span>
                 </div>
@@ -236,7 +236,7 @@ export function ModalDetalleProducto({
                     aria-label="Cerrar detalle de producto"
                     className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-subtle bg-page text-heading transition-colors hover:bg-surface"
                   >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-5 w-5" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} className="h-5 w-5" aria-hidden="true">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M6 6l12 12M18 6L6 18" />
                     </svg>
                   </button>
@@ -253,7 +253,7 @@ export function ModalDetalleProducto({
                       </span>
                     </p>
                     {producto.stock_en_transito_red > 0 && (
-                      <p className="text-[11px] font-semibold tabular-nums text-warning">
+                      <p className="text-small font-semibold tabular-nums text-warning">
                         +{producto.stock_en_transito_red.toLocaleString("es-VE")} uds. en tránsito
                       </p>
                     )}
@@ -363,12 +363,12 @@ export function ModalDetalleProducto({
                     <tr key={sede.producto_id} className="transition-colors hover:bg-page">
                       <td className="px-5 py-3">
                         <p className="font-semibold text-heading">{sede.sede_nombre}</p>
-                        <p className="text-[11px] text-muted">{sede.sede_ciudad ?? "—"}</p>
+                        <p className="text-small text-muted">{sede.sede_ciudad ?? "—"}</p>
                       </td>
                       <td className="whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums text-heading">
                         <p>{formatMoneda(precioUsd)}</p>
                         {precioBs != null && (
-                          <p className="text-[11px] font-normal text-muted">{formatBolivares(precioBs)}</p>
+                          <p className="text-small font-normal text-muted">{formatBolivares(precioBs)}</p>
                         )}
                       </td>
                       <td className="whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums text-heading">
@@ -379,7 +379,7 @@ export function ModalDetalleProducto({
                           {sede.stock_carameleria.toLocaleString("es-VE")}
                         </span>
                         {barraVaciaConDeposito && (
-                          <p className="text-[10px] font-semibold text-warning">Surtir barra</p>
+                          <p className="text-small font-semibold text-warning">Surtir barra</p>
                         )}
                       </td>
                       <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-body">
@@ -395,10 +395,10 @@ export function ModalDetalleProducto({
                         )}
                       </td>
                       <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">
-                        <p className="text-body font-bold text-heading">
+                        <p className="text-body font-semibold text-heading">
                           {sede.stock_actual.toLocaleString("es-VE")}
                         </p>
-                        <p className="text-[11px] text-muted">
+                        <p className="text-small text-muted">
                           mín. {sede.stock_minimo.toLocaleString("es-VE")}
                         </p>
                       </td>
@@ -418,7 +418,7 @@ export function ModalDetalleProducto({
                                 type="button"
                                 onClick={() => onOperacionErp(prodPlano, "recepcion")}
                                 title="Recepción de proveedor en Depósito Principal (101)"
-                                className="press-tactile rounded-sm bg-primary px-2 py-1 text-[11px] font-semibold text-inverse hover:bg-secondary"
+                                className="press-tactile rounded-sm bg-primary px-2 py-1 text-small font-semibold text-inverse hover:bg-secondary"
                               >
                                 Recibir 101
                               </button>
@@ -426,7 +426,7 @@ export function ModalDetalleProducto({
                                 type="button"
                                 onClick={() => onOperacionErp(prodPlano, "traslado_interno")}
                                 title="Traslado interno: Depósito → Barra / Cuarto Frío (311)"
-                                className="press-tactile rounded-sm border border-subtle bg-surface px-2 py-1 text-[11px] font-semibold text-heading hover:border-primary"
+                                className="press-tactile rounded-sm border border-subtle bg-surface px-2 py-1 text-small font-semibold text-heading hover:border-primary"
                               >
                                 Surtir 311
                               </button>
@@ -434,7 +434,7 @@ export function ModalDetalleProducto({
                                 type="button"
                                 onClick={() => onOperacionErp(prodPlano, "transferencia_sede")}
                                 title="Transferencia entre depósitos de sedes con tránsito (303)"
-                                className="press-tactile rounded-sm border border-subtle bg-surface px-2 py-1 text-[11px] font-semibold text-heading hover:border-primary"
+                                className="press-tactile rounded-sm border border-subtle bg-surface px-2 py-1 text-small font-semibold text-heading hover:border-primary"
                               >
                                 Transf. 303
                               </button>
@@ -444,7 +444,7 @@ export function ModalDetalleProducto({
                             <button
                               type="button"
                               onClick={() => onEditar(prodPlano)}
-                              className="press-tactile rounded-sm border border-subtle bg-page px-2 py-1 text-[11px] font-semibold text-heading hover:border-primary"
+                              className="press-tactile rounded-sm border border-subtle bg-page px-2 py-1 text-small font-semibold text-heading hover:border-primary"
                             >
                               Editar
                             </button>
@@ -452,7 +452,7 @@ export function ModalDetalleProducto({
                           <Link
                             href="/movimientos"
                             onClick={cerrar}
-                            className="press-tactile rounded-sm border border-subtle bg-page px-2 py-1 text-[11px] font-medium text-muted hover:text-heading"
+                            className="press-tactile rounded-sm border border-subtle bg-page px-2 py-1 text-small font-medium text-muted hover:text-heading"
                             title="Abrir módulo ERP de almacenes y Kardex"
                           >
                             Kardex
@@ -486,7 +486,7 @@ export function ModalDetalleProducto({
       {/* Vista ampliada de la imagen al hacer clic en la foto */}
       {fotoAmpliada && producto.foto_url && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-overlay p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-overlay p-4"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) setFotoAmpliada(false);
           }}

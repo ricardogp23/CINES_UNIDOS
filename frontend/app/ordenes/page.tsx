@@ -207,7 +207,7 @@ export default function OrdenesPage() {
     <div className="space-y-6">
       <PageHeader
         title="Órdenes de mantenimiento"
-        subtitle="Asignación de técnicos, seguimiento correctivo y generación de mantenimiento preventivo."
+        subtitle="Asignación de técnicos, seguimiento correctivo y generación de mantenimiento preventivo"
         actions={
           <>
             <ExportarReporteButtons

@@ -535,7 +535,7 @@ export default function ProductosPage() {
                                   className="h-full w-full object-contain"
                                 />
                               ) : (
-                                <span className="text-body font-bold text-primary-ink" aria-hidden="true">
+                                <span className="text-body font-semibold text-primary-ink" aria-hidden="true">
                                   {prod.nombre.slice(0, 2).toUpperCase()}
                                 </span>
                               )}
@@ -568,14 +568,14 @@ export default function ProductosPage() {
                           )}
                         </td>
                         <td className="whitespace-nowrap px-2.5 py-3 text-right tabular-nums">
-                          <div className="text-body font-bold text-heading">
+                          <div className="text-body font-semibold text-heading">
                             {prod.stock_total.toLocaleString("es-VE")}
                           </div>
                           <div className="text-small text-muted">
                             mín. {prod.stock_minimo_total.toLocaleString("es-VE")}
                           </div>
                           {prod.stock_en_transito_red > 0 && (
-                            <div className="text-[11px] font-semibold text-warning">
+                            <div className="text-small font-semibold text-warning">
                               +{prod.stock_en_transito_red.toLocaleString("es-VE")} tránsito
                             </div>
                           )}

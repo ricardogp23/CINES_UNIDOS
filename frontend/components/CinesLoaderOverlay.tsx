@@ -45,7 +45,7 @@ export function CinesLoaderOverlay({
                 r="36"
                 fill="none"
                 stroke="var(--border-subtle)"
-                strokeWidth="2"
+                strokeWidth="1.6"
                 opacity="0.65"
               />
               <circle

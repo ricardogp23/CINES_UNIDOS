@@ -8,11 +8,11 @@ import { api, errorMessage } from "@/lib/api";
 
 function EyeIcon({ visible }: { visible: boolean }) {
   return visible ? (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-4 w-4" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} className="h-4 w-4" aria-hidden="true">
       <path strokeLinecap="round" strokeLinejoin="round" d="M3 3l18 18M10.58 10.58A3 3 0 0 0 13.42 13.42M9.88 5.09A10.45 10.45 0 0 1 12 4.88c5 0 9.27 3.11 11 7.5a11.78 11.78 0 0 1-4.17 5.21M6.61 6.61A11.8 11.8 0 0 0 1 12.38c1.73 4.39 6 7.5 11 7.5 1.56 0 3.04-.31 4.39-.86" />
     </svg>
   ) : (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-4 w-4" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} className="h-4 w-4" aria-hidden="true">
       <path strokeLinecap="round" strokeLinejoin="round" d="M2 12s3.64-7 10-7 10 7 10 7-3.64 7-10 7-10-7-10-7z" />
       <circle cx="12" cy="12" r="3" />
     </svg>

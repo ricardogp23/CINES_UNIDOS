@@ -57,7 +57,7 @@ export function CheckboxPermiso({
       </span>
 
       <span
-        className={`inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-[11px] font-semibold ${
+        className={`inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-small font-semibold ${
           personalizado
             ? "bg-warning text-inverse"
             : "border border-subtle bg-page text-body"

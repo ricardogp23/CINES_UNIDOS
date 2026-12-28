@@ -10,11 +10,11 @@ export default function CambiarPasswordLayout({ children }: { children: ReactNod
           <div className="flex items-center gap-2.5">
             <span
               aria-hidden="true"
-              className="flex h-7 w-7 items-center justify-center rounded-sm bg-primary text-small font-bold text-inverse"
+              className="flex h-7 w-7 items-center justify-center rounded-sm bg-primary text-small font-semibold text-inverse"
             >
               1
             </span>
-            <span className="text-body font-bold text-shell-text">
+            <span className="text-body font-semibold text-shell-text">
               Cines Unidos · Operaciones
             </span>
           </div>

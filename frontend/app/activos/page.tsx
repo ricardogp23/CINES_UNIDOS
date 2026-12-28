@@ -109,7 +109,7 @@ export default function ActivosPage() {
     <div className="space-y-6">
       <PageHeader
         title="Equipos de sala"
-        subtitle="Control de proyectores, sonido y refrigeración con alertas de mantenimiento preventivo por sede y sala."
+        subtitle="Control de proyectores, sonido y refrigeración con alertas de mantenimiento preventivo por sede y sala"
         actions={
           <>
             <ExportarReporteButtons

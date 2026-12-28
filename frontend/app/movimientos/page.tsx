@@ -357,7 +357,7 @@ export default function MovimientosPage() {
     <div className="space-y-6">
       <PageHeader
         title="Inventario · Almacenes y Tránsito"
-        subtitle="Control de doble partida por almacén, trazabilidad inmutable de saldos, valorización en tránsito y conteo físico."
+        subtitle="Control de doble partida por almacén, trazabilidad inmutable de saldos, valorización en tránsito y conteo físico"
         actions={
           <>
             {puedeIngestaPOS && (
@@ -390,7 +390,7 @@ export default function MovimientosPage() {
           className="panel-stagger rounded-md border border-subtle bg-surface px-4 py-3.5"
         >
           <p className="text-small text-muted">Disponible en Sedes</p>
-          <p className="mt-1 text-h2 font-bold tabular-nums text-heading">
+          <p className="mt-1 text-h2 font-semibold tabular-nums text-heading">
             {resumen ? <AnimatedNumber value={resumen.valor_sedes_usd} format="usd" duration={560} /> : "—"}
           </p>
           <p className="mt-0.5 text-small tabular-nums text-muted">
@@ -418,12 +418,12 @@ export default function MovimientosPage() {
           <div className="flex items-center justify-between gap-2">
             <p className="text-small font-medium text-warning">Inventario en Tránsito</p>
             {resumen && resumen.documentos_en_transito > 0 && (
-              <span className="rounded-sm bg-warning/15 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-warning">
+              <span className="rounded-sm bg-warning/15 px-2 py-0.5 text-small font-semibold tabular-nums text-warning">
                 <AnimatedNumber value={resumen.documentos_en_transito} format="int" duration={450} /> en ruta
               </span>
             )}
           </div>
-          <p className="mt-1 text-h2 font-bold tabular-nums text-heading">
+          <p className="mt-1 text-h2 font-semibold tabular-nums text-heading">
             {resumen ? <AnimatedNumber value={resumen.valor_transito_usd} format="usd" duration={560} /> : "—"}
           </p>
           <p className="mt-0.5 text-small tabular-nums text-muted">
@@ -443,7 +443,7 @@ export default function MovimientosPage() {
           className="panel-stagger rounded-md border border-subtle bg-surface px-4 py-3.5"
         >
           <p className="text-small text-muted">Total Empresa (Sedes + Tránsito)</p>
-          <p className="mt-1 text-h2 font-bold tabular-nums text-heading">
+          <p className="mt-1 text-h2 font-semibold tabular-nums text-heading">
             {resumen ? <AnimatedNumber value={resumen.valor_total_empresa_usd} format="usd" duration={580} /> : "—"}
           </p>
           <p className="mt-0.5 text-small tabular-nums text-muted">
@@ -463,7 +463,7 @@ export default function MovimientosPage() {
           className="panel-stagger rounded-md border border-subtle bg-surface px-4 py-3.5"
         >
           <p className="text-small text-muted">Almacenes y Tasa BCV</p>
-          <p className="mt-1 text-h2 font-bold tabular-nums text-heading">
+          <p className="mt-1 text-h2 font-semibold tabular-nums text-heading">
             <AnimatedNumber value={almacenesFisicosVisibles.length} format="int" duration={480} /> físicos
           </p>
           <p className="mt-0.5 text-small tabular-nums text-muted">
@@ -621,33 +621,33 @@ export default function MovimientosPage() {
                           <p className="font-mono font-semibold text-heading group-hover:text-primary-ink group-hover:underline">
                             {doc.correlativo}
                           </p>
-                          <p className="text-[11px] text-muted">
+                          <p className="text-small text-muted">
                             Cód. {doc.codigo_sap} · {formatFecha(doc.created_at)}
                             {doc.referencia_externa ? ` · Ref: ${doc.referencia_externa}` : ""}
                           </p>
                         </td>
                         <td className="px-4 py-3 text-heading">
                           {TIPO_OP_LABEL[doc.tipo_operacion]}
-                          <p className="text-[11px] text-muted">{doc.lineas.length} línea(s)</p>
+                          <p className="text-small text-muted">{doc.lineas.length} línea(s)</p>
                         </td>
                         <td className="px-4 py-3">
                           <p className="text-body">{doc.almacen_origen_nombre}</p>
-                          <p className="text-[11px] font-medium text-heading">→ {doc.almacen_destino_nombre}</p>
+                          <p className="text-small font-medium text-heading">→ {doc.almacen_destino_nombre}</p>
                         </td>
                         <td className="px-4 py-3 text-right font-semibold tabular-nums text-heading">
                           {doc.total_unidades.toLocaleString("es-VE")}
                           {doc.unidades_pendientes_transito > 0 && (
-                            <p className="text-[11px] font-semibold text-warning">
+                            <p className="text-small font-semibold text-warning">
                               {doc.unidades_pendientes_transito} en tránsito
                             </p>
                           )}
                         </td>
                         <td className="px-4 py-3 text-right font-semibold tabular-nums text-heading">
                           {fmtUsd(doc.valor_total_usd)}
-                          <p className="text-[11px] font-normal text-muted">{fmtBs(doc.valor_total_bs)}</p>
+                          <p className="text-small font-normal text-muted">{fmtBs(doc.valor_total_bs)}</p>
                         </td>
                         <td className="px-4 py-3 text-center">
-                          <span className={`inline-block rounded-sm border px-2 py-0.5 text-[11px] font-semibold ${est.cls}`}>
+                          <span className={`inline-block rounded-sm border px-2 py-0.5 text-small font-semibold ${est.cls}`}>
                             {est.label}
                           </span>
                         </td>
@@ -656,7 +656,7 @@ export default function MovimientosPage() {
                             <button
                               type="button"
                               onClick={() => setDetalleModal({ documentoId: doc.id, kardexFallback: null })}
-                              className="press-tactile rounded-sm border border-subtle bg-surface px-2.5 py-1 text-[11px] font-semibold text-heading hover:border-primary hover:text-primary-ink"
+                              className="press-tactile rounded-sm border border-subtle bg-surface px-2.5 py-1 text-small font-semibold text-heading hover:border-primary hover:text-primary-ink"
                             >
                               Detalle
                             </button>
@@ -665,7 +665,7 @@ export default function MovimientosPage() {
                                 type="button"
                                 disabled={procesandoAccion}
                                 onClick={() => void handleValidarBorrador(doc)}
-                                className="press-tactile rounded-sm bg-primary px-2.5 py-1 text-[11px] font-semibold text-inverse hover:bg-secondary"
+                                className="press-tactile rounded-sm bg-primary px-2.5 py-1 text-small font-semibold text-inverse hover:bg-secondary"
                               >
                                 Validar
                               </button>
@@ -674,7 +674,7 @@ export default function MovimientosPage() {
                               <button
                                 type="button"
                                 onClick={() => setDocRecibir(doc)}
-                                className="press-tactile rounded-sm bg-primary px-2.5 py-1 text-[11px] font-semibold text-inverse hover:bg-secondary"
+                                className="press-tactile rounded-sm bg-primary px-2.5 py-1 text-small font-semibold text-inverse hover:bg-secondary"
                               >
                                 Recibir
                               </button>
@@ -689,7 +689,7 @@ export default function MovimientosPage() {
                                   `acta_${doc.correlativo}`,
                                 )
                               }
-                              className="press-tactile rounded-sm border border-subtle bg-surface px-2.5 py-1 text-[11px] font-semibold text-heading hover:border-primary"
+                              className="press-tactile rounded-sm border border-subtle bg-surface px-2.5 py-1 text-small font-semibold text-heading hover:border-primary"
                             >
                               Acta PDF
                             </button>
@@ -699,7 +699,7 @@ export default function MovimientosPage() {
                                 <button
                                   type="button"
                                   onClick={() => setDocReversar(doc)}
-                                  className="press-tactile rounded-sm border border-danger/40 px-2.5 py-1 text-[11px] font-semibold text-danger hover:bg-danger/10"
+                                  className="press-tactile rounded-sm border border-danger/40 px-2.5 py-1 text-small font-semibold text-danger hover:bg-danger/10"
                                 >
                                   Reversar 102
                                 </button>
@@ -777,16 +777,16 @@ export default function MovimientosPage() {
                           {it.correlativo}
                         </p>
                         {it.referencia_externa && (
-                          <p className="text-[11px] text-muted">Ref: {it.referencia_externa}</p>
+                          <p className="text-small text-muted">Ref: {it.referencia_externa}</p>
                         )}
                       </td>
                       <td className="px-4 py-3">
                         <p className="font-semibold text-heading">{it.producto_nombre}</p>
-                        <p className="text-[11px] text-muted">Lote {it.lote}</p>
+                        <p className="text-small text-muted">Lote {it.lote}</p>
                       </td>
                       <td className="px-4 py-3">
                         <p className="text-body">{it.almacen_origen_nombre}</p>
-                        <p className="text-[11px] font-semibold text-heading">→ {it.almacen_destino_nombre}</p>
+                        <p className="text-small font-semibold text-heading">→ {it.almacen_destino_nombre}</p>
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums">
                         <span className="text-muted">{it.cantidad_enviada}</span> /{" "}
@@ -795,7 +795,7 @@ export default function MovimientosPage() {
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums">
                         <p className="font-semibold text-heading">{fmtUsd(it.valor_pendiente_usd)}</p>
-                        <p className="text-[11px] text-muted">{fmtBs(it.valor_pendiente_bs)}</p>
+                        <p className="text-small text-muted">{fmtBs(it.valor_pendiente_bs)}</p>
                       </td>
                       <td className="px-4 py-3 text-right font-semibold tabular-nums text-warning">
                         {it.horas_en_transito.toFixed(1)} h
@@ -805,7 +805,7 @@ export default function MovimientosPage() {
                           <button
                             type="button"
                             onClick={() => setDetalleModal({ documentoId: it.documento_id, kardexFallback: null })}
-                            className="press-tactile rounded-sm border border-subtle bg-surface px-2.5 py-1 text-[11px] font-semibold text-heading hover:border-primary hover:text-primary-ink"
+                            className="press-tactile rounded-sm border border-subtle bg-surface px-2.5 py-1 text-small font-semibold text-heading hover:border-primary hover:text-primary-ink"
                           >
                             Detalle
                           </button>
@@ -813,7 +813,7 @@ export default function MovimientosPage() {
                             <button
                               type="button"
                               onClick={() => void handleAbrirReciboPorId(it.documento_id)}
-                              className="press-tactile rounded-sm bg-primary px-3 py-1 text-[11px] font-semibold text-inverse hover:bg-secondary"
+                              className="press-tactile rounded-sm bg-primary px-3 py-1 text-small font-semibold text-inverse hover:bg-secondary"
                             >
                               Confirmar recepción
                             </button>
@@ -937,24 +937,24 @@ export default function MovimientosPage() {
                       className="group cursor-pointer transition-colors hover:bg-page/70 focus-visible:bg-page/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-ink"
                     >
                       <td className="px-3.5 py-2.5">
-                        <p className="font-mono text-[12px] font-semibold text-heading group-hover:text-primary-ink group-hover:underline">
+                        <p className="font-mono text-small font-semibold text-heading group-hover:text-primary-ink group-hover:underline">
                           {m.documento_correlativo ?? `MOV-${String(m.id).padStart(5, "0")}`}
                         </p>
-                        <p className="text-[11px] tabular-nums text-muted">{formatFecha(m.created_at)}</p>
+                        <p className="text-small tabular-nums text-muted">{formatFecha(m.created_at)}</p>
                       </td>
                       <td className="px-3.5 py-2.5 text-center">
-                        <span className="rounded-sm border border-subtle bg-page px-1.5 py-0.5 font-mono text-[11px] font-semibold text-heading">
+                        <span className="rounded-sm border border-subtle bg-page px-1.5 py-0.5 font-mono text-small font-semibold text-heading">
                           {m.codigo_movimiento ?? m.tipo.toUpperCase()}
                         </span>
                       </td>
                       <td className="px-3.5 py-2.5">
                         <p className="font-semibold text-heading">{m.producto_nombre}</p>
-                        <p className="text-[11px] text-muted">Lote {m.lote}</p>
+                        <p className="text-small text-muted">Lote {m.lote}</p>
                       </td>
                       <td className="px-3.5 py-2.5">
                         <p className="text-body">{m.almacen_origen_nombre ?? "—"}</p>
                         {m.stock_origen_antes !== null && (
-                          <p className="font-mono text-[11px] tabular-nums text-muted">
+                          <p className="font-mono text-small tabular-nums text-muted">
                             {m.stock_origen_antes} → {m.stock_origen_despues}
                           </p>
                         )}
@@ -962,7 +962,7 @@ export default function MovimientosPage() {
                       <td className="px-3.5 py-2.5">
                         <p className="text-body">{m.almacen_destino_nombre ?? "—"}</p>
                         {m.stock_destino_antes !== null && (
-                          <p className="font-mono text-[11px] tabular-nums text-success">
+                          <p className="font-mono text-small tabular-nums text-success">
                             {m.stock_destino_antes} → {m.stock_destino_despues}
                           </p>
                         )}
@@ -994,7 +994,7 @@ export default function MovimientosPage() {
               </span>
             </p>
             {user?.rol === "sistema" && (
-              <span className="rounded-sm border border-primary/40 bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary-ink">
+              <span className="rounded-sm border border-primary/40 bg-primary/10 px-2.5 py-1 text-small font-semibold text-primary-ink">
                 Modo Superusuario (API /v1/inventario/almacenes habilitada)
               </span>
             )}
@@ -1015,18 +1015,18 @@ export default function MovimientosPage() {
                 }`}
               >
                 <div className="flex items-center gap-3">
-                  <span className="rounded-sm border border-warning/40 bg-warning/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-warning">
+                  <span className="rounded-sm border border-warning/40 bg-warning/15 px-2 py-0.5 font-mono text-small font-semibold text-warning">
                     {trn.codigo}
                   </span>
                   <div>
                     <p className="text-small font-semibold text-heading">{trn.nombre}</p>
-                    <p className="text-[11px] text-muted">
+                    <p className="text-small text-muted">
                       Custodia temporal de traslados y transferencias entre sedes pendientes de recepción
                     </p>
                   </div>
                 </div>
                 <div className="flex items-baseline gap-4 tabular-nums">
-                  <span className="text-body font-bold text-heading">
+                  <span className="text-body font-semibold text-heading">
                     {trn.total_unidades.toLocaleString("es-VE")} u.
                   </span>
                   <span className="text-small font-semibold text-warning">{fmtUsd(trn.valor_usd)}</span>
@@ -1041,8 +1041,8 @@ export default function MovimientosPage() {
               <div key={grupo.cineId} className="rounded-md border border-subtle bg-surface p-3.5">
                 <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-subtle pb-2">
                   <div className="flex items-center gap-2">
-                    <h3 className="text-small font-bold text-heading">{grupo.sedeNombre}</h3>
-                    <span className="text-[11px] text-muted">
+                    <h3 className="text-small font-semibold text-heading">{grupo.sedeNombre}</h3>
+                    <span className="text-small text-muted">
                       · {grupo.items.length} almacenes
                     </span>
                   </div>
@@ -1069,8 +1069,8 @@ export default function MovimientosPage() {
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono text-[11px] font-semibold text-muted">{a.codigo}</span>
-                          <span className="rounded-sm border border-subtle bg-surface px-1.5 py-0.5 text-[10px] font-semibold uppercase text-muted">
+                          <span className="font-mono text-small font-semibold text-muted">{a.codigo}</span>
+                          <span className="rounded-sm border border-subtle bg-surface px-1.5 py-0.5 text-small font-semibold text-muted">
                             {a.tipo.replace("_", " ")}
                           </span>
                         </div>
@@ -1084,7 +1084,7 @@ export default function MovimientosPage() {
                                 : a.nombre}
                         </p>
                         <div className="mt-1.5 flex items-baseline justify-between gap-2 tabular-nums">
-                          <span className="text-body font-bold text-heading">
+                          <span className="text-body font-semibold text-heading">
                             {a.total_unidades.toLocaleString("es-VE")} u.
                           </span>
                           <span className="text-small font-semibold text-primary-ink">{fmtUsd(a.valor_usd)}</span>
@@ -1155,20 +1155,20 @@ export default function MovimientosPage() {
                     <tr key={s.id} className="hover:bg-page/60">
                       <td className="px-4 py-2.5">
                         <p className="font-semibold text-heading">{s.almacen_nombre}</p>
-                        <p className="font-mono text-[11px] text-muted">{s.almacen_codigo}</p>
+                        <p className="font-mono text-small text-muted">{s.almacen_codigo}</p>
                       </td>
                       <td className="px-4 py-2.5">
                         <p className="font-semibold text-heading">{s.producto_nombre}</p>
-                        <p className="text-[11px] capitalize text-muted">{s.categoria}</p>
+                        <p className="text-small capitalize text-muted">{s.categoria}</p>
                       </td>
                       <td className="px-4 py-2.5 text-center">
-                        <span className="font-mono text-[11px] text-heading">{s.lote}</span>
+                        <span className="font-mono text-small text-heading">{s.lote}</span>
                         {s.fecha_vencimiento && (
-                          <p className="text-[11px] text-muted">{s.fecha_vencimiento}</p>
+                          <p className="text-small text-muted">{s.fecha_vencimiento}</p>
                         )}
                       </td>
                       <td
-                        className={`px-4 py-2.5 text-right font-bold tabular-nums ${
+                        className={`px-4 py-2.5 text-right font-semibold tabular-nums ${
                           s.cantidad_disponible <= s.stock_minimo ? "text-danger" : "text-heading"
                         }`}
                       >
@@ -1182,7 +1182,7 @@ export default function MovimientosPage() {
                       </td>
                       <td className="px-4 py-2.5 text-right tabular-nums">
                         <p className="font-semibold text-heading">{fmtUsd(s.valor_total_usd)}</p>
-                        <p className="text-[11px] text-muted">{fmtBs(s.valor_total_bs)}</p>
+                        <p className="text-small text-muted">{fmtBs(s.valor_total_bs)}</p>
                       </td>
                     </tr>
                   ))
@@ -1287,7 +1287,7 @@ export default function MovimientosPage() {
                         <tr key={it.id} className={diff !== 0 ? "bg-warning/5" : ""}>
                           <td className="px-4 py-2.5">
                             <p className="font-semibold text-heading">{it.producto_nombre}</p>
-                            <p className="text-[11px] text-muted">Lote {it.lote}</p>
+                            <p className="text-small text-muted">Lote {it.lote}</p>
                           </td>
                           <td className="px-4 py-2.5 text-right tabular-nums text-muted">
                             {it.cantidad_disponible}

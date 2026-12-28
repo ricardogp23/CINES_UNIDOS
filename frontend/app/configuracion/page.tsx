@@ -363,7 +363,7 @@ export default function ConfiguracionPage() {
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-h1 text-heading">Configuración del Sistema</h1>
             <span
-              className={`rounded-sm border px-2 py-0.5 text-[11px] font-semibold ${
+              className={`rounded-sm border px-2 py-0.5 text-small font-semibold ${
                 esSuperusuario
                   ? "border-primary/40 bg-primary/10 text-primary-ink"
                   : "border-subtle bg-page text-muted"
@@ -458,7 +458,7 @@ export default function ConfiguracionPage() {
             >
               <span>{t.label}</span>
               <span
-                className={`rounded-sm px-1.5 py-0.5 text-[11px] tabular-nums ${
+                className={`rounded-sm px-1.5 py-0.5 text-small tabular-nums ${
                   active ? "bg-primary/10 text-primary-ink" : "bg-page text-muted"
                 }`}
               >
@@ -501,35 +501,35 @@ export default function ConfiguracionPage() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-md border border-subtle bg-surface px-4 py-3.5">
               <p className="text-small text-muted">Sedes registradas</p>
-              <p className="mt-1 text-h2 font-bold tabular-nums text-heading">{sedes.length}</p>
-              <p className="mt-0.5 text-[11px] text-muted">{ciudadesUnicas.length} ciudad(es) del país</p>
+              <p className="mt-1 text-h2 font-semibold tabular-nums text-heading">{sedes.length}</p>
+              <p className="mt-0.5 text-small text-muted">{ciudadesUnicas.length} ciudad(es) del país</p>
             </div>
             <div className="rounded-md border border-subtle bg-surface px-4 py-3.5">
               <p className="text-small text-muted">Sedes activas</p>
-              <p className="mt-1 text-h2 font-bold tabular-nums text-success">
+              <p className="mt-1 text-h2 font-semibold tabular-nums text-success">
                 {sedes.filter((s) => s.activo).length}
               </p>
-              <p className="mt-0.5 text-[11px] text-muted">
+              <p className="mt-0.5 text-small text-muted">
                 {sedes.filter((s) => !s.activo).length} inactiva(s)
               </p>
             </div>
             <div className="rounded-md border border-subtle bg-surface px-4 py-3.5">
               <p className="text-small text-muted">Salas activas totales</p>
-              <p className="mt-1 text-h2 font-bold tabular-nums text-heading">
+              <p className="mt-1 text-h2 font-semibold tabular-nums text-heading">
                 {sedes.reduce((acc, s) => acc + s.total_salas, 0)}
               </p>
-              <p className="mt-0.5 text-[11px] text-muted">En todo el circuito</p>
+              <p className="mt-0.5 text-small text-muted">En todo el circuito</p>
             </div>
             <div className="rounded-md border border-subtle bg-surface px-4 py-3.5">
               <p className="text-small text-muted">Cobertura almacenes base</p>
               <p
-                className={`mt-1 text-h2 font-bold tabular-nums ${
+                className={`mt-1 text-h2 font-semibold tabular-nums ${
                   sedesIncompletas.length === 0 ? "text-success" : "text-warning"
                 }`}
               >
                 {sedes.length - sedesIncompletas.length} / {sedes.length}
               </p>
-              <p className="mt-0.5 text-[11px] text-muted">Depósito + Barra + Cuarto Frío</p>
+              <p className="mt-0.5 text-small text-muted">Depósito + Barra + Cuarto Frío</p>
             </div>
           </div>
 
@@ -618,13 +618,13 @@ export default function ConfiguracionPage() {
                           <p className="font-semibold text-heading">
                             {s.nombre}
                             {s.codigo_externo && (
-                              <span className="ml-2 font-mono text-[11px] font-normal text-muted">
+                              <span className="ml-2 font-mono text-small font-normal text-muted">
                                 #{s.codigo_externo}
                               </span>
                             )}
                           </p>
                           {s.direccion && (
-                            <p className="max-w-xs truncate text-[11px] text-muted" title={s.direccion}>
+                            <p className="max-w-xs truncate text-small text-muted" title={s.direccion}>
                               {s.direccion}
                             </p>
                           )}
@@ -641,7 +641,7 @@ export default function ConfiguracionPage() {
                               setTab("almacenes");
                             }}
                             title="Ver almacenes configurados en esta sede"
-                            className={`press-tactile inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-[11px] font-semibold ${
+                            className={`press-tactile inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-small font-semibold ${
                               completo
                                 ? "border-success/40 bg-success/10 text-success"
                                 : "border-warning/40 bg-warning/10 text-warning"
@@ -652,7 +652,7 @@ export default function ConfiguracionPage() {
                         </td>
                         <td className="px-4 py-3 text-center">
                           <span
-                            className={`inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-[11px] font-semibold ${
+                            className={`inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-small font-semibold ${
                               s.activo
                                 ? "border-success/40 bg-success/10 text-success"
                                 : "border-danger/40 bg-danger/10 text-danger"
@@ -670,7 +670,7 @@ export default function ConfiguracionPage() {
                                 setSedeEditar(s);
                                 setModalSedeOpen(true);
                               }}
-                              className="press-tactile rounded-sm bg-primary px-2.5 py-1 text-[11px] font-semibold text-inverse hover:bg-secondary disabled:opacity-50"
+                              className="press-tactile rounded-sm bg-primary px-2.5 py-1 text-small font-semibold text-inverse hover:bg-secondary disabled:opacity-50"
                             >
                               Editar
                             </button>
@@ -678,7 +678,7 @@ export default function ConfiguracionPage() {
                               type="button"
                               disabled={isBusy}
                               onClick={() => setSedeConfirmToggle(s)}
-                              className="press-tactile rounded-sm border border-subtle bg-surface px-2.5 py-1 text-[11px] font-semibold text-heading hover:border-primary disabled:opacity-50"
+                              className="press-tactile rounded-sm border border-subtle bg-surface px-2.5 py-1 text-small font-semibold text-heading hover:border-primary disabled:opacity-50"
                             >
                               {s.activo ? "Desactivar" : "Activar"}
                             </button>
@@ -702,21 +702,21 @@ export default function ConfiguracionPage() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-md border border-subtle bg-surface px-4 py-3.5">
               <p className="text-small text-muted">Salas mostradas</p>
-              <p className="mt-1 text-h2 font-bold tabular-nums text-heading">{kpisSalas.total}</p>
+              <p className="mt-1 text-h2 font-semibold tabular-nums text-heading">{kpisSalas.total}</p>
             </div>
             <div className="rounded-md border border-subtle bg-surface px-4 py-3.5">
               <p className="text-small text-muted">Salas activas</p>
-              <p className="mt-1 text-h2 font-bold tabular-nums text-success">{kpisSalas.activas}</p>
+              <p className="mt-1 text-h2 font-semibold tabular-nums text-success">{kpisSalas.activas}</p>
             </div>
             <div className="rounded-md border border-subtle bg-surface px-4 py-3.5">
               <p className="text-small text-muted">Capacidad total</p>
-              <p className="mt-1 text-h2 font-bold tabular-nums text-heading">
+              <p className="mt-1 text-h2 font-semibold tabular-nums text-heading">
                 {kpisSalas.capacidadTotal.toLocaleString("es-VE")} but.
               </p>
             </div>
             <div className="rounded-md border border-subtle bg-surface px-4 py-3.5">
               <p className="text-small text-muted">Sedes cubiertas</p>
-              <p className="mt-1 text-h2 font-bold tabular-nums text-heading">
+              <p className="mt-1 text-h2 font-semibold tabular-nums text-heading">
                 {kpisSalas.sedesCubiertas}
               </p>
             </div>
@@ -816,7 +816,7 @@ export default function ConfiguracionPage() {
                         </td>
                         <td className="px-4 py-3 text-center">
                           <span
-                            className={`inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-[11px] font-semibold ${
+                            className={`inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-small font-semibold ${
                               sala.activa
                                 ? "border-success/40 bg-success/10 text-success"
                                 : "border-danger/40 bg-danger/10 text-danger"
@@ -834,7 +834,7 @@ export default function ConfiguracionPage() {
                                 setSalaEditar(sala);
                                 setModalSalaOpen(true);
                               }}
-                              className="press-tactile rounded-sm bg-primary px-2.5 py-1 text-[11px] font-semibold text-inverse hover:bg-secondary disabled:opacity-50"
+                              className="press-tactile rounded-sm bg-primary px-2.5 py-1 text-small font-semibold text-inverse hover:bg-secondary disabled:opacity-50"
                             >
                               Editar
                             </button>
@@ -842,7 +842,7 @@ export default function ConfiguracionPage() {
                               type="button"
                               disabled={isBusy}
                               onClick={() => setSalaConfirmToggle(sala)}
-                              className="press-tactile rounded-sm border border-subtle bg-surface px-2.5 py-1 text-[11px] font-semibold text-heading hover:border-primary disabled:opacity-50"
+                              className="press-tactile rounded-sm border border-subtle bg-surface px-2.5 py-1 text-small font-semibold text-heading hover:border-primary disabled:opacity-50"
                             >
                               {sala.activa ? "Desactivar" : "Activar"}
                             </button>
@@ -881,7 +881,7 @@ export default function ConfiguracionPage() {
               </p>
             </div>
             {sedesIncompletas.length > 0 && (
-              <span className="rounded-sm border border-warning/40 bg-warning/10 px-2.5 py-1 text-[11px] font-semibold text-warning">
+              <span className="rounded-sm border border-warning/40 bg-warning/10 px-2.5 py-1 text-small font-semibold text-warning">
                 ⚠ {sedesIncompletas.length} sede(s) sin esquema 3/3
               </span>
             )}
@@ -890,35 +890,35 @@ export default function ConfiguracionPage() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-md border border-subtle bg-surface px-4 py-3.5">
               <p className="text-small text-muted">Almacenes configurados</p>
-              <p className="mt-1 text-h2 font-bold tabular-nums text-heading">
+              <p className="mt-1 text-h2 font-semibold tabular-nums text-heading">
                 {almacenesFisicos.length}
               </p>
-              <p className="mt-0.5 text-[11px] text-muted">Catálogo físico del circuito</p>
+              <p className="mt-0.5 text-small text-muted">Catálogo físico del circuito</p>
             </div>
             <div className="rounded-md border border-subtle bg-surface px-4 py-3.5">
               <p className="text-small text-muted">Almacenes activos</p>
-              <p className="mt-1 text-h2 font-bold tabular-nums text-success">
+              <p className="mt-1 text-h2 font-semibold tabular-nums text-success">
                 {almacenesFisicos.filter((a) => a.activo).length}
               </p>
-              <p className="mt-0.5 text-[11px] text-muted">
+              <p className="mt-0.5 text-small text-muted">
                 {almacenesFisicos.filter((a) => !a.activo).length} inactivo(s)
               </p>
             </div>
             <div className="rounded-md border border-subtle bg-surface px-4 py-3.5">
               <p className="text-small text-muted">Sedes con esquema 3/3</p>
               <p
-                className={`mt-1 text-h2 font-bold tabular-nums ${
+                className={`mt-1 text-h2 font-semibold tabular-nums ${
                   sedesIncompletas.length === 0 ? "text-success" : "text-warning"
                 }`}
               >
                 {sedes.length - sedesIncompletas.length} / {sedes.length}
               </p>
-              <p className="mt-0.5 text-[11px] text-muted">Depósito · Barra · Cuarto Frío</p>
+              <p className="mt-0.5 text-small text-muted">Depósito · Barra · Cuarto Frío</p>
             </div>
             <div className="rounded-md border border-subtle bg-surface px-4 py-3.5">
               <p className="text-small text-muted">Tipos físicos habilitados</p>
-              <p className="mt-1 text-h2 font-bold tabular-nums text-heading">3</p>
-              <p className="mt-0.5 text-[11px] text-muted">DEP · CAR · FRI</p>
+              <p className="mt-1 text-h2 font-semibold tabular-nums text-heading">3</p>
+              <p className="mt-0.5 text-small text-muted">DEP · CAR · FRI</p>
             </div>
           </div>
 
@@ -1021,13 +1021,13 @@ export default function ConfiguracionPage() {
                     const isBusy = busyId === a.id;
                     return (
                       <tr key={a.id} className="hover:bg-page/60">
-                        <td className="px-4 py-2.5 font-mono text-[12px] font-semibold text-heading">
+                        <td className="px-4 py-2.5 font-mono text-small font-semibold text-heading">
                           {a.codigo}
                         </td>
                         <td className="px-4 py-2.5 font-semibold text-heading">{a.nombre}</td>
                         <td className="px-4 py-2.5 text-body">{a.sede_nombre ?? "—"}</td>
                         <td className="px-4 py-2.5">
-                          <span className="inline-block rounded-sm border border-subtle bg-surface px-2 py-0.5 text-[11px] font-semibold text-heading">
+                          <span className="inline-block rounded-sm border border-subtle bg-surface px-2 py-0.5 text-small font-semibold text-heading">
                             {TIPO_ALMACEN_LABEL[a.tipo]}
                           </span>
                         </td>
@@ -1036,7 +1036,7 @@ export default function ConfiguracionPage() {
                         </td>
                         <td className="px-4 py-2.5 text-center">
                           <span
-                            className={`inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-[11px] font-semibold ${
+                            className={`inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-small font-semibold ${
                               a.activo
                                 ? "border-success/40 bg-success/10 text-success"
                                 : "border-danger/40 bg-danger/10 text-danger"
@@ -1047,7 +1047,7 @@ export default function ConfiguracionPage() {
                         </td>
                         <td className="px-4 py-2.5 text-right">
                           {!esSuperusuario ? (
-                            <span className="text-[11px] text-muted">Solo Superusuario</span>
+                            <span className="text-small text-muted">Solo Superusuario</span>
                           ) : (
                             <div className="inline-flex items-center justify-end gap-1.5">
                               <button
@@ -1058,7 +1058,7 @@ export default function ConfiguracionPage() {
                                   setUbicacionEditar(a);
                                   setModalUbicacionOpen(true);
                                 }}
-                                className="press-tactile rounded-sm bg-primary px-2.5 py-1 text-[11px] font-semibold text-inverse hover:bg-secondary disabled:opacity-50"
+                                className="press-tactile rounded-sm bg-primary px-2.5 py-1 text-small font-semibold text-inverse hover:bg-secondary disabled:opacity-50"
                               >
                                 Editar
                               </button>
@@ -1066,7 +1066,7 @@ export default function ConfiguracionPage() {
                                 type="button"
                                 disabled={isBusy}
                                 onClick={() => setUbicacionConfirmToggle(a)}
-                                className="press-tactile rounded-sm border border-subtle bg-surface px-2.5 py-1 text-[11px] font-semibold text-heading hover:border-primary disabled:opacity-50"
+                                className="press-tactile rounded-sm border border-subtle bg-surface px-2.5 py-1 text-small font-semibold text-heading hover:border-primary disabled:opacity-50"
                               >
                                 {a.activo ? "Desactivar" : "Activar"}
                               </button>
@@ -1110,33 +1110,33 @@ export default function ConfiguracionPage() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-md border border-subtle bg-surface px-4 py-3.5">
               <p className="text-small text-muted">Tránsitos configurados</p>
-              <p className="mt-1 text-h2 font-bold tabular-nums text-heading">
+              <p className="mt-1 text-h2 font-semibold tabular-nums text-heading">
                 {transitosMaestros.length}
               </p>
-              <p className="mt-0.5 text-[11px] text-muted">Ubicaciones puente registradas</p>
+              <p className="mt-0.5 text-small text-muted">Ubicaciones puente registradas</p>
             </div>
             <div className="rounded-md border border-subtle bg-surface px-4 py-3.5">
               <p className="text-small text-muted">Tránsitos activos</p>
-              <p className="mt-1 text-h2 font-bold tabular-nums text-success">
+              <p className="mt-1 text-h2 font-semibold tabular-nums text-success">
                 {transitosMaestros.filter((t) => t.activo).length}
               </p>
-              <p className="mt-0.5 text-[11px] text-muted">
+              <p className="mt-0.5 text-small text-muted">
                 {transitosMaestros.filter((t) => !t.activo).length} inactivo(s)
               </p>
             </div>
             <div className="rounded-md border border-subtle bg-surface px-4 py-3.5">
               <p className="text-small text-muted">Alcance Circuito Nacional</p>
-              <p className="mt-1 text-h2 font-bold tabular-nums text-heading">
+              <p className="mt-1 text-h2 font-semibold tabular-nums text-heading">
                 {transitosMaestros.filter((t) => t.cine_id === null).length}
               </p>
-              <p className="mt-0.5 text-[11px] text-muted">Compartidos entre todas las sedes</p>
+              <p className="mt-0.5 text-small text-muted">Compartidos entre todas las sedes</p>
             </div>
             <div className="rounded-md border border-subtle bg-surface px-4 py-3.5">
               <p className="text-small text-muted">Asignados a sede específica</p>
-              <p className="mt-1 text-h2 font-bold tabular-nums text-heading">
+              <p className="mt-1 text-h2 font-semibold tabular-nums text-heading">
                 {transitosMaestros.filter((t) => t.cine_id !== null).length}
               </p>
-              <p className="mt-0.5 text-[11px] text-muted">Rutas o custodias locales</p>
+              <p className="mt-0.5 text-small text-muted">Rutas o custodias locales</p>
             </div>
           </div>
 
@@ -1224,10 +1224,10 @@ export default function ConfiguracionPage() {
                     const esTroncal = t.codigo === "TRN-CIRCUITO";
                     return (
                       <tr key={t.id} className="hover:bg-page/60">
-                        <td className="px-4 py-3 font-mono text-[12px] font-semibold text-heading">
+                        <td className="px-4 py-3 font-mono text-small font-semibold text-heading">
                           {t.codigo}
                           {esTroncal && (
-                            <span className="ml-2 rounded-sm border border-warning/40 bg-warning/10 px-1.5 py-0.5 font-sans text-[10px] font-semibold text-warning">
+                            <span className="ml-2 rounded-sm border border-warning/40 bg-warning/10 px-1.5 py-0.5 font-sans text-small font-semibold text-warning">
                               Troncal
                             </span>
                           )}
@@ -1237,7 +1237,7 @@ export default function ConfiguracionPage() {
                           {t.cine_id ? t.sede_nombre ?? `Sede #${t.cine_id}` : "Circuito Nacional"}
                         </td>
                         <td className="px-4 py-3">
-                          <span className="inline-block rounded-sm border border-warning/40 bg-warning/10 px-2 py-0.5 text-[11px] font-semibold text-warning">
+                          <span className="inline-block rounded-sm border border-warning/40 bg-warning/10 px-2 py-0.5 text-small font-semibold text-warning">
                             {TIPO_ALMACEN_LABEL[t.tipo]}
                           </span>
                         </td>
@@ -1246,7 +1246,7 @@ export default function ConfiguracionPage() {
                         </td>
                         <td className="px-4 py-3 text-center">
                           <span
-                            className={`inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-[11px] font-semibold ${
+                            className={`inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-small font-semibold ${
                               t.activo
                                 ? "border-success/40 bg-success/10 text-success"
                                 : "border-danger/40 bg-danger/10 text-danger"
@@ -1257,7 +1257,7 @@ export default function ConfiguracionPage() {
                         </td>
                         <td className="px-4 py-3 text-right">
                           {!esSuperusuario ? (
-                            <span className="text-[11px] text-muted">Solo Superusuario</span>
+                            <span className="text-small text-muted">Solo Superusuario</span>
                           ) : (
                             <div className="inline-flex items-center justify-end gap-1.5">
                               <button
@@ -1268,7 +1268,7 @@ export default function ConfiguracionPage() {
                                   setUbicacionEditar(t);
                                   setModalUbicacionOpen(true);
                                 }}
-                                className="press-tactile rounded-sm bg-primary px-2.5 py-1 text-[11px] font-semibold text-inverse hover:bg-secondary disabled:opacity-50"
+                                className="press-tactile rounded-sm bg-primary px-2.5 py-1 text-small font-semibold text-inverse hover:bg-secondary disabled:opacity-50"
                               >
                                 Editar
                               </button>
@@ -1277,7 +1277,7 @@ export default function ConfiguracionPage() {
                                   type="button"
                                   disabled={isBusy}
                                   onClick={() => setUbicacionConfirmToggle(t)}
-                                  className="press-tactile rounded-sm border border-subtle bg-surface px-2.5 py-1 text-[11px] font-semibold text-heading hover:border-primary disabled:opacity-50"
+                                  className="press-tactile rounded-sm border border-subtle bg-surface px-2.5 py-1 text-small font-semibold text-heading hover:border-primary disabled:opacity-50"
                                 >
                                   {t.activo ? "Desactivar" : "Activar"}
                                 </button>

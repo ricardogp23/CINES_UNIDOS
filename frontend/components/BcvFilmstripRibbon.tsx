@@ -69,7 +69,7 @@ export function BcvFilmstripRibbon() {
           />
           <span>Tasa BCV</span>
           {!cargando && (
-            <span className="hidden rounded-sm border border-white/15 px-1.5 py-0.5 text-[11px] font-normal text-filmstrip-muted sm:inline">
+            <span className="hidden rounded-sm border border-white/15 px-1.5 py-0.5 text-small font-normal text-filmstrip-muted sm:inline">
               {tasa?.en_vivo ? "En vivo" : "Caché"}
             </span>
           )}

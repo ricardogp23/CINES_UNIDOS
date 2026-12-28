@@ -177,7 +177,7 @@ export default function UsuariosPage() {
     <section className="space-y-6">
       <PageHeader
         title="Gestión de usuarios y permisos"
-        subtitle="Administre cuentas del personal, asignación por sede o acceso corporativo, estados y permisos granulares."
+        subtitle="Administre cuentas del personal, asignación por sede o acceso corporativo, estados y permisos granulares"
         actions={
           <button
             type="button"
@@ -271,7 +271,7 @@ export default function UsuariosPage() {
             type="search"
             value={filtroEmail}
             onChange={(e) => setFiltroEmail(e.target.value)}
-            placeholder="Filtrar por correo electrónico…"
+            placeholder="Buscar por correo"
             className="mt-1 w-full rounded-sm border border-subtle bg-surface px-3 py-2 text-small text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
           />
         </div>
@@ -283,7 +283,7 @@ export default function UsuariosPage() {
           className="flex flex-wrap items-center justify-between gap-3 rounded-r-sm border-l-4 border-danger bg-surface px-4 py-3 text-small text-danger"
         >
           <span>
-            <span aria-hidden="true" className="mr-1.5 font-bold">
+            <span aria-hidden="true" className="mr-1.5 font-semibold">
               ✕
             </span>
             {error}
@@ -303,7 +303,7 @@ export default function UsuariosPage() {
           role="status"
           className="rounded-sm border-l-4 border-success bg-surface px-4 py-3 text-small text-success"
         >
-          <span aria-hidden="true" className="mr-1.5 font-bold">
+          <span aria-hidden="true" className="mr-1.5 font-semibold">
             ✓
           </span>
           {notice}

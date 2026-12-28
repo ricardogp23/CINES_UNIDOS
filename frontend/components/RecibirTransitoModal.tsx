@@ -86,7 +86,7 @@ export function RecibirTransitoModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-recibo-title"
-        className="backdrop-enter fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-overlay px-3 pb-6 pt-5 backdrop-blur-[2px] sm:px-5 sm:pt-8"
+        className="backdrop-enter fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-overlay px-3 pb-6 pt-5 sm:px-5 sm:pt-8"
       >
         <div className="reveal-panel flex max-h-[calc(100dvh-3.5rem)] w-full max-w-3xl flex-col overflow-hidden rounded-md border border-subtle bg-surface shadow-float">
         <div className="flex items-center justify-between border-b border-subtle px-5 py-4">
@@ -143,7 +143,7 @@ export function RecibirTransitoModal({
                       <tr key={ln.id}>
                         <td className="px-3 py-2.5">
                           <p className="font-semibold text-heading">{ln.producto_nombre}</p>
-                          <p className="text-[11px] text-muted">
+                          <p className="text-small text-muted">
                             Lote {ln.lote} · Costo ${Number(ln.costo_unitario_usd).toFixed(2)}
                           </p>
                         </td>

@@ -500,15 +500,15 @@ export function HourlyBillingChart({
                                 {fmtUsd(it.usd)}
                               </span>
                             </div>
-                            <div className="h-1.5 w-full overflow-hidden rounded-[2px] bg-page">
+                            <div className="h-1.5 w-full overflow-hidden rounded-sm bg-page">
                               <div
                                 style={{
-                                  width: isExpanded ? `${Math.round(it.ratio * 100)}%` : "0%",
+                                  transform: `scaleX(${isExpanded ? Math.max(0.02, it.ratio) : 0})`,
                                   backgroundColor: idx === 0 ? "var(--color-primary)" : "var(--text-heading)",
                                   opacity: idx === 0 ? 0.92 : 0.36,
                                   transitionDelay: `${idx * 45}ms`,
                                 }}
-                                className="h-full transition-[width] duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
+                                className="h-full w-full origin-left transition-transform duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
                               />
                             </div>
                           </div>
@@ -696,7 +696,7 @@ export function HourlyBillingChart({
               d={trendPath}
               fill="none"
               stroke="var(--color-primary)"
-              strokeWidth="1.85"
+              strokeWidth="1.6"
               strokeLinecap="round"
               strokeDasharray={trendLen > 0 ? trendLen : undefined}
               strokeDashoffset={entered || trendLen === 0 ? 0 : trendLen}
@@ -862,7 +862,7 @@ export function FilmRankingBars({ peliculas }: FilmRankingBarsProps) {
                 </div>
               </div>
 
-              <div className="h-2 w-full overflow-hidden rounded-[4px] bg-page">
+              <div className="h-2 w-full overflow-hidden rounded-sm bg-page">
                 <div
                   style={{
                     width: "100%",
@@ -872,7 +872,7 @@ export function FilmRankingBars({ peliculas }: FilmRankingBarsProps) {
                     transform: entered ? `scaleX(${ratio})` : "scaleX(0)",
                     transition: `transform 580ms cubic-bezier(0.22, 1, 0.36, 1) ${idx * 45}ms`,
                   }}
-                  className="h-full rounded-[4px]"
+                  className="h-full rounded-sm"
                 />
               </div>
             </div>

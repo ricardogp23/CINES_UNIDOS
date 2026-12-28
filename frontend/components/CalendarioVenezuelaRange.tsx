@@ -204,7 +204,7 @@ export function CalendarioVenezuelaRange({
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.8"
+          strokeWidth="1.6"
           strokeLinecap="round"
           strokeLinejoin="round"
           className="text-muted"
@@ -224,7 +224,7 @@ export function CalendarioVenezuelaRange({
         <div
           role="dialog"
           aria-label="Selector de fechas calendario Venezuela"
-          className="reveal-panel fixed inset-x-3 top-24 z-50 mx-auto max-w-[336px] rounded-[12px] border border-subtle bg-surface p-4 shadow-float sm:absolute sm:inset-x-auto sm:left-0 sm:top-11 sm:w-[308px] xl:left-auto xl:right-0"
+          className="reveal-panel fixed inset-x-3 top-24 z-50 mx-auto max-w-[336px] rounded-lg border border-subtle bg-surface p-4 shadow-float sm:absolute sm:inset-x-auto sm:left-0 sm:top-11 sm:w-[308px] xl:left-auto xl:right-0"
         >
           {/* Cabecera Mes / Año + flechas */}
           <div className="mb-3 flex items-center justify-between gap-2">
@@ -233,7 +233,7 @@ export function CalendarioVenezuelaRange({
                 aria-label="Mes"
                 value={viewMonth}
                 onChange={(e) => setViewMonth(Number(e.target.value))}
-                className="h-8 rounded-[6px] border border-subtle bg-page px-2 text-[12px] font-semibold text-heading focus:border-primary-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                className="h-8 rounded-sm border border-subtle bg-page px-2 text-small font-semibold text-heading focus:border-primary-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               >
                 {MESES_VE.map((nombre, idx) => (
                   <option key={nombre} value={idx + 1}>
@@ -246,7 +246,7 @@ export function CalendarioVenezuelaRange({
                 aria-label="Año"
                 value={viewYear}
                 onChange={(e) => setViewYear(Number(e.target.value))}
-                className="h-8 rounded-[6px] border border-subtle bg-page px-2 text-[12px] font-semibold tabular-nums text-heading focus:border-primary-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                className="h-8 rounded-sm border border-subtle bg-page px-2 text-small font-semibold tabular-nums text-heading focus:border-primary-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               >
                 {years.map((yr) => (
                   <option key={yr} value={yr}>
@@ -261,9 +261,9 @@ export function CalendarioVenezuelaRange({
                 type="button"
                 onClick={prevMonth}
                 aria-label="Mes anterior"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-subtle bg-page text-heading transition-colors hover:bg-surface"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-subtle bg-page text-heading transition-colors hover:bg-surface"
               >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <polyline points="15 18 9 12 15 6" />
                 </svg>
               </button>
@@ -271,9 +271,9 @@ export function CalendarioVenezuelaRange({
                 type="button"
                 onClick={nextMonth}
                 aria-label="Mes siguiente"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-subtle bg-page text-heading transition-colors hover:bg-surface"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-subtle bg-page text-heading transition-colors hover:bg-surface"
               >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <polyline points="9 18 15 12 9 6" />
                 </svg>
               </button>
@@ -286,7 +286,7 @@ export function CalendarioVenezuelaRange({
               <span
                 key={`${d.completa}-${i}`}
                 title={d.completa}
-                className="py-1 text-[11px] font-semibold text-muted"
+                className="py-1 text-small font-semibold text-muted"
               >
                 {d.corta}
               </span>
@@ -316,10 +316,10 @@ export function CalendarioVenezuelaRange({
                   }}
                   className={`relative flex h-9 w-full items-center justify-center text-small tabular-nums transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink ${
                     isEdge
-                      ? "rounded-[6px] bg-primary font-semibold text-inverse"
+                      ? "rounded-sm bg-primary font-semibold text-inverse"
                       : inRange
                         ? "font-medium text-heading"
-                        : "rounded-[6px] text-heading hover:bg-page"
+                        : "rounded-sm text-heading hover:bg-page"
                   }`}
                 >
                   <span>{c.day}</span>
@@ -335,7 +335,7 @@ export function CalendarioVenezuelaRange({
           </div>
 
           {/* Pie contextual Venezuela */}
-          <div className="mt-3 flex items-center justify-between border-t border-subtle pt-2.5 text-[11px]">
+          <div className="mt-3 flex items-center justify-between border-t border-subtle pt-2.5 text-small">
             <span className="text-muted">
               {draftStart
                 ? `Inicio: ${formatVeDisplay(draftStart)} · Elija fecha fin`

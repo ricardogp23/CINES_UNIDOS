@@ -168,7 +168,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="1.8"
+                strokeWidth="1.6"
                 strokeLinecap="round"
                 aria-hidden="true"
               >
@@ -192,7 +192,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="1.8"
+                  strokeWidth="1.6"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   aria-hidden="true"
@@ -248,7 +248,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <path d="m20 20-3.5-3.5" />
               </svg>
               <span>Ir a…</span>
-              <kbd className="rounded-sm border border-subtle bg-surface px-1.5 py-0.5 font-mono text-[11px] text-muted">
+              <kbd className="rounded-sm border border-subtle bg-surface px-1.5 py-0.5 font-mono text-small text-muted">
                 Ctrl K
               </kbd>
             </button>
@@ -288,7 +288,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    strokeWidth="1.8"
+                    strokeWidth="1.6"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     aria-hidden="true"
@@ -328,7 +328,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="1.8"
+                  strokeWidth="1.6"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   aria-hidden="true"
@@ -350,7 +350,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="1.8"
+                  strokeWidth="1.6"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   aria-hidden="true"
@@ -397,7 +397,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    strokeWidth="1.8"
+                    strokeWidth="1.6"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     aria-hidden="true"

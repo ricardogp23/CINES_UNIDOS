@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { AnimatedNumber } from "@/components/AnimatedNumber";
 import {
@@ -13,7 +13,7 @@ import {
   HourlyBillingChart,
   WeekdaySalesStrip,
 } from "@/components/FacturacionCharts";
-import { PageHeader } from "@/components/ModuloUI";
+import { PageHeader, SegmentedTabs } from "@/components/ModuloUI";
 import { OdometerNumber } from "@/components/MotionCharts";
 import { useSedeActiva } from "@/context/SedeContext";
 import { api, errorMessage } from "@/lib/api";
@@ -316,7 +316,7 @@ function TablaTiendasFacturacion({
                   </td>
                   <td className="min-w-[120px] whitespace-nowrap px-4 py-3 text-right tabular-nums">
                     <div className="flex items-center justify-end gap-2">
-                      <div className="hidden h-1.5 w-12 overflow-hidden rounded-[2px] bg-page sm:block">
+                      <div className="hidden h-1.5 w-12 overflow-hidden rounded-sm bg-page sm:block">
                         <div
                           style={{
                             width: "100%",
@@ -385,27 +385,6 @@ export default function FacturacionPage() {
   const [pdfMenuOpen, setPdfMenuOpen] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const pdfMenuRef = useRef<HTMLDivElement | null>(null);
-  const tabRefs = useRef<Record<SubMenuFacturacion, HTMLButtonElement | null>>({
-    taquilla: null,
-    carameleria: null,
-    peliculas: null,
-  });
-  const [tabIndicator, setTabIndicator] = useState<{ left: number; width: number; ready: boolean }>({
-    left: 0,
-    width: 0,
-    ready: false,
-  });
-
-  useLayoutEffect(() => {
-    const syncIndicator = () => {
-      const el = tabRefs.current[subMenu];
-      if (!el) return;
-      setTabIndicator({ left: el.offsetLeft, width: el.offsetWidth, ready: true });
-    };
-    syncIndicator();
-    window.addEventListener("resize", syncIndicator);
-    return () => window.removeEventListener("resize", syncIndicator);
-  }, [subMenu]);
 
   useEffect(() => {
     function handleOutside(ev: MouseEvent) {
@@ -522,7 +501,7 @@ export default function FacturacionPage() {
                 onClick={() => setPdfMenuOpen((prev) => !prev)}
                 className="press-tactile inline-flex h-10 items-center rounded-r-sm border-l border-white/20 bg-primary px-3 text-inverse transition-colors duration-150 hover:bg-secondary disabled:opacity-60"
               >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <polyline points="6 9 12 15 18 9" />
                 </svg>
               </button>
@@ -576,56 +555,20 @@ export default function FacturacionPage() {
 
       {/* Navegación por pestañas + barra de periodo en una estructura limpia sin wrapping torpe */}
       <div className="flex flex-col gap-3 border-b border-subtle pb-3 xl:flex-row xl:items-center xl:justify-between">
-        {/* Sub-menús en una sola línea con cápsula deslizante GPU (ease-out 240ms) */}
-        <nav
-          className="relative inline-flex items-center gap-1 overflow-x-auto rounded-[10px] border border-subtle bg-page p-1"
-          aria-label="Submódulos de Facturación"
-        >
-          {tabIndicator.ready && (
-            <span
-              aria-hidden="true"
-              style={{
-                width: `${tabIndicator.width}px`,
-                transform: `translate3d(${tabIndicator.left}px, 0, 0)`,
-              }}
-              className="pointer-events-none absolute bottom-1 left-0 top-1 rounded-[7px] bg-surface ring-1 ring-inset ring-subtle transition-[transform,width] duration-[240ms] ease-[cubic-bezier(0.23,1,0.32,1)]"
-            />
-          )}
-          {(
-            [
-              { id: "taquilla", label: "Taquilla" },
-              { id: "carameleria", label: "Caramelería" },
-              { id: "peliculas", label: "Por película" },
-            ] as const
-          ).map((item) => {
-            const active = subMenu === item.id;
-            return (
-              <button
-                key={item.id}
-                ref={(node) => {
-                  tabRefs.current[item.id] = node;
-                }}
-                type="button"
-                onClick={() => setSubMenu(item.id)}
-                className={`press-tactile relative z-10 whitespace-nowrap rounded-[7px] px-3.5 py-1.5 text-[13px] font-semibold transition-colors duration-150 ${
-                  active ? "text-heading" : "text-muted hover:text-heading"
-                }`}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`mr-2 inline-block h-1.5 w-1.5 rounded-full bg-primary align-middle transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] ${
-                    active ? "scale-100 opacity-100" : "scale-0 opacity-0"
-                  }`}
-                />
-                {item.label}
-              </button>
-            );
-          })}
-        </nav>
+        <SegmentedTabs
+          ariaLabel="Submódulos de Facturación"
+          value={subMenu}
+          onChange={setSubMenu}
+          items={[
+            { id: "taquilla", label: "Taquilla" },
+            { id: "carameleria", label: "Caramelería" },
+            { id: "peliculas", label: "Por película" },
+          ]}
+        />
 
         {/* Controles de fecha alineados a una sola altura (36px), adaptables a móvil y tablet */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex h-9 max-w-full items-center overflow-x-auto rounded-[8px] border border-subtle bg-page p-0.5">
+          <div className="inline-flex h-9 max-w-full items-center overflow-x-auto rounded-sm border border-subtle bg-page p-0.5">
             {presets.map((preset) => {
               const isSelected = fechaDesde === preset.desde && fechaHasta === preset.hasta;
               return (

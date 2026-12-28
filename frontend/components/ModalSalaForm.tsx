@@ -218,10 +218,10 @@ export function ModalSalaForm({
 
         {/* Vista previa en vivo del nombre estandarizado */}
         <div className="rounded-sm border border-subtle bg-page px-3.5 py-2.5 text-small">
-          <p className="text-[11px] font-semibold text-body">
+          <p className="text-small font-semibold text-body">
             Se guardará como:
           </p>
-          <p className="mt-0.5 text-body font-bold text-primary">{previewNombre}</p>
+          <p className="mt-0.5 text-body font-semibold text-primary">{previewNombre}</p>
         </div>
 
         <label className="flex cursor-pointer items-center gap-2 text-small font-semibold text-heading">

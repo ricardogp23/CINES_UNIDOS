@@ -168,7 +168,7 @@ export function ModalAlmacenForm({
         onClick={() => {
           if (!guardando) onClose();
         }}
-        className="backdrop-enter fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-overlay px-4 pb-6 pt-6 backdrop-blur-[2px] sm:pt-10"
+        className="backdrop-enter fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-overlay px-4 pb-6 pt-6 sm:pt-10"
       >
         <div
           onClick={(e) => e.stopPropagation()}
@@ -176,7 +176,7 @@ export function ModalAlmacenForm({
         >
         <div className="flex items-start justify-between gap-4 border-b border-subtle px-5 py-4">
           <div>
-            <h2 id={titleId} className="text-h2 font-bold text-heading">
+            <h2 id={titleId} className="text-h2 font-semibold text-heading">
               {isEdit
                 ? esModoTransito
                   ? `Editar tránsito ${almacenEditar?.codigo}`
@@ -284,7 +284,7 @@ export function ModalAlmacenForm({
                 value={codigo}
                 onChange={(e) => setCodigo(e.target.value.toUpperCase())}
                 placeholder={esModoTransito ? "Ej. TRN-ORIENTE" : "Ej. DEP-1-2"}
-                className="login-input-themed h-10 w-full rounded-sm border border-subtle bg-surface px-3 font-mono text-small uppercase text-heading disabled:opacity-60"
+                className="login-input-themed h-10 w-full rounded-sm border border-subtle bg-surface px-3 font-mono text-small text-heading disabled:opacity-60"
               />
             </div>
 

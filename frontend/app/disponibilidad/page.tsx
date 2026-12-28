@@ -32,7 +32,7 @@ export default function DisponibilidadPage() {
     <div className="space-y-6">
       <PageHeader
         title="Disponibilidad de personal"
-        subtitle="Identifica empleados activos sin turnos solapados en un rango horario para asignar turnos u órdenes de trabajo."
+        subtitle="Identifica empleados activos sin turnos solapados en un rango horario para asignar turnos u órdenes de trabajo"
       />
 
       <FormDisponibilidad />

@@ -370,7 +370,7 @@ export function ModalCrearTurno({
                 <span className="ml-2 font-normal text-body">(verificando disponibilidad…)</span>
               )}
             </label>
-            <label className="inline-flex cursor-pointer items-center gap-1.5 text-[12px] font-medium text-body">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 text-small font-medium text-body">
               <input
                 type="checkbox"
                 checked={incluirOtrasSedes}
@@ -414,7 +414,7 @@ export function ModalCrearTurno({
                 <p className="text-small font-semibold text-heading">
                   Cobertura: Toda la sede (Administración)
                 </p>
-                <p className="mt-0.5 text-[12px] text-body">
+                <p className="mt-0.5 text-small text-body">
                   Este turno aplica a la administración general de todo el cine, sin restricción a una sala específica.
                 </p>
               </div>
@@ -438,7 +438,7 @@ export function ModalCrearTurno({
                   </span>
                 </span>
 
-                <div className="flex flex-wrap gap-1.5 text-[11px]">
+                <div className="flex flex-wrap gap-1.5 text-small">
                   <button
                     type="button"
                     disabled={salasSede.length === 0}
@@ -458,11 +458,11 @@ export function ModalCrearTurno({
               </div>
 
               {!sedeId ? (
-                <p className="text-[12px] text-body">Seleccione primero una sede para ver sus salas.</p>
+                <p className="text-small text-body">Seleccione primero una sede para ver sus salas.</p>
               ) : cargandoSalas ? (
-                <p className="text-[12px] text-body">Cargando salas activas…</p>
+                <p className="text-small text-body">Cargando salas activas…</p>
               ) : salasSede.length === 0 ? (
-                <p className="text-[12px] text-body">Esta sede no tiene salas activas registradas.</p>
+                <p className="text-small text-body">Esta sede no tiene salas activas registradas.</p>
               ) : (
                 <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto pt-0.5">
                   {salasSede.map((sala) => {
@@ -473,7 +473,7 @@ export function ModalCrearTurno({
                         type="button"
                         aria-pressed={seleccionada}
                         onClick={() => toggleSala(sala.id)}
-                        className={`inline-flex items-center gap-1 rounded-sm border px-2.5 py-1 text-[12px] font-semibold transition-colors ${
+                        className={`inline-flex items-center gap-1 rounded-sm border px-2.5 py-1 text-small font-semibold transition-colors ${
                           seleccionada
                             ? "border-primary bg-primary text-inverse"
                             : "border-subtle bg-surface text-heading hover:border-secondary"
@@ -501,7 +501,7 @@ export function ModalCrearTurno({
                   key={p.id}
                   type="button"
                   onClick={() => aplicarPlantilla(p)}
-                  className={`rounded-sm border px-2.5 py-1 text-[12px] font-semibold transition-colors ${
+                  className={`rounded-sm border px-2.5 py-1 text-small font-semibold transition-colors ${
                     activa
                       ? "border-primary bg-primary text-inverse"
                       : "border-subtle bg-surface text-heading hover:border-secondary"
@@ -530,7 +530,7 @@ export function ModalCrearTurno({
 
             <div>
               <label htmlFor="turno-h-fin" className="mb-1 block text-small font-semibold text-heading">
-                Hora fin {esTurnoNocturno && <span className="text-[11px] font-normal text-primary">(cierra día sig.)</span>}
+                Hora fin {esTurnoNocturno && <span className="text-small font-normal text-primary">(cierra día sig.)</span>}
               </label>
               <input
                 id="turno-h-fin"
@@ -550,7 +550,7 @@ export function ModalCrearTurno({
             <span className="text-small font-semibold text-heading">
               Días a programar ({diasSeleccionados.length} {diasSeleccionados.length === 1 ? "día" : "días"})
             </span>
-            <div className="flex flex-wrap gap-1.5 text-[11px]">
+            <div className="flex flex-wrap gap-1.5 text-small">
               <button
                 type="button"
                 onClick={() => seleccionarRangoRapido([0, 1, 2, 3, 4])}
@@ -584,7 +584,7 @@ export function ModalCrearTurno({
                   type="button"
                   aria-pressed={activo}
                   onClick={() => toggleDia(dia.iso)}
-                  className={`rounded-sm border px-1.5 py-2 text-center text-[12px] font-semibold transition-colors ${
+                  className={`rounded-sm border px-1.5 py-2 text-center text-small font-semibold transition-colors ${
                     activo
                       ? "border-primary bg-secondary text-inverse"
                       : "border-subtle bg-surface text-body hover:bg-page"

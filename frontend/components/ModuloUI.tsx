@@ -284,3 +284,119 @@ export function InlineAlertBanner({ message }: { message: string }) {
     </div>
   );
 }
+
+export interface HorizontalMeterRow {
+  id: string | number;
+  label: string;
+  value: number;
+  max: number;
+  valueText: string;
+  deltaText?: string;
+  deltaTone?: "success" | "warning" | "danger" | "muted";
+  tone?: "primary" | "success" | "warning" | "heading";
+}
+
+const METER_FILL: Record<NonNullable<HorizontalMeterRow["tone"]>, string> = {
+  primary: "var(--color-primary)",
+  success: "var(--color-success)",
+  warning: "var(--color-warning)",
+  heading: "var(--text-heading)",
+};
+
+const DELTA_COLOR: Record<NonNullable<HorizontalMeterRow["deltaTone"]>, string> = {
+  success: "text-success",
+  warning: "text-warning",
+  danger: "text-danger",
+  muted: "text-muted",
+};
+
+/**
+ * Panel ejecutivo de cumplimiento/estado con barra principal horizontal y desglose por rubro.
+ * Evita repetir RadialTickGauge en módulos secundarios y elimina vacíos verticales.
+ */
+export function HorizontalMeterPanel({
+  title,
+  subtitle,
+  percentage,
+  detail,
+  tone = "primary",
+  rows = [],
+}: {
+  title: string;
+  subtitle?: string;
+  percentage: number;
+  detail?: string;
+  tone?: "primary" | "success" | "warning";
+  rows?: HorizontalMeterRow[];
+}) {
+  const clamped = Math.max(0, Math.min(100, Number.isFinite(percentage) ? percentage : 0));
+  const mainFill =
+    tone === "success"
+      ? "var(--color-success)"
+      : tone === "warning"
+        ? "var(--color-warning)"
+        : "var(--color-primary)";
+
+  return (
+    <section className="rounded-lg border border-subtle bg-surface p-5">
+      <div className="flex items-start justify-between gap-4 border-b border-subtle pb-4">
+        <div className="min-w-0">
+          <h2 className="text-section font-semibold text-heading">{title}</h2>
+          {subtitle && <p className="mt-1 text-small text-muted">{subtitle}</p>}
+        </div>
+        <div className="shrink-0 text-right">
+          <p className="font-mono text-h1 font-semibold leading-none tabular-nums text-heading">
+            {Math.round(clamped)}%
+          </p>
+          {detail && <p className="mt-1 text-small tabular-nums text-muted">{detail}</p>}
+        </div>
+      </div>
+
+      <div className="mt-4">
+        <div className="h-2.5 w-full overflow-hidden rounded-sm bg-page">
+          <div
+            style={{
+              transform: `scaleX(${Math.max(0.02, clamped / 100)})`,
+              backgroundColor: mainFill,
+            }}
+            className="h-full w-full origin-left transition-transform duration-300 ease-out"
+          />
+        </div>
+      </div>
+
+      {rows.length > 0 && (
+        <ul className="mt-4 divide-y divide-subtle">
+          {rows.map((row) => {
+            const ratio = row.max > 0 ? Math.max(0.02, Math.min(1, row.value / row.max)) : 0;
+            return (
+              <li key={row.id} className="py-3 first:pt-1 last:pb-0">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="truncate text-control font-medium text-heading">
+                    {row.label}
+                  </span>
+                  <div className="flex shrink-0 items-baseline gap-2 font-mono text-small tabular-nums">
+                    <span className="font-semibold text-heading">{row.valueText}</span>
+                    {row.deltaText && (
+                      <span className={DELTA_COLOR[row.deltaTone ?? "muted"]}>
+                        {row.deltaText}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-sm bg-page">
+                  <div
+                    style={{
+                      transform: `scaleX(${ratio})`,
+                      backgroundColor: METER_FILL[row.tone ?? "heading"],
+                    }}
+                    className="h-full w-full origin-left transition-transform duration-300 ease-out"
+                  />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}

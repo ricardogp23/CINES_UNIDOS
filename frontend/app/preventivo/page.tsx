@@ -8,15 +8,13 @@ import { ConfirmModal } from "@/components/ConfirmModal";
 import { Modal } from "@/components/Modal";
 import {
   ExportPairButtons,
+  HorizontalMeterPanel,
   InlineAlertBanner,
   MetricSummaryBand,
   PageHeader,
   SegmentedTabs,
 } from "@/components/ModuloUI";
-import {
-  OdometerNumber,
-  RadialTickGauge,
-} from "@/components/MotionCharts";
+import { OdometerNumber } from "@/components/MotionCharts";
 import { useSedeActiva } from "@/context/SedeContext";
 import { api, errorMessage } from "@/lib/api";
 import type {
@@ -325,11 +323,11 @@ export default function PreventivoPage() {
 
           <div className="grid items-start gap-6 xl:grid-cols-12">
             <div className="xl:col-span-5">
-              <RadialTickGauge
+              <HorizontalMeterPanel
                 title="Cumplimiento preventivo"
                 subtitle="Salud del parque de proyección, HVAC y energía"
                 percentage={Number(resumen.cumplimiento_preventivo_pct)}
-                centerDetail={`${resumen.total_equipos - resumen.equipos_vencidos_calendario} de ${resumen.total_equipos} al día`}
+                detail={`${resumen.total_equipos - resumen.equipos_vencidos_calendario} de ${resumen.total_equipos} al día`}
                 tone={Number(resumen.cumplimiento_preventivo_pct) >= 90 ? "success" : "primary"}
                 rows={saludPorTipo.slice(0, 4).map((g) => ({
                   id: g.id,
@@ -367,13 +365,13 @@ export default function PreventivoPage() {
                             {g.optimos}/{g.total}
                           </span>
                         </div>
-                        <div className="mt-2 h-2 w-full overflow-hidden rounded-[4px] bg-surface">
+                        <div className="mt-2 h-2 w-full overflow-hidden rounded-sm bg-surface">
                           <div
                             style={{
-                              width: `${Math.max(4, pct)}%`,
+                              transform: `scaleX(${Math.max(0.04, pct / 100)})`,
                               backgroundColor: g.criticos > 0 ? "var(--color-primary)" : "var(--color-success)",
                             }}
-                            className="h-full transition-[width] duration-300"
+                            className="h-full w-full origin-left transition-transform duration-300 ease-out"
                           />
                         </div>
                         <p className="mt-2 text-small tabular-nums text-muted">
@@ -418,7 +416,7 @@ export default function PreventivoPage() {
           ]}
         />
         <div className="flex flex-wrap items-center gap-2">
-          <select aria-label="Filtrar por tipo de equipo" value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)} className="h-9 rounded-[8px] border border-subtle bg-surface px-3 text-[12.5px] font-medium text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60">
+          <select aria-label="Filtrar por tipo de equipo" value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)} className="h-9 rounded-sm border border-subtle bg-surface px-3 text-control font-medium text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60">
             <option value="">Todos los equipos</option>
             <option value="proyector_lampara">Proyector Lámpara Xenón</option>
             <option value="proyector_laser">Proyector Láser DCP</option>
@@ -426,7 +424,7 @@ export default function PreventivoPage() {
             <option value="planta_electrica">Planta Eléctrica</option>
             <option value="cotufera">Cotufera Industrial</option>
           </select>
-          <select aria-label="Filtrar por estado de salud" value={filtroSalud} onChange={(e) => setFiltroSalud(e.target.value)} className="h-9 rounded-[8px] border border-subtle bg-surface px-3 text-[12.5px] font-medium text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60">
+          <select aria-label="Filtrar por estado de salud" value={filtroSalud} onChange={(e) => setFiltroSalud(e.target.value)} className="h-9 rounded-sm border border-subtle bg-surface px-3 text-control font-medium text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60">
             <option value="">Todos los estados</option>
             <option value="critico">Crítico (&gt;=92%)</option>
             <option value="preventivo_proximo">Preventivo Próximo</option>
@@ -439,16 +437,16 @@ export default function PreventivoPage() {
       {vista === "calendario" && (
         <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {calendarioAnual.meses.map((m) => (
-            <div key={m.mes} className="flex flex-col rounded-[12px] border border-subtle bg-surface p-4">
+            <div key={m.mes} className="flex flex-col rounded-lg border border-subtle bg-surface p-4">
               <div className="flex items-center justify-between border-b border-subtle pb-2.5">
-                <h3 className="text-[14px] font-semibold text-heading">{m.nombre}</h3>
-                <span className="rounded-[6px] border border-subtle bg-page px-2 py-0.5 text-[11px] font-semibold tabular-nums text-primary-ink">
+                <h3 className="text-body font-semibold text-heading">{m.nombre}</h3>
+                <span className="rounded-sm border border-subtle bg-page px-2 py-0.5 text-small font-semibold tabular-nums text-primary-ink">
                   {m.items.length} prev.
                 </span>
               </div>
               <div className="mt-2.5 flex-1 space-y-1.5">
                 {m.items.length === 0 ? (
-                  <p className="py-4 text-center text-[12px] text-muted">Sin preventivos programados</p>
+                  <p className="py-4 text-center text-small text-muted">Sin preventivos programados</p>
                 ) : (
                   m.items.slice(0, 6).map((it, idx) => {
                     const sm = SALUD_META[it.eq.estado_salud] ?? SALUD_META.optimo;
@@ -462,7 +460,7 @@ export default function PreventivoPage() {
                           setTipoEvento("mantenimiento_preventivo");
                           setReiniciar(false);
                         }}
-                        className="flex w-full items-center justify-between gap-2 rounded-[7px] border border-subtle bg-page px-2.5 py-2 text-left text-[11.5px] transition-colors duration-150 hover:border-primary"
+                        className="flex w-full items-center justify-between gap-2 rounded-sm border border-subtle bg-page px-2.5 py-2 text-left text-small transition-colors duration-150 hover:border-primary"
                       >
                         <div className="min-w-0">
                           <p className="truncate font-semibold text-heading">{it.eq.nombre_equipo}</p>
@@ -478,7 +476,7 @@ export default function PreventivoPage() {
                   })
                 )}
                 {m.items.length > 6 && (
-                  <p className="pt-1 text-center text-[11px] font-medium text-muted">
+                  <p className="pt-1 text-center text-small font-medium text-muted">
                     +{m.items.length - 6} equipos adicionales
                   </p>
                 )}
@@ -489,9 +487,9 @@ export default function PreventivoPage() {
       )}
 
       {vista === "equipos" && resumen && (
-        <section className="overflow-hidden rounded-[12px] border border-subtle bg-surface">
+        <section className="overflow-hidden rounded-lg border border-subtle bg-surface">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-[12.5px]">
+            <table className="w-full text-left text-control">
               <thead className="sticky top-0 z-10">
                 <tr className="border-b border-subtle bg-thead text-small font-medium text-thead-text">
                   <th className="px-4 py-2.5">Equipo / Sede</th>
@@ -511,18 +509,18 @@ export default function PreventivoPage() {
                     <tr key={eq.id} className="transition-colors hover:bg-page">
                       <td className="px-4 py-3">
                         <p className="font-semibold text-heading">{eq.nombre_equipo}</p>
-                        <p className="text-[11px] text-muted">
+                        <p className="text-small text-muted">
                           <span className="whitespace-nowrap font-mono font-semibold text-primary-ink">{eq.codigo}</span> · {eq.modelo ?? eq.sede_nombre}
                           {eq.ultima_orden_id ? ` · OT #${eq.ultima_orden_id}` : ""}
                         </p>
                       </td>
                       <td className="px-3 py-3 text-body">{eq.tipo_label}</td>
                       <td className="px-3 py-3 min-w-[200px]">
-                        <div className="flex justify-between text-[11.5px]">
+                        <div className="flex justify-between text-small">
                           <strong className="text-heading">
                             {Number(eq.horas_actuales).toLocaleString()} / {Number(eq.horas_vida_util).toLocaleString()} h
                           </strong>
-                          <span style={{ color: meta.colorVar }} className="font-bold">
+                          <span style={{ color: meta.colorVar }} className="font-semibold">
                             {Number(eq.desgaste_pct).toFixed(1)}%
                           </span>
                         </div>
@@ -532,7 +530,7 @@ export default function PreventivoPage() {
                       </td>
                       <td className="px-3 py-3 text-center">
                         <span className="font-medium text-heading">{fmtFecha(eq.fecha_proximo_preventivo)}</span>
-                        <span className="block text-[11px] text-muted">
+                        <span className="block text-small text-muted">
                           {eq.dias_para_preventivo < 0 ? `Vencido ${Math.abs(eq.dias_para_preventivo)} d` : `En ${eq.dias_para_preventivo} días`}
                         </span>
                       </td>
@@ -544,7 +542,7 @@ export default function PreventivoPage() {
                             borderColor: `color-mix(in srgb, ${meta.colorVar} 35%, transparent)`,
                             backgroundColor: `color-mix(in srgb, ${meta.colorVar} 10%, transparent)`,
                           }}
-                          className="inline-flex items-center gap-1 rounded-[5px] border px-2 py-0.5 text-[11px] font-bold"
+                          className="inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-small font-semibold"
                         >
                           {meta.sym} {meta.label}
                         </span>
@@ -586,28 +584,28 @@ export default function PreventivoPage() {
       <Modal open={eqLectura !== null} closeOnBackdrop={!obsLectura.trim() && !guardandoLec} onClose={() => setEqLectura(null)} title={eqLectura ? `Horómetro · ${eqLectura.codigo}` : "Lectura"} description={eqLectura?.nombre_equipo} maxWidthClass="max-w-md">
         <form onSubmit={(e) => void handleRegistrarLectura(e)} className="space-y-3.5">
           <div>
-            <label className="mb-1 block text-[12px] font-semibold text-heading">Tipo de evento</label>
-            <select value={tipoEvento} onChange={(e) => setTipoEvento(e.target.value as TipoEventoHorometro)} className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] text-heading">
+            <label className="mb-1 block text-small font-semibold text-heading">Tipo de evento</label>
+            <select value={tipoEvento} onChange={(e) => setTipoEvento(e.target.value as TipoEventoHorometro)} className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control text-heading">
               <option value="lectura_diaria">Lectura de horas acumuladas</option>
               <option value="mantenimiento_preventivo">Mantenimiento Preventivo Completado</option>
               <option value="cambio_lampara">Cambio de Lámpara / Módulo Láser (Reinicia a 0h)</option>
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-[12px] font-semibold text-heading">Horas acumuladas actuales</label>
-            <input type="number" step="0.1" min={0} required value={horasInput} onChange={(e) => setHorasInput(e.target.value)} className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] font-semibold tabular-nums text-heading" />
+            <label className="mb-1 block text-small font-semibold text-heading">Horas acumuladas actuales</label>
+            <input type="number" step="0.1" min={0} required value={horasInput} onChange={(e) => setHorasInput(e.target.value)} className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control font-semibold tabular-nums text-heading" />
           </div>
-          <label className="flex items-center gap-2 text-[12.5px] text-body">
+          <label className="flex items-center gap-2 text-control text-body">
             <input type="checkbox" checked={reiniciar} onChange={(e) => setReiniciar(e.target.checked)} className="h-4 w-4 accent-[var(--color-primary)]" />
             Reiniciar contador a 0 horas tras reemplazo
           </label>
           <div>
-            <label className="mb-1 block text-[12px] font-semibold text-heading">Observación técnica</label>
-            <textarea rows={2} value={obsLectura} onChange={(e) => setObsLectura(e.target.value)} className="w-full rounded-[8px] border border-subtle bg-page p-3 text-[13px] text-heading" />
+            <label className="mb-1 block text-small font-semibold text-heading">Observación técnica</label>
+            <textarea rows={2} value={obsLectura} onChange={(e) => setObsLectura(e.target.value)} className="w-full rounded-sm border border-subtle bg-page p-3 text-control text-heading" />
           </div>
           <div className="flex justify-end gap-2 pt-1">
-            <button type="button" onClick={() => setEqLectura(null)} className="h-10 rounded-[8px] border border-subtle bg-surface px-4 text-[13px] font-semibold text-heading">Cancelar</button>
-            <button type="submit" disabled={guardandoLec} className="press-tactile h-10 rounded-[8px] bg-primary px-5 text-[13px] font-semibold text-inverse hover:bg-secondary disabled:opacity-60">
+            <button type="button" onClick={() => setEqLectura(null)} className="h-10 rounded-sm border border-subtle bg-surface px-4 text-control font-semibold text-heading">Cancelar</button>
+            <button type="submit" disabled={guardandoLec} className="press-tactile h-10 rounded-sm bg-primary px-5 text-control font-semibold text-inverse hover:bg-secondary disabled:opacity-60">
               {guardandoLec ? "Guardando…" : "✓ Registrar"}
             </button>
           </div>
@@ -618,14 +616,14 @@ export default function PreventivoPage() {
         <form onSubmit={(e) => void handleCrearEquipo(e)} className="space-y-3.5">
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">Sede *</label>
-              <select required value={nCineId} onChange={(e) => setNCineId(Number(e.target.value))} className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] text-heading">
+              <label className="mb-1 block text-small font-semibold text-heading">Sede *</label>
+              <select required value={nCineId} onChange={(e) => setNCineId(Number(e.target.value))} className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control text-heading">
                 {sedes.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">Tipo *</label>
-              <select value={nTipo} onChange={(e) => setNTipo(e.target.value as TipoEquipoHorometro)} className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] text-heading">
+              <label className="mb-1 block text-small font-semibold text-heading">Tipo *</label>
+              <select value={nTipo} onChange={(e) => setNTipo(e.target.value as TipoEquipoHorometro)} className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control text-heading">
                 <option value="proyector_laser">Proyector Láser</option>
                 <option value="proyector_lampara">Proyector Lámpara</option>
                 <option value="hvac_chiller">Chiller HVAC</option>
@@ -635,30 +633,30 @@ export default function PreventivoPage() {
             </div>
           </div>
           <div>
-            <label className="mb-1 block text-[12px] font-semibold text-heading">Nombre del equipo *</label>
-            <input required value={nNombre} onChange={(e) => setNNombre(e.target.value)} placeholder="Ej. Proyector Sala 4 IMAX" className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] text-heading" />
+            <label className="mb-1 block text-small font-semibold text-heading">Nombre del equipo *</label>
+            <input required value={nNombre} onChange={(e) => setNNombre(e.target.value)} placeholder="Ej. Proyector Sala 4 IMAX" className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control text-heading" />
           </div>
           <div>
-            <label className="mb-1 block text-[12px] font-semibold text-heading">Modelo / Serie</label>
-            <input value={nModelo} onChange={(e) => setNModelo(e.target.value)} placeholder="Ej. Barco SP4K-25B" className="h-10 w-full rounded-[8px] border border-subtle bg-page px-3 text-[13px] text-heading" />
+            <label className="mb-1 block text-small font-semibold text-heading">Modelo / Serie</label>
+            <input value={nModelo} onChange={(e) => setNModelo(e.target.value)} placeholder="Ej. Barco SP4K-25B" className="h-10 w-full rounded-sm border border-subtle bg-page px-3 text-control text-heading" />
           </div>
           <div className="grid grid-cols-3 gap-2.5">
             <div>
-              <label className="mb-1 block text-[11.5px] font-semibold text-heading">Horas act.</label>
-              <input type="number" min={0} value={nHoras} onChange={(e) => setNHoras(e.target.value)} className="h-10 w-full rounded-[8px] border border-subtle bg-page px-2.5 text-[13px] tabular-nums text-heading" />
+              <label className="mb-1 block text-small font-semibold text-heading">Horas act.</label>
+              <input type="number" min={0} value={nHoras} onChange={(e) => setNHoras(e.target.value)} className="h-10 w-full rounded-sm border border-subtle bg-page px-2.5 text-control tabular-nums text-heading" />
             </div>
             <div>
-              <label className="mb-1 block text-[11.5px] font-semibold text-heading">Vida útil (h)</label>
-              <input type="number" min={100} value={nVida} onChange={(e) => setNVida(e.target.value)} className="h-10 w-full rounded-[8px] border border-subtle bg-page px-2.5 text-[13px] tabular-nums text-heading" />
+              <label className="mb-1 block text-small font-semibold text-heading">Vida útil (h)</label>
+              <input type="number" min={100} value={nVida} onChange={(e) => setNVida(e.target.value)} className="h-10 w-full rounded-sm border border-subtle bg-page px-2.5 text-control tabular-nums text-heading" />
             </div>
             <div>
-              <label className="mb-1 block text-[11.5px] font-semibold text-heading">Freq. (días)</label>
-              <input type="number" min={7} value={nFreq} onChange={(e) => setNFreq(e.target.value)} className="h-10 w-full rounded-[8px] border border-subtle bg-page px-2.5 text-[13px] tabular-nums text-heading" />
+              <label className="mb-1 block text-small font-semibold text-heading">Freq. (días)</label>
+              <input type="number" min={7} value={nFreq} onChange={(e) => setNFreq(e.target.value)} className="h-10 w-full rounded-sm border border-subtle bg-page px-2.5 text-control tabular-nums text-heading" />
             </div>
           </div>
           <div className="flex justify-end gap-2 pt-1">
-            <button type="button" onClick={() => setModalNuevo(false)} className="h-10 rounded-[8px] border border-subtle bg-surface px-4 text-[13px] font-semibold text-heading">Cancelar</button>
-            <button type="submit" disabled={guardandoEq} className="press-tactile h-10 rounded-[8px] bg-primary px-5 text-[13px] font-semibold text-inverse hover:bg-secondary disabled:opacity-60">
+            <button type="button" onClick={() => setModalNuevo(false)} className="h-10 rounded-sm border border-subtle bg-surface px-4 text-control font-semibold text-heading">Cancelar</button>
+            <button type="submit" disabled={guardandoEq} className="press-tactile h-10 rounded-sm bg-primary px-5 text-control font-semibold text-inverse hover:bg-secondary disabled:opacity-60">
               {guardandoEq ? "Guardando…" : "Guardar Equipo"}
             </button>
           </div>

@@ -43,7 +43,7 @@ export function Header() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo-cines-unidos-oficial.png" alt="Cines Unidos Operaciones" className="h-9 w-auto rounded-sm" />
           <div className="hidden border-l border-subtle pl-3 sm:block">
-            <p className="text-small font-semibold uppercase leading-tight">Cines Unidos</p>
+            <p className="text-small font-semibold leading-tight">Cines Unidos</p>
             <p className="text-small leading-tight">Operaciones</p>
           </div>
         </Link>

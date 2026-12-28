@@ -142,7 +142,7 @@ export function DetalleDocumentoErpModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="backdrop-enter fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-overlay px-3 pb-6 pt-5 backdrop-blur-[2px] sm:px-5 sm:pt-8"
+        className="backdrop-enter fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-overlay px-3 pb-6 pt-5 sm:px-5 sm:pt-8"
         onMouseDown={(e) => {
           if (e.target === e.currentTarget) onClose();
         }}
@@ -152,7 +152,7 @@ export function DetalleDocumentoErpModal({
         <header className="flex shrink-0 items-start justify-between gap-4 border-b border-subtle px-5 py-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 id={titleId} className="font-mono text-h2 font-bold text-heading">
+              <h2 id={titleId} className="font-mono text-h2 font-semibold text-heading">
                 {doc
                   ? doc.correlativo
                   : kardexFallback
@@ -160,17 +160,17 @@ export function DetalleDocumentoErpModal({
                     : "Detalle de movimiento"}
               </h2>
               {doc && (
-                <span className="rounded-sm border border-subtle bg-page px-2 py-0.5 font-mono text-[11px] font-semibold text-heading">
+                <span className="rounded-sm border border-subtle bg-page px-2 py-0.5 font-mono text-small font-semibold text-heading">
                   Cód. {doc.codigo_sap}
                 </span>
               )}
               {estBadge && (
-                <span className={`rounded-sm border px-2 py-0.5 text-[11px] font-semibold ${estBadge.cls}`}>
+                <span className={`rounded-sm border px-2 py-0.5 text-small font-semibold ${estBadge.cls}`}>
                   {estBadge.label}
                 </span>
               )}
               {doc?.usar_transito && (
-                <span className="rounded-sm border border-warning/40 bg-warning/10 px-2 py-0.5 text-[11px] font-semibold text-warning">
+                <span className="rounded-sm border border-warning/40 bg-warning/10 px-2 py-0.5 text-small font-semibold text-warning">
                   2 pasos (Tránsito)
                 </span>
               )}
@@ -217,61 +217,61 @@ export function DetalleDocumentoErpModal({
               {/* 4 KPIs del documento */}
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div className="rounded-sm border border-subtle bg-page px-3.5 py-2.5">
-                  <p className="text-[11px] text-muted">Total unidades</p>
-                  <p className="mt-0.5 text-h2 font-bold tabular-nums text-heading">
+                  <p className="text-small text-muted">Total unidades</p>
+                  <p className="mt-0.5 text-h2 font-semibold tabular-nums text-heading">
                     {doc.total_unidades.toLocaleString("es-VE")}
                   </p>
-                  <p className="text-[11px] text-muted">{doc.lineas.length} línea(s)</p>
+                  <p className="text-small text-muted">{doc.lineas.length} línea(s)</p>
                 </div>
                 <div className="rounded-sm border border-subtle bg-page px-3.5 py-2.5">
-                  <p className="text-[11px] text-muted">Pendiente en tránsito</p>
+                  <p className="text-small text-muted">Pendiente en tránsito</p>
                   <p
-                    className={`mt-0.5 text-h2 font-bold tabular-nums ${
+                    className={`mt-0.5 text-h2 font-semibold tabular-nums ${
                       doc.unidades_pendientes_transito > 0 ? "text-warning" : "text-success"
                     }`}
                   >
                     {doc.unidades_pendientes_transito.toLocaleString("es-VE")}
                   </p>
-                  <p className="text-[11px] tabular-nums text-muted">
+                  <p className="text-small tabular-nums text-muted">
                     {doc.horas_en_transito !== null ? `${doc.horas_en_transito.toFixed(1)} h en ruta` : "Conciliado"}
                   </p>
                 </div>
                 <div className="rounded-sm border border-subtle bg-page px-3.5 py-2.5">
-                  <p className="text-[11px] text-muted">Valorización USD</p>
-                  <p className="mt-0.5 text-h2 font-bold tabular-nums text-heading">
+                  <p className="text-small text-muted">Valorización USD</p>
+                  <p className="mt-0.5 text-h2 font-semibold tabular-nums text-heading">
                     {fmtUsd(doc.valor_total_usd)}
                   </p>
-                  <p className="text-[11px] tabular-nums text-muted">
+                  <p className="text-small tabular-nums text-muted">
                     BCV: Bs. {Number(doc.tasa_bcv).toFixed(2)}
                   </p>
                 </div>
                 <div className="rounded-sm border border-subtle bg-page px-3.5 py-2.5">
-                  <p className="text-[11px] text-muted">Valorización Bs.</p>
-                  <p className="mt-0.5 text-body font-bold tabular-nums text-heading">
+                  <p className="text-small text-muted">Valorización Bs.</p>
+                  <p className="mt-0.5 text-body font-semibold tabular-nums text-heading">
                     {fmtBs(doc.valor_total_bs)}
                   </p>
-                  <p className="text-[11px] text-muted">Al momento del asiento</p>
+                  <p className="text-small text-muted">Al momento del asiento</p>
                 </div>
               </div>
 
               {/* Ruta y Trazabilidad */}
               <div className="grid grid-cols-1 gap-3 rounded-sm border border-subtle bg-page/60 p-4 text-small sm:grid-cols-2">
                 <div>
-                  <p className="text-[11px] font-semibold text-muted">Almacén origen</p>
+                  <p className="text-small font-semibold text-muted">Almacén origen</p>
                   <p className="mt-0.5 font-semibold text-heading">{doc.almacen_origen_nombre}</p>
-                  <p className="font-mono text-[11px] text-muted">{doc.almacen_origen_codigo}</p>
+                  <p className="font-mono text-small text-muted">{doc.almacen_origen_codigo}</p>
                 </div>
                 <div>
-                  <p className="text-[11px] font-semibold text-muted">Almacén destino</p>
+                  <p className="text-small font-semibold text-muted">Almacén destino</p>
                   <p className="mt-0.5 font-semibold text-heading">{doc.almacen_destino_nombre}</p>
-                  <p className="font-mono text-[11px] text-muted">{doc.almacen_destino_codigo}</p>
+                  <p className="font-mono text-small text-muted">{doc.almacen_destino_codigo}</p>
                 </div>
                 <div>
-                  <p className="text-[11px] font-semibold text-muted">Referencia / Guía / Factura</p>
+                  <p className="text-small font-semibold text-muted">Referencia / Guía / Factura</p>
                   <p className="mt-0.5 font-mono text-heading">{doc.referencia_externa ?? "—"}</p>
                 </div>
                 <div>
-                  <p className="text-[11px] font-semibold text-muted">Creado / Despachado por</p>
+                  <p className="text-small font-semibold text-muted">Creado / Despachado por</p>
                   <p className="mt-0.5 text-heading">
                     {doc.validado_por_nombre ?? doc.creado_por_nombre}
                     {doc.fecha_despacho && (
@@ -280,7 +280,7 @@ export function DetalleDocumentoErpModal({
                   </p>
                 </div>
                 <div>
-                  <p className="text-[11px] font-semibold text-muted">Recepción física</p>
+                  <p className="text-small font-semibold text-muted">Recepción física</p>
                   <p className="mt-0.5 text-heading">
                     {doc.recibido_por_nombre
                       ? `${doc.recibido_por_nombre}${doc.fecha_recepcion ? ` · ${formatFecha(doc.fecha_recepcion)}` : ""}`
@@ -290,14 +290,14 @@ export function DetalleDocumentoErpModal({
                   </p>
                 </div>
                 <div>
-                  <p className="text-[11px] font-semibold text-muted">Motivo / Observaciones</p>
+                  <p className="text-small font-semibold text-muted">Motivo / Observaciones</p>
                   <p className="mt-0.5 text-body">{doc.motivo ?? "Sin observaciones"}</p>
                 </div>
               </div>
 
               {/* Tabla de líneas del documento */}
               <div>
-                <h3 className="mb-2 text-small font-bold text-muted">
+                <h3 className="mb-2 text-small font-semibold text-muted">
                   Detalle de productos ({doc.lineas.length})
                 </h3>
                 <div className="overflow-x-auto rounded-sm border border-subtle">
@@ -318,7 +318,7 @@ export function DetalleDocumentoErpModal({
                         <tr key={ln.id}>
                           <td className="px-3.5 py-2.5">
                             <p className="font-semibold text-heading">{ln.producto_nombre}</p>
-                            <p className="text-[11px] text-muted">
+                            <p className="text-small text-muted">
                               Lote {ln.lote}
                               {ln.fecha_vencimiento ? ` · Vence ${ln.fecha_vencimiento}` : ""}
                               {ln.notas ? ` · ${ln.notas}` : ""}
@@ -356,7 +356,7 @@ export function DetalleDocumentoErpModal({
               {/* Asientos contables de doble partida (Kardex) */}
               {asientos.length > 0 && (
                 <div>
-                  <h3 className="mb-2 text-small font-bold text-muted">
+                  <h3 className="mb-2 text-small font-semibold text-muted">
                     Asientos en Kardex Inmutable ({asientos.length})
                   </h3>
                   <div className="overflow-x-auto rounded-sm border border-subtle">
@@ -377,18 +377,18 @@ export function DetalleDocumentoErpModal({
                           return (
                             <tr key={m.id} className={hl ? "bg-primary/10" : ""}>
                               <td className="px-3 py-2">
-                                <span className="rounded-sm border border-subtle bg-page px-1.5 py-0.5 font-mono text-[11px] font-semibold text-heading">
+                                <span className="rounded-sm border border-subtle bg-page px-1.5 py-0.5 font-mono text-small font-semibold text-heading">
                                   {m.codigo_movimiento ?? m.tipo}
                                 </span>
                               </td>
                               <td className="px-3 py-2">
                                 <p className="font-semibold text-heading">{m.producto_nombre}</p>
-                                <p className="text-[11px] text-muted">Lote {m.lote}</p>
+                                <p className="text-small text-muted">Lote {m.lote}</p>
                               </td>
                               <td className="px-3 py-2">
                                 <p className="text-body">{m.almacen_origen_nombre ?? "—"}</p>
                                 {m.stock_origen_antes !== null && (
-                                  <p className="font-mono text-[11px] tabular-nums text-muted">
+                                  <p className="font-mono text-small tabular-nums text-muted">
                                     {m.stock_origen_antes} → {m.stock_origen_despues}
                                   </p>
                                 )}
@@ -396,7 +396,7 @@ export function DetalleDocumentoErpModal({
                               <td className="px-3 py-2">
                                 <p className="text-body">{m.almacen_destino_nombre ?? "—"}</p>
                                 {m.stock_destino_antes !== null && (
-                                  <p className="font-mono text-[11px] tabular-nums text-success">
+                                  <p className="font-mono text-small tabular-nums text-success">
                                     {m.stock_destino_antes} → {m.stock_destino_despues}
                                   </p>
                                 )}
@@ -404,7 +404,7 @@ export function DetalleDocumentoErpModal({
                               <td className="px-3 py-2 text-right font-semibold tabular-nums text-heading">
                                 {m.cantidad}
                               </td>
-                              <td className="whitespace-nowrap px-3 py-2 text-right text-[11px] tabular-nums text-muted">
+                              <td className="whitespace-nowrap px-3 py-2 text-right text-small tabular-nums text-muted">
                                 {formatFecha(m.created_at)}
                               </td>
                             </tr>
@@ -422,27 +422,27 @@ export function DetalleDocumentoErpModal({
           {!cargando && !doc && kardexFallback && (
             <div className="grid grid-cols-1 gap-3 rounded-sm border border-subtle bg-page/60 p-4 text-small sm:grid-cols-2">
               <div>
-                <p className="text-[11px] font-semibold uppercase text-muted">Producto</p>
+                <p className="text-small font-semibold text-muted">Producto</p>
                 <p className="mt-0.5 font-semibold text-heading">{kardexFallback.producto_nombre}</p>
               </div>
               <div>
-                <p className="text-[11px] font-semibold uppercase text-muted">Sede</p>
+                <p className="text-small font-semibold text-muted">Sede</p>
                 <p className="mt-0.5 font-semibold text-heading">{kardexFallback.sede_nombre ?? "—"}</p>
               </div>
               <div>
-                <p className="text-[11px] font-semibold uppercase text-muted">Tipo / Cantidad</p>
+                <p className="text-small font-semibold text-muted">Tipo / Cantidad</p>
                 <p className="mt-0.5 font-semibold text-heading">
                   {kardexFallback.tipo.toUpperCase()} · {kardexFallback.cantidad} u. (Lote {kardexFallback.lote})
                 </p>
               </div>
               <div>
-                <p className="text-[11px] font-semibold uppercase text-muted">Registrado por</p>
+                <p className="text-small font-semibold text-muted">Registrado por</p>
                 <p className="mt-0.5 text-heading">
                   {kardexFallback.empleado_nombre} · {formatFecha(kardexFallback.created_at)}
                 </p>
               </div>
               <div className="sm:col-span-2">
-                <p className="text-[11px] font-semibold uppercase text-muted">Motivo / Referencia</p>
+                <p className="text-small font-semibold text-muted">Motivo / Referencia</p>
                 <p className="mt-0.5 text-body">
                   {kardexFallback.motivo ?? kardexFallback.referencia ?? "Registro histórico previo al motor ERP"}
                 </p>

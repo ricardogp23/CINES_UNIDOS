@@ -428,7 +428,7 @@ export default function ComprasPage() {
               <span className="inline-flex items-baseline gap-2">
                 <span>{Number(resumen?.lead_time_promedio_dias ?? 0).toFixed(1)} d</span>
                 <span
-                  className="rounded-[5px] border px-1.5 py-0.5 text-[11px] font-semibold tabular-nums"
+                  className="rounded-sm border px-1.5 py-0.5 text-small font-semibold tabular-nums"
                   style={badgeStyle(
                     Number(resumen?.otif_pct ?? 0) >= 85
                       ? "var(--color-success)"
@@ -464,14 +464,14 @@ export default function ComprasPage() {
 
         {tab === "ordenes" && (
           <div className="flex items-center gap-2">
-            <label htmlFor="filtro-estado-oc" className="text-[12px] font-medium text-muted">
+            <label htmlFor="filtro-estado-oc" className="text-small font-medium text-muted">
               Estado:
             </label>
             <select
               id="filtro-estado-oc"
               value={filtroEstado}
               onChange={(e) => setFiltroEstado(e.target.value)}
-              className="h-9 rounded-[8px] border border-subtle bg-surface px-3 text-[12.5px] font-medium text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+              className="h-9 rounded-sm border border-subtle bg-surface px-3 text-control font-medium text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
             >
               <option value="">Todos los estados</option>
               <option value="borrador">Borrador</option>
@@ -486,9 +486,9 @@ export default function ComprasPage() {
 
       {/* TAB 1: ÓRDENES DE COMPRA */}
       {tab === "ordenes" && (
-        <section className="overflow-hidden rounded-[12px] border border-subtle bg-surface">
+        <section className="overflow-hidden rounded-lg border border-subtle bg-surface">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[860px] border-collapse text-left text-[12.5px]">
+            <table className="w-full min-w-[860px] border-collapse text-left text-control">
               <thead className="sticky top-0 z-10 border-b border-subtle bg-thead text-small font-medium text-thead-text">
                 <tr>
                   <th className="px-4 py-2.5">Código OC</th>
@@ -516,11 +516,11 @@ export default function ComprasPage() {
                           <button
                             type="button"
                             onClick={() => setOcDetalle(oc)}
-                            className="font-mono text-[12px] font-semibold text-primary-ink hover:underline"
+                            className="font-mono text-small font-semibold text-primary-ink hover:underline"
                           >
                             {oc.codigo}
                           </button>
-                          <div className="text-[11px] text-muted">
+                          <div className="text-small text-muted">
                             {oc.items.length} ítem(s)
                             {oc.items[0]?.sku ? (
                               <span className="ml-1 font-mono font-semibold text-heading">
@@ -532,7 +532,7 @@ export default function ComprasPage() {
                           {oc.documento_erp_codigo && (
                             <Link
                               href="/movimientos"
-                              className="mt-0.5 inline-block font-mono text-[11px] font-semibold text-success hover:underline"
+                              className="mt-0.5 inline-block font-mono text-small font-semibold text-success hover:underline"
                             >
                               ERP 101: {oc.documento_erp_codigo}
                             </Link>
@@ -540,12 +540,12 @@ export default function ComprasPage() {
                         </td>
                         <td className="px-3.5 py-2.5">
                           <div className="font-semibold text-heading">{oc.proveedor_nombre}</div>
-                          <div className="text-[11px] text-muted">{oc.proveedor_rif}</div>
+                          <div className="text-small text-muted">{oc.proveedor_rif}</div>
                         </td>
                         <td className="px-3.5 py-2.5 text-body">{oc.sede_nombre}</td>
                         <td className="whitespace-nowrap px-3.5 py-2.5 text-body">
                           <div>{fmtFecha(oc.fecha_emision)}</div>
-                          <div className="text-[11px] text-muted">
+                          <div className="text-small text-muted">
                             Est.: {fmtFecha(oc.fecha_entrega_estimada)}
                             {oc.lead_time_real_dias !== null
                               ? ` · Real: ${oc.lead_time_real_dias}d`
@@ -556,11 +556,11 @@ export default function ComprasPage() {
                           <div className="font-semibold text-heading">
                             {fmtUsd(oc.total_con_iva_usd)}
                           </div>
-                          <div className="text-[11px] text-muted">{fmtBs(oc.total_con_iva_bs)}</div>
+                          <div className="text-small text-muted">{fmtBs(oc.total_con_iva_bs)}</div>
                         </td>
                         <td className="whitespace-nowrap px-3.5 py-2.5 text-center">
                           <span
-                            className="inline-flex items-center gap-1 rounded-[5px] border px-2 py-0.5 text-[11.5px] font-semibold"
+                            className="inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-small font-semibold"
                             style={badgeStyle(ESTADO_OC_COLOR[oc.estado])}
                           >
                             <span>{ESTADO_OC_GLYPH[oc.estado]}</span>
@@ -572,7 +572,7 @@ export default function ComprasPage() {
                             <button
                               type="button"
                               onClick={() => setOcDetalle(oc)}
-                              className="press-tactile rounded-[6px] border border-subtle bg-page px-2.5 py-1 text-[11.5px] font-semibold text-heading hover:border-primary"
+                              className="press-tactile rounded-sm border border-subtle bg-page px-2.5 py-1 text-small font-semibold text-heading hover:border-primary"
                             >
                               Ver
                             </button>
@@ -581,7 +581,7 @@ export default function ComprasPage() {
                                 type="button"
                                 disabled={busy}
                                 onClick={() => void handleCambiarEstadoOc(oc, "aprobada")}
-                                className="press-tactile rounded-[6px] bg-primary px-2.5 py-1 text-[11.5px] font-semibold text-inverse hover:bg-secondary disabled:opacity-50"
+                                className="press-tactile rounded-sm bg-primary px-2.5 py-1 text-small font-semibold text-inverse hover:bg-secondary disabled:opacity-50"
                               >
                                 Aprobar
                               </button>
@@ -591,7 +591,7 @@ export default function ComprasPage() {
                                 type="button"
                                 disabled={busy}
                                 onClick={() => void handleCambiarEstadoOc(oc, "enviada")}
-                                className="press-tactile rounded-[6px] border px-2.5 py-1 text-[11.5px] font-semibold disabled:opacity-50"
+                                className="press-tactile rounded-sm border px-2.5 py-1 text-small font-semibold disabled:opacity-50"
                                 style={badgeStyle("var(--color-warning)")}
                               >
                                 Enviar
@@ -602,10 +602,10 @@ export default function ComprasPage() {
                                 type="button"
                                 disabled={busy}
                                 onClick={() => void handleCambiarEstadoOc(oc, "recibida")}
-                                className="press-tactile rounded-[6px] border px-2.5 py-1 text-[11.5px] font-semibold disabled:opacity-50"
+                                className="press-tactile rounded-sm border px-2.5 py-1 text-small font-semibold disabled:opacity-50"
                                 style={badgeStyle("var(--color-success)")}
                               >
-                                ✓ Recibir 101
+                                Recibir 101
                               </button>
                             )}
                           </div>
@@ -622,17 +622,17 @@ export default function ComprasPage() {
 
       {/* TAB 2: ALERTAS DE REPOSICIÓN */}
       {tab === "reposicion" && (
-        <section className="overflow-hidden rounded-[12px] border border-subtle bg-surface">
+        <section className="overflow-hidden rounded-lg border border-subtle bg-surface">
           <div className="border-b border-subtle px-4 py-3">
-            <h2 className="text-[15px] font-semibold text-heading">
+            <h2 className="text-section font-semibold text-heading">
               Sugerencias Automáticas de Reabastecimiento
             </h2>
-            <p className="text-[12px] text-muted">
+            <p className="text-small text-muted">
               Lectura en vivo de productos de Caramelería con stock igual o inferior al punto de pedido mínimo.
             </p>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[820px] border-collapse text-left text-[12.5px]">
+            <table className="w-full min-w-[820px] border-collapse text-left text-control">
               <thead className="sticky top-0 z-10 border-b border-subtle bg-thead text-small font-medium text-thead-text">
                 <tr>
                   <th className="px-4 py-2.5">Sede</th>
@@ -660,11 +660,11 @@ export default function ComprasPage() {
                         <td className="px-4 py-3 text-body">
                           <div className="font-medium text-heading">{sug.producto_nombre}</div>
                           <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                            <span className="font-mono text-[11px] font-semibold text-primary-ink">
+                            <span className="font-mono text-small font-semibold text-primary-ink">
                               {sug.sku}
                             </span>
                             <span
-                              className="inline-block rounded-[4px] border px-1.5 py-0.2 text-[10.5px] font-semibold uppercase"
+                              className="inline-block rounded-sm border px-1.5 py-0.2 text-[10.5px] font-semibold"
                               style={badgeStyle("var(--color-danger)")}
                             >
                               {sug.estado_stock === "agotado" ? "✕ Agotado" : "▲ Crítico"}
@@ -680,17 +680,17 @@ export default function ComprasPage() {
                         </td>
                         <td className="px-4 py-3 text-right tabular-nums">
                           <span
-                            className="rounded-[6px] border px-2 py-0.5 text-[12px] font-semibold"
+                            className="rounded-sm border px-2 py-0.5 text-small font-semibold"
                             style={badgeStyle("var(--color-danger)")}
                           >
                             ▲ -{sug.deficit_unidades} und
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-[12px]">
+                        <td className="px-4 py-3 text-small">
                           {sug.sede_excedente_nombre ? (
                             <div>
                               <div className="font-semibold text-heading">{sug.sede_excedente_nombre}</div>
-                              <div className="text-[11px] text-muted tabular-nums">
+                              <div className="text-small text-muted tabular-nums">
                                 Disponible en Depósito: {sug.stock_excedente} und
                               </div>
                             </div>
@@ -705,7 +705,7 @@ export default function ComprasPage() {
                                 type="button"
                                 disabled={busy303}
                                 onClick={() => void handleDispararTraslado303(sug)}
-                                className="press-tactile rounded-[6px] border px-2.5 py-1.5 text-[12px] font-semibold disabled:opacity-50"
+                                className="press-tactile rounded-sm border px-2.5 py-1.5 text-small font-semibold disabled:opacity-50"
                                 style={badgeStyle("var(--color-warning)")}
                               >
                                 {busy303 ? "Enviando…" : "⇄ Traslado 303"}
@@ -714,7 +714,7 @@ export default function ComprasPage() {
                             <button
                               type="button"
                               onClick={() => abrirNuevaOc(sug)}
-                              className="press-tactile rounded-[6px] bg-primary px-3 py-1.5 text-[12px] font-semibold text-inverse hover:bg-accent"
+                              className="press-tactile rounded-sm bg-primary px-3 py-1.5 text-small font-semibold text-inverse hover:bg-accent"
                             >
                               + Crear OC
                             </button>
@@ -732,9 +732,9 @@ export default function ComprasPage() {
 
       {/* TAB 3: PROVEEDORES */}
       {tab === "proveedores" && (
-        <section className="overflow-hidden rounded-[12px] border border-subtle bg-surface">
+        <section className="overflow-hidden rounded-lg border border-subtle bg-surface">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[820px] border-collapse text-left text-[12.5px]">
+            <table className="w-full min-w-[820px] border-collapse text-left text-control">
               <thead className="sticky top-0 z-10 border-b border-subtle bg-thead text-small font-medium text-thead-text">
                 <tr>
                   <th className="px-4 py-2.5">Código</th>
@@ -759,12 +759,12 @@ export default function ComprasPage() {
                       <td className="px-4 py-3 font-semibold text-heading">{p.codigo}</td>
                       <td className="px-4 py-3">
                         <div className="font-medium text-heading">{p.razon_social}</div>
-                        <div className="text-[11px] text-muted">{p.rif}</div>
+                        <div className="text-small text-muted">{p.rif}</div>
                       </td>
                       <td className="px-4 py-3 text-body">{p.categoria_label}</td>
                       <td className="px-4 py-3 text-body">
                         <div>{p.contacto_nombre || "—"}</div>
-                        <div className="text-[11px] text-muted">
+                        <div className="text-small text-muted">
                           {p.telefono || p.email || "Sin contacto registrado"}
                         </div>
                       </td>
@@ -774,7 +774,7 @@ export default function ComprasPage() {
                       <td className="px-4 py-3 text-body">{p.condicion_pago}</td>
                       <td className="px-4 py-3 text-right tabular-nums">
                         <span
-                          className="rounded-[6px] border px-2 py-0.5 text-[12px] font-semibold"
+                          className="rounded-sm border px-2 py-0.5 text-small font-semibold"
                           style={badgeStyle(
                             Number(p.rating_cumplimiento) >= 90
                               ? "var(--color-success)"
@@ -802,36 +802,36 @@ export default function ComprasPage() {
       >
         {ocDetalle && (
           <div className="space-y-4">
-            <div className="grid grid-cols-1 gap-3 rounded-[8px] border border-subtle bg-page p-3.5 text-[13px] sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 rounded-sm border border-subtle bg-page p-3.5 text-control sm:grid-cols-3">
               <div>
-                <p className="text-[11px] font-medium text-muted">Proveedor</p>
+                <p className="text-small font-medium text-muted">Proveedor</p>
                 <p className="font-semibold text-heading">{ocDetalle.proveedor_nombre}</p>
-                <p className="text-[12px] text-muted">{ocDetalle.proveedor_rif}</p>
+                <p className="text-small text-muted">{ocDetalle.proveedor_rif}</p>
               </div>
               <div>
-                <p className="text-[11px] font-medium text-muted">Destino y Fechas</p>
+                <p className="text-small font-medium text-muted">Destino y Fechas</p>
                 <p className="font-semibold text-heading">{ocDetalle.sede_nombre}</p>
-                <p className="text-[12px] text-muted tabular-nums">
+                <p className="text-small text-muted tabular-nums">
                   Emisión: {fmtFecha(ocDetalle.fecha_emision)} · Est.:{" "}
                   {fmtFecha(ocDetalle.fecha_entrega_estimada)}
                 </p>
               </div>
               <div>
-                <p className="text-[11px] font-medium text-muted">Estado &amp; Aprobación</p>
+                <p className="text-small font-medium text-muted">Estado &amp; Aprobación</p>
                 <span
-                  className="mt-0.5 inline-flex items-center gap-1 rounded-[6px] border px-2 py-0.5 text-[12px] font-semibold"
+                  className="mt-0.5 inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-small font-semibold"
                   style={badgeStyle(ESTADO_OC_COLOR[ocDetalle.estado])}
                 >
                   {ESTADO_OC_GLYPH[ocDetalle.estado]} {ESTADO_OC_LABEL[ocDetalle.estado]}
                 </span>
-                <p className="mt-1 text-[11px] text-muted">
+                <p className="mt-1 text-small text-muted">
                   Aprobado por: {ocDetalle.aprobado_por_nombre || "Pendiente"}
                 </p>
               </div>
             </div>
 
-            <div className="overflow-x-auto rounded-[8px] border border-subtle">
-              <table className="w-full border-collapse text-left text-[12.5px]">
+            <div className="overflow-x-auto rounded-sm border border-subtle">
+              <table className="w-full border-collapse text-left text-control">
                 <thead className="sticky top-0 z-10 bg-thead text-small font-medium text-thead-text">
                   <tr>
                     <th className="px-3 py-2.5">SKU</th>
@@ -846,7 +846,7 @@ export default function ComprasPage() {
                 <tbody className="divide-y divide-subtle tabular-nums">
                   {ocDetalle.items.map((it) => (
                     <tr key={it.id}>
-                      <td className="whitespace-nowrap px-3 py-2 font-mono text-[12px] font-semibold text-primary-ink">
+                      <td className="whitespace-nowrap px-3 py-2 font-mono text-small font-semibold text-primary-ink">
                         {it.sku}
                       </td>
                       <td className="px-3 py-2 text-heading">{it.descripcion}</td>
@@ -869,21 +869,21 @@ export default function ComprasPage() {
               </table>
             </div>
 
-            <div className="flex flex-col gap-3 rounded-[8px] border border-subtle bg-page p-3.5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="text-[12px] text-muted">
+            <div className="flex flex-col gap-3 rounded-sm border border-subtle bg-page p-3.5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="text-small text-muted">
                 {ocDetalle.observacion || "Sin observaciones adicionales."}
               </div>
-              <div className="space-y-0.5 text-right text-[13px] tabular-nums">
+              <div className="space-y-0.5 text-right text-control tabular-nums">
                 <div className="text-muted">
                   Base imponible: <strong className="text-heading">{fmtUsd(ocDetalle.subtotal_sin_iva_usd)}</strong>
                 </div>
                 <div className="text-muted">
                   IVA 16%: <strong className="text-heading">{fmtUsd(ocDetalle.iva_usd)}</strong>
                 </div>
-                <div className="text-[15px] font-semibold text-primary">
+                <div className="text-section font-semibold text-primary">
                   Total: {fmtUsd(ocDetalle.total_con_iva_usd)}
                 </div>
-                <div className="text-[11px] text-muted">
+                <div className="text-small text-muted">
                   {fmtBs(ocDetalle.total_con_iva_bs)} (BCV {Number(ocDetalle.tasa_bcv).toFixed(2)})
                 </div>
               </div>
@@ -895,10 +895,10 @@ export default function ComprasPage() {
                   type="button"
                   disabled={procesandoOcId === ocDetalle.id}
                   onClick={() => void handleCambiarEstadoOc(ocDetalle, "cancelada")}
-                  className="press-tactile rounded-[8px] border px-3 py-2 text-[13px] font-semibold disabled:opacity-50"
+                  className="press-tactile rounded-sm border px-3 py-2 text-control font-semibold disabled:opacity-50"
                   style={badgeStyle("var(--color-danger)")}
                 >
-                  ✕ Cancelar OC
+                  Cancelar OC
                 </button>
               )}
               {ocDetalle.estado === "borrador" && (
@@ -906,7 +906,7 @@ export default function ComprasPage() {
                   type="button"
                   disabled={procesandoOcId === ocDetalle.id}
                   onClick={() => void handleCambiarEstadoOc(ocDetalle, "aprobada")}
-                  className="press-tactile rounded-[8px] bg-primary px-4 py-2 text-[13px] font-semibold text-inverse hover:bg-accent"
+                  className="press-tactile rounded-sm bg-primary px-4 py-2 text-control font-semibold text-inverse hover:bg-accent"
                 >
                   Aprobar OC
                 </button>
@@ -916,10 +916,10 @@ export default function ComprasPage() {
                   type="button"
                   disabled={procesandoOcId === ocDetalle.id}
                   onClick={() => void handleCambiarEstadoOc(ocDetalle, "recibida")}
-                  className="press-tactile rounded-[8px] px-4 py-2 text-[13px] font-semibold text-inverse"
+                  className="press-tactile rounded-sm px-4 py-2 text-control font-semibold text-inverse"
                   style={{ backgroundColor: "var(--color-success)" }}
                 >
-                  ✓ Confirmar Recepción ERP 101
+                  Confirmar recepción ERP 101
                 </button>
               )}
             </div>
@@ -937,14 +937,14 @@ export default function ComprasPage() {
         <form onSubmit={(e) => void handleCrearOc(e)} className="space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="sm:col-span-2">
-              <label className="mb-1 block text-[12px] font-semibold text-heading">
+              <label className="mb-1 block text-small font-semibold text-heading">
                 Proveedor homologado *
               </label>
               <select
                 required
                 value={ocProveedorId}
                 onChange={(e) => setOcProveedorId(Number(e.target.value))}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                className="h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-control text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               >
                 <option value={0} disabled>
                   Seleccione proveedor…
@@ -957,27 +957,27 @@ export default function ComprasPage() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">
+              <label className="mb-1 block text-small font-semibold text-heading">
                 Entrega estimada
               </label>
               <input
                 type="date"
                 value={ocFechaEntrega}
                 onChange={(e) => setOcFechaEntrega(e.target.value)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                className="h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-control text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">
+              <label className="mb-1 block text-small font-semibold text-heading">
                 Sede destino
               </label>
               <select
                 value={ocCineId}
                 onChange={(e) => setOcCineId(e.target.value)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                className="h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-control text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               >
                 <option value="">Centralizado (Almacén Maestro)</option>
                 {sedes.map((s) => (
@@ -988,7 +988,7 @@ export default function ComprasPage() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">
+              <label className="mb-1 block text-small font-semibold text-heading">
                 Observación / Referencia
               </label>
               <input
@@ -996,7 +996,7 @@ export default function ComprasPage() {
                 value={ocObservacion}
                 onChange={(e) => setOcObservacion(e.target.value)}
                 placeholder="Ej. Reposición fin de semana estreno"
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                className="h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-control text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               />
             </div>
           </div>
@@ -1004,13 +1004,13 @@ export default function ComprasPage() {
           {/* Líneas de ítems */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label className="text-[12px] font-semibold text-heading">
+              <label className="text-small font-semibold text-heading">
                 Ítems de la Orden *
               </label>
               <button
                 type="button"
                 onClick={agregarLineaOc}
-                className="text-[12px] font-semibold text-primary hover:underline"
+                className="text-small font-semibold text-primary hover:underline"
               >
                 + Agregar línea
               </button>
@@ -1019,14 +1019,14 @@ export default function ComprasPage() {
               {ocItems.map((it, idx) => (
                 <div
                   key={idx}
-                  className="grid grid-cols-1 gap-2 rounded-[8px] border border-subtle bg-page p-2.5 sm:grid-cols-12"
+                  className="grid grid-cols-1 gap-2 rounded-sm border border-subtle bg-page p-2.5 sm:grid-cols-12"
                 >
                   <input
                     type="text"
                     placeholder="SKU (auto)"
                     value={it.sku}
                     onChange={(e) => actualizarLineaOc(idx, "sku", e.target.value)}
-                    className="h-9 rounded-[6px] border border-subtle bg-surface px-2.5 font-mono text-[12px] font-semibold uppercase text-heading sm:col-span-2 focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                    className="h-9 rounded-sm border border-subtle bg-surface px-2.5 font-mono text-small font-semibold text-heading sm:col-span-2 focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                   />
                   <input
                     type="text"
@@ -1034,14 +1034,14 @@ export default function ComprasPage() {
                     placeholder="Descripción del insumo o producto"
                     value={it.descripcion}
                     onChange={(e) => actualizarLineaOc(idx, "descripcion", e.target.value)}
-                    className="h-9 rounded-[6px] border border-subtle bg-surface px-2.5 text-[13px] text-heading sm:col-span-4 focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                    className="h-9 rounded-sm border border-subtle bg-surface px-2.5 text-control text-heading sm:col-span-4 focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                   />
                   <input
                     type="text"
                     placeholder="Und"
                     value={it.unidad}
                     onChange={(e) => actualizarLineaOc(idx, "unidad", e.target.value)}
-                    className="h-9 rounded-[6px] border border-subtle bg-surface px-2 text-[12.5px] text-heading sm:col-span-1 focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                    className="h-9 rounded-sm border border-subtle bg-surface px-2 text-control text-heading sm:col-span-1 focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                   />
                   <input
                     type="number"
@@ -1051,7 +1051,7 @@ export default function ComprasPage() {
                     placeholder="Cant."
                     value={it.cantidad_solicitada}
                     onChange={(e) => actualizarLineaOc(idx, "cantidad_solicitada", e.target.value)}
-                    className="h-9 rounded-[6px] border border-subtle bg-surface px-2.5 text-right text-[13px] text-heading tabular-nums sm:col-span-2 focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                    className="h-9 rounded-sm border border-subtle bg-surface px-2.5 text-right text-control text-heading tabular-nums sm:col-span-2 focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                   />
                   <input
                     type="number"
@@ -1061,14 +1061,14 @@ export default function ComprasPage() {
                     placeholder="USD Unit."
                     value={it.costo_unitario_usd}
                     onChange={(e) => actualizarLineaOc(idx, "costo_unitario_usd", e.target.value)}
-                    className="h-9 rounded-[6px] border border-subtle bg-surface px-2.5 text-right text-[13px] text-heading tabular-nums sm:col-span-2 focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                    className="h-9 rounded-sm border border-subtle bg-surface px-2.5 text-right text-control text-heading tabular-nums sm:col-span-2 focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
                   />
                   <div className="flex items-center justify-end sm:col-span-1">
                     <button
                       type="button"
                       disabled={ocItems.length <= 1}
                       onClick={() => eliminarLineaOc(idx)}
-                      className="rounded-[6px] px-2 py-1 text-[12px] font-semibold text-muted hover:text-danger disabled:opacity-30"
+                      className="rounded-sm px-2 py-1 text-small font-semibold text-muted hover:text-danger disabled:opacity-30"
                       title="Quitar línea"
                     >
                       ✕
@@ -1080,17 +1080,17 @@ export default function ComprasPage() {
           </div>
 
           {/* Resumen Fiscal */}
-          <div className="flex flex-col gap-1 rounded-[8px] border border-subtle bg-page p-3 text-right text-[13px] tabular-nums">
+          <div className="flex flex-col gap-1 rounded-sm border border-subtle bg-page p-3 text-right text-control tabular-nums">
             <div className="text-muted">
               Subtotal sin IVA: <strong className="text-heading">{fmtUsd(totalesBorrador.subtotal)}</strong>
             </div>
             <div className="text-muted">
               IVA 16% Venezuela: <strong className="text-heading">{fmtUsd(totalesBorrador.iva)}</strong>
             </div>
-            <div className="text-[16px] font-semibold text-primary">
+            <div className="text-section font-semibold text-primary">
               Total OC: {fmtUsd(totalesBorrador.total)}
             </div>
-            <div className="text-[12px] text-muted">
+            <div className="text-small text-muted">
               Equivalente BCV: {fmtBs(totalesBorrador.totalBs)}
             </div>
           </div>
@@ -1099,14 +1099,14 @@ export default function ComprasPage() {
             <button
               type="button"
               onClick={() => setModalOc(false)}
-              className="press-tactile h-10 rounded-[8px] border border-subtle bg-surface px-4 text-[13px] font-semibold text-heading"
+              className="press-tactile h-10 rounded-sm border border-subtle bg-surface px-4 text-control font-semibold text-heading"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={guardandoOc}
-              className="press-tactile h-10 rounded-[8px] bg-primary px-5 text-[13px] font-semibold text-inverse hover:bg-accent disabled:opacity-60"
+              className="press-tactile h-10 rounded-sm bg-primary px-5 text-control font-semibold text-inverse hover:bg-accent disabled:opacity-60"
             >
               {guardandoOc ? "Emitiendo…" : "Emitir Orden de Compra"}
             </button>
@@ -1124,7 +1124,7 @@ export default function ComprasPage() {
         <form onSubmit={(e) => void handleCrearProveedor(e)} className="space-y-3.5">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="sm:col-span-2">
-              <label className="mb-1 block text-[12px] font-semibold text-heading">
+              <label className="mb-1 block text-small font-semibold text-heading">
                 Razón Social *
               </label>
               <input
@@ -1134,11 +1134,11 @@ export default function ComprasPage() {
                 value={provRazon}
                 onChange={(e) => setProvRazon(e.target.value)}
                 placeholder="Ej. Distribuidora Nacional de Maíz, C.A."
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                className="h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-control text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">RIF *</label>
+              <label className="mb-1 block text-small font-semibold text-heading">RIF *</label>
               <input
                 type="text"
                 required
@@ -1146,18 +1146,18 @@ export default function ComprasPage() {
                 value={provRif}
                 onChange={(e) => setProvRif(e.target.value)}
                 placeholder="J-30123456-7"
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                className="h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-control text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">Categoría</label>
+              <label className="mb-1 block text-small font-semibold text-heading">Categoría</label>
               <select
                 value={provCat}
                 onChange={(e) => setProvCat(e.target.value)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                className="h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-control text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               >
                 {CATEGORIAS_PROVEEDOR.map((c) => (
                   <option key={c.value} value={c.value}>
@@ -1167,41 +1167,41 @@ export default function ComprasPage() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">
+              <label className="mb-1 block text-small font-semibold text-heading">
                 Condición de pago
               </label>
               <input
                 type="text"
                 value={provPago}
                 onChange={(e) => setProvPago(e.target.value)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                className="h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-control text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">Contacto</label>
+              <label className="mb-1 block text-small font-semibold text-heading">Contacto</label>
               <input
                 type="text"
                 value={provContacto}
                 onChange={(e) => setProvContacto(e.target.value)}
                 placeholder="Nombre ejecutivo"
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                className="h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-control text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">Teléfono</label>
+              <label className="mb-1 block text-small font-semibold text-heading">Teléfono</label>
               <input
                 type="text"
                 value={provTel}
                 onChange={(e) => setProvTel(e.target.value)}
                 placeholder="0414-0000000"
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                className="h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-control text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-heading">
+              <label className="mb-1 block text-small font-semibold text-heading">
                 Lead Time (días)
               </label>
               <input
@@ -1210,19 +1210,19 @@ export default function ComprasPage() {
                 max={90}
                 value={provLeadTime}
                 onChange={(e) => setProvLeadTime(e.target.value)}
-                className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading tabular-nums focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+                className="h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-control text-heading tabular-nums focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-1 block text-[12px] font-semibold text-heading">Correo electrónico</label>
+            <label className="mb-1 block text-small font-semibold text-heading">Correo electrónico</label>
             <input
               type="email"
               value={provEmail}
               onChange={(e) => setProvEmail(e.target.value)}
               placeholder="ventas@proveedor.com"
-              className="h-10 w-full rounded-[8px] border border-subtle bg-surface px-3 text-[13px] text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
+              className="h-10 w-full rounded-sm border border-subtle bg-surface px-3 text-control text-heading focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink/60"
             />
           </div>
 
@@ -1230,14 +1230,14 @@ export default function ComprasPage() {
             <button
               type="button"
               onClick={() => setModalProv(false)}
-              className="press-tactile h-10 rounded-[8px] border border-subtle bg-surface px-4 text-[13px] font-semibold text-heading"
+              className="press-tactile h-10 rounded-sm border border-subtle bg-surface px-4 text-control font-semibold text-heading"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={guardandoProv}
-              className="press-tactile h-10 rounded-[8px] bg-primary px-5 text-[13px] font-semibold text-inverse hover:bg-accent disabled:opacity-60"
+              className="press-tactile h-10 rounded-sm bg-primary px-5 text-control font-semibold text-inverse hover:bg-accent disabled:opacity-60"
             >
               {guardandoProv ? "Guardando…" : "Guardar Proveedor"}
             </button>
