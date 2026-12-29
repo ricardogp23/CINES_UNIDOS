@@ -1,12 +1,17 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { ModalCrearUsuario } from "@/components/ModalCrearUsuario";
-import { ModalGestionPermisos } from "@/components/ModalGestionPermisos";
 import { ModalResetPassword } from "@/components/ModalResetPassword";
+
+const ModalGestionPermisos = dynamic(
+  () => import("@/components/ModalGestionPermisos").then((m) => m.ModalGestionPermisos),
+  { ssr: false },
+);
 import { MetricSummaryBand, PageHeader } from "@/components/ModuloUI";
 import { TablaUsuarios } from "@/components/TablaUsuarios";
 import { useAuth } from "@/context/AuthContext";
@@ -339,9 +344,9 @@ export default function UsuariosPage() {
         onUpdated={handleUpdated}
       />
 
-      {esSuperusuario && (
+      {esSuperusuario && usuarioPermisos !== null && (
         <ModalGestionPermisos
-          open={usuarioPermisos !== null}
+          open
           usuario={usuarioPermisos}
           onClose={() => setUsuarioPermisos(null)}
           onSaved={() => {

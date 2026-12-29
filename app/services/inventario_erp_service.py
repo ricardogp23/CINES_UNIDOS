@@ -1031,8 +1031,35 @@ class InventarioERPService:
         total_usd = Decimal("0.00")
         combos_cupo_descontar: list[tuple[Producto, int]] = []
 
+        # Precarga en lote de productos y recetas BOM para evitar N+1 por línea
+        linea_prod_ids = {item.producto_id for item in payload.lineas}
+        prods_linea_map = (
+            {
+                p.id: p
+                for p in self.db.scalars(
+                    select(Producto).where(Producto.id.in_(linea_prod_ids))
+                ).all()
+            }
+            if linea_prod_ids
+            else {}
+        )
+        bom_por_combo: dict[int, list[ProductoRecetaBOM]] = {}
+        if tipo == TipoOperacionInventario.SALIDA_POS:
+            combo_ids = [p.id for p in prods_linea_map.values() if p.es_combo]
+            if combo_ids:
+                for rec in self.db.execute(
+                    select(ProductoRecetaBOM)
+                    .options(joinedload(ProductoRecetaBOM.producto_insumo))
+                    .where(
+                        ProductoRecetaBOM.producto_padre_id.in_(combo_ids),
+                        ProductoRecetaBOM.activo.is_(True),
+                    )
+                    .order_by(ProductoRecetaBOM.id.asc())
+                ).scalars().all():
+                    bom_por_combo.setdefault(rec.producto_padre_id, []).append(rec)
+
         for item in payload.lineas:
-            prod = self.db.get(Producto, item.producto_id)
+            prod = prods_linea_map.get(item.producto_id)
             if prod is None:
                 raise HTTPException(404, f"Producto {item.producto_id} no encontrado.")
             # Validar que el producto corresponda a la sede física (si origen es físico)
@@ -1049,19 +1076,7 @@ class InventarioERPService:
 
             # Explosión automática BOM cuando es Salida POS (261) de un Combo con receta activa
             if tipo == TipoOperacionInventario.SALIDA_POS and prod.es_combo:
-                recetas_bom = list(
-                    self.db.execute(
-                        select(ProductoRecetaBOM)
-                        .options(joinedload(ProductoRecetaBOM.producto_insumo))
-                        .where(
-                            ProductoRecetaBOM.producto_padre_id == prod.id,
-                            ProductoRecetaBOM.activo.is_(True),
-                        )
-                        .order_by(ProductoRecetaBOM.id.asc())
-                    )
-                    .scalars()
-                    .all()
-                )
+                recetas_bom = bom_por_combo.get(prod.id, [])
                 if recetas_bom:
                     if prod.modo_combo_inventario == "cupo_y_componentes":
                         if int(prod.stock_actual or 0) < item.cantidad:
@@ -1207,9 +1222,18 @@ class InventarioERPService:
             TipoOperacionInventario.MERMA: TipoMovimiento.MERMA,
         }
         tipo_legacy = tipo_legacy_map.get(doc.tipo_operacion, TipoMovimiento.SALIDA)
+        prods_desp_ids = {ln.producto_id for ln in doc.lineas}
+        prods_desp_map = (
+            {
+                p.id: p
+                for p in self.db.scalars(select(Producto).where(Producto.id.in_(prods_desp_ids))).all()
+            }
+            if prods_desp_ids
+            else {}
+        )
 
         for ln in doc.lineas:
-            prod_orig = self.db.get(Producto, ln.producto_id)
+            prod_orig = prods_desp_map.get(ln.producto_id)
             assert prod_orig is not None
 
             if doc.usar_transito and transito is not None:
@@ -1307,6 +1331,16 @@ class InventarioERPService:
         lineas_map = {ln.id: ln for ln in doc.lineas}
         algun_cambio = False
 
+        prods_rec_ids = {ln.producto_id for ln in doc.lineas}
+        prods_rec_map = (
+            {
+                p.id: p
+                for p in self.db.scalars(select(Producto).where(Producto.id.in_(prods_rec_ids))).all()
+            }
+            if prods_rec_ids
+            else {}
+        )
+
         for inp in payload.lineas:
             ln = lineas_map.get(inp.linea_id)
             if ln is None:
@@ -1321,7 +1355,7 @@ class InventarioERPService:
                     f"Exceso en '{ln.producto.nombre}': pendiente en tránsito {pendiente}, intentado {total_proc}.",
                 )
             algun_cambio = True
-            prod_orig = self.db.get(Producto, ln.producto_id)
+            prod_orig = prods_rec_map.get(ln.producto_id)
             assert prod_orig is not None
             prod_dest = self._resolve_producto_destino(prod_orig, destino)
             ln.producto_destino_id = prod_dest.id
@@ -1445,21 +1479,34 @@ class InventarioERPService:
             if ln.producto_destino_id is not None
         }
 
+        # Precarga en lote de productos involucrados en el reverso (evita N+1)
+        rev_prod_ids = {mov.producto_id for mov in doc.movimientos if mov.producto_id} | set(prod_dest_a_orig.values())
+        rev_prods_map = (
+            {
+                p.id: p
+                for p in self.db.scalars(
+                    select(Producto).where(Producto.id.in_(rev_prod_ids))
+                ).all()
+            }
+            if rev_prod_ids
+            else {}
+        )
+
         # Revertir cada movimiento real en orden inverso
         for mov in reversed(doc.movimientos):
             if mov.almacen_origen_id is None or mov.almacen_destino_id is None:
                 continue
             alm_orig_rev = self._get_almacen(mov.almacen_destino_id)
             alm_dest_rev = self._get_almacen(mov.almacen_origen_id)
-            prod = self.db.get(Producto, mov.producto_id)
+            prod = rev_prods_map.get(mov.producto_id)
             assert prod is not None
 
             # Si el reverso devuelve hacia tránsito o hacia la sede origen, usar el producto_id original de la línea
             if alm_dest_rev.es_transito and prod.id in prod_dest_a_orig:
-                prod_dest_rev = self.db.get(Producto, prod_dest_a_orig[prod.id]) or prod
+                prod_dest_rev = rev_prods_map.get(prod_dest_a_orig[prod.id]) or prod
             elif not alm_dest_rev.es_virtual and not alm_dest_rev.es_transito:
                 if prod.id in prod_dest_a_orig and alm_dest_rev.cine_id == doc.almacen_origen.cine_id:
-                    prod_dest_rev = self.db.get(Producto, prod_dest_a_orig[prod.id]) or prod
+                    prod_dest_rev = rev_prods_map.get(prod_dest_a_orig[prod.id]) or prod
                 else:
                     prod_dest_rev = self._resolve_producto_destino(prod, alm_dest_rev)
             else:
@@ -1523,8 +1570,18 @@ class InventarioERPService:
         faltantes = 0
         impacto_neto_usd = Decimal("0.00")
 
+        prods_cnt_ids = {item.producto_id for item in payload.lineas}
+        prods_cnt_map = (
+            {
+                p.id: p
+                for p in self.db.scalars(select(Producto).where(Producto.id.in_(prods_cnt_ids))).all()
+            }
+            if prods_cnt_ids
+            else {}
+        )
+
         for item in payload.lineas:
-            prod = self.db.get(Producto, item.producto_id)
+            prod = prods_cnt_map.get(item.producto_id)
             if prod is None:
                 raise HTTPException(404, f"Producto {item.producto_id} no encontrado.")
             lote_norm = (item.lote or "GENERAL").strip().upper()

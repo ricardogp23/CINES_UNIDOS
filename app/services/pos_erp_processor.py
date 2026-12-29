@@ -278,6 +278,10 @@ class VistaOperacionesService:
 
         # Reserva virtual en memoria durante la corrida para validar stock acumulado por (almacen, producto)
         consumo_acumulado: dict[tuple[int, int], int] = defaultdict(int)
+        # Cachés locales por lote para evitar queries N+1 sobre recetas BOM, almacenes y productos
+        bom_cache: dict[int, list[ProductoRecetaBOM]] = {}
+        alm_cache: dict[int, Almacen | None] = {}
+        prod_cache: dict[int, Producto | None] = {}
 
         for reg in registros:
             prod = self._resolver_producto_por_sku(cine_id=reg.cine_id, sku=reg.producto_sku)
@@ -288,16 +292,19 @@ class VistaOperacionesService:
                 if len(errores_muestra) < 10:
                     errores_muestra.append(f"[{reg.external_id}] {reg.error_erp}")
                 continue
+            prod_cache[prod.id] = prod
 
-            # Buscar receta BOM activa si el producto es combo o compuesto
-            bom_rows = list(
-                self.db.scalars(
-                    select(ProductoRecetaBOM).where(
-                        ProductoRecetaBOM.producto_padre_id == prod.id,
-                        ProductoRecetaBOM.activo.is_(True),
-                    )
-                ).all()
-            )
+            # Buscar receta BOM activa (cacheada por producto dentro del lote)
+            if prod.id not in bom_cache:
+                bom_cache[prod.id] = list(
+                    self.db.scalars(
+                        select(ProductoRecetaBOM).where(
+                            ProductoRecetaBOM.producto_padre_id == prod.id,
+                            ProductoRecetaBOM.activo.is_(True),
+                        )
+                    ).all()
+                )
+            bom_rows = bom_cache[prod.id]
 
             # Cada item a descontar: (almacen_id, producto_id, cantidad)
             plan_movs: list[tuple[int, int, int]] = []
@@ -349,8 +356,12 @@ class VistaOperacionesService:
                 for alm_id, pid, qty_req in plan_movs:
                     disp = self._stock_disponible_en_almacen(almacen_id=alm_id, producto_id=pid) - consumo_acumulado[(alm_id, pid)]
                     if disp < qty_req:
-                        alm_obj = self.db.get(Almacen, alm_id)
-                        prod_obj = self.db.get(Producto, pid)
+                        if alm_id not in alm_cache:
+                            alm_cache[alm_id] = self.db.get(Almacen, alm_id)
+                        if pid not in prod_cache:
+                            prod_cache[pid] = self.db.get(Producto, pid)
+                        alm_obj = alm_cache[alm_id]
+                        prod_obj = prod_cache[pid]
                         cod_alm = alm_obj.codigo if alm_obj else str(alm_id)
                         nom_p = prod_obj.nombre if prod_obj else str(pid)
                         reg.estado_erp = "discrepancia"
@@ -659,6 +670,19 @@ class VistaOperacionesService:
         fechas_sedes: set[tuple[int, date]] = set()
         tasa_bcv = self._tasa_bcv_actual()
 
+        # Precarga en lote de funciones existentes por vista_session_id (evita N+1 por función)
+        session_ids = {item.vista_session_id.strip() for item in payload.root if item.vista_session_id}
+        existentes_map = (
+            {
+                f.vista_session_id: f
+                for f in self.db.scalars(
+                    select(FuncionVista).where(FuncionVista.vista_session_id.in_(session_ids))
+                ).all()
+            }
+            if session_ids
+            else {}
+        )
+
         for item in payload.root:
             cine = self._resolver_cine(item.cine_id, item.vista_cinema_code)
             if cine is None:
@@ -675,9 +699,8 @@ class VistaOperacionesService:
             rec_usd = _d2(item.recaudacion_usd)
             rec_bs = _d2(item.recaudacion_bs) if item.recaudacion_bs > 0 else _d2(rec_usd * tasa_bcv)
 
-            existente = self.db.execute(
-                select(FuncionVista).where(FuncionVista.vista_session_id == item.vista_session_id.strip())
-            ).scalar_one_or_none()
+            sid_clean = item.vista_session_id.strip()
+            existente = existentes_map.get(sid_clean)
             if existente is not None:
                 existente.cine_id = cine.id
                 existente.sala_id = sala.id if sala else existente.sala_id

@@ -9,6 +9,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
 import app.models  # noqa: F401 - Registra todos los modelos en Base.metadata
+from app.core.cache import catalog_cache, dashboard_cache
 from app.core.security import create_access_token, hash_password
 from app.db.base import Base
 from app.db.session import get_db
@@ -59,12 +60,16 @@ def prepare_test_database() -> Generator[None, None, None]:
 @pytest.fixture()
 def db_session() -> Generator[Session, None, None]:
     """Provee una sesión aislada por test y limpia las tablas antes y después."""
+    dashboard_cache.clear()
+    catalog_cache.clear()
     _truncate_all_tables()
     session = TestingSessionLocal()
     try:
         yield session
     finally:
         session.close()
+        dashboard_cache.clear()
+        catalog_cache.clear()
         _truncate_all_tables()
 
 

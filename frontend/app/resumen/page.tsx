@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
 
 import { getHoyVenezuelaIso } from "@/components/CalendarioVenezuelaRange";
 import { ExportarReporteButtons } from "@/components/ExportarReporteButtons";
@@ -17,18 +17,13 @@ import { useAuth } from "@/context/AuthContext";
 import { useSedeActiva } from "@/context/SedeContext";
 import { api, errorMessage } from "@/lib/api";
 import type {
-  CarteleraRentabilidadResponse,
-  ChecklistDashboardResumen,
-  EventosPipelineResumen,
-  FacturacionCarameleriaResponse,
   FacturacionDiaSemanaItem,
   FacturacionHorarioItem,
-  FacturacionTaquillaResponse,
-  Incidencia,
-  MermasDashboardResumen,
-  Producto,
-  ProgramacionCarteleraResponse,
-  Sala,
+  ResumenDashboardResponse,
+  ResumenRankingComplejo,
+  ResumenRankingFormato,
+  ResumenRankingMerma,
+  ResumenRankingPelicula,
 } from "@/types";
 
 type PeriodoResumen = "hoy" | "7d" | "mes";
@@ -79,12 +74,9 @@ function fmtPct(val: unknown, digits = 1): string {
 }
 
 /* ============================================================================
- * 1. Donut Interactivo SVG: Mix Taquilla vs. Caramelería
- *    - Apilado verticalmente dentro de su columna (cero desborde horizontal).
- *    - Animación de trazado suave (520ms exp ease-out) al cargar o cambiar período.
- *    - Clic sincroniza el filtro de serie del gráfico principal.
+ * 1. Donut Interactivo SVG: Mix Taquilla vs. Caramelería (memoizado)
  * ============================================================================ */
-function MixIngresosDonut({
+const MixIngresosDonut = memo(function MixIngresosDonut({
   taquillaUsd,
   barraUsd,
   serieActiva,
@@ -116,7 +108,6 @@ function MixIngresosDonut({
 
   const foco: SerieGrafico = hovered ?? serieActiva;
 
-  // Geometría amplia con margen interno generoso para que la cifra central respire
   const size = 180;
   const cx = 90;
   const cy = 90;
@@ -209,7 +200,6 @@ function MixIngresosDonut({
         </div>
       </div>
 
-      {/* Leyenda vertical compacta con ancho 100% contenido — nunca se desborda */}
       <div className="mt-4 w-full space-y-1.5">
         <button
           type="button"
@@ -261,14 +251,12 @@ function MixIngresosDonut({
       </div>
     </div>
   );
-}
+});
 
 /* ============================================================================
- * 2. Visor Cinematográfico de Butacas en Vivo (exclusivo de Resumen hoy)
- *    - Representa una sala real (pantalla curva arriba + 40 butacas en 4 filas).
- *    - Reacciona en vivo al pasar el cursor por cualquier formato, complejo o película.
+ * 2. Visor Cinematográfico de Butacas en Vivo (memoizado)
  * ============================================================================ */
-function CinemaSeatOccupationPreview({
+const CinemaSeatOccupationPreview = memo(function CinemaSeatOccupationPreview({
   titulo,
   ocupacionPct,
   detalle,
@@ -295,7 +283,6 @@ function CinemaSeatOccupationPreview({
         </span>
       </div>
 
-      {/* Pantalla curva de cine + 4 filas × 10 butacas */}
       <div className="mt-3">
         <svg viewBox="0 0 220 14" className="mx-auto h-3.5 w-full max-w-[240px]" aria-hidden="true">
           <path
@@ -331,7 +318,526 @@ function CinemaSeatOccupationPreview({
       </div>
     </div>
   );
-}
+});
+
+/* ============================================================================
+ * 3. Panel de Rankings aislado (estado hover/tab no re-renderiza gráficos)
+ * ============================================================================ */
+const RankingsPanel = memo(function RankingsPanel({
+  complejos,
+  peliculas,
+  mermas,
+  canMermas,
+  animKey,
+}: {
+  complejos: ResumenRankingComplejo[];
+  peliculas: ResumenRankingPelicula[];
+  mermas: ResumenRankingMerma[];
+  canMermas: boolean;
+  animKey: string;
+}) {
+  const [tabRanking, setTabRanking] = useState<TabRanking>("complejos");
+  const [selectedComplejoId, setSelectedComplejoId] = useState<number | null>(null);
+  const [selectedPelicula, setSelectedPelicula] = useState<string | null>(null);
+  const [barsEntered, setBarsEntered] = useState(false);
+
+  useEffect(() => {
+    setBarsEntered(false);
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => setBarsEntered(true));
+    });
+    return () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+    };
+  }, [tabRanking, animKey]);
+
+  const complejoActivo = useMemo(() => {
+    if (selectedComplejoId !== null) {
+      return complejos.find((c) => c.cine_id === selectedComplejoId) ?? complejos[0] ?? null;
+    }
+    return complejos[0] ?? null;
+  }, [complejos, selectedComplejoId]);
+
+  const peliculaActiva = useMemo(() => {
+    if (selectedPelicula !== null) {
+      return peliculas.find((p) => p.pelicula_titulo === selectedPelicula) ?? peliculas[0] ?? null;
+    }
+    return peliculas[0] ?? null;
+  }, [peliculas, selectedPelicula]);
+
+  const maxComplejoUsd = Math.max(...complejos.map((c) => safeNum(c.total_usd)), 1);
+  const maxPeliculaUsd = Math.max(...peliculas.map((p) => safeNum(p.recaudacion_usd)), 1);
+  const maxMermaPct = Math.max(...mermas.map((m) => Math.abs(safeNum(m.variacion_pct))), 1);
+
+  return (
+    <section
+      aria-label="Rankings interactivos del circuito"
+      className="overflow-hidden rounded-lg border border-subtle bg-surface lg:col-span-7"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-subtle px-5 py-4">
+        <div>
+          <h2 className="text-section font-semibold text-heading">Rankings</h2>
+          <p className="mt-0.5 text-small text-muted">
+            Selecciona una fila para explorar su desglose
+          </p>
+        </div>
+        <div className="inline-flex items-center gap-1 rounded-sm border border-subtle bg-page p-1">
+          {(
+            [
+              { id: "complejos", label: "Complejos" },
+              { id: "peliculas", label: "Películas" },
+              ...(canMermas ? ([{ id: "mermas", label: "Mermas" }] as const) : []),
+            ] as const
+          ).map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => setTabRanking(opt.id)}
+              className={`rounded-sm px-3 py-1.5 text-small font-semibold transition-colors duration-150 ${
+                tabRanking === opt.id
+                  ? "bg-surface text-heading ring-1 ring-inset ring-subtle"
+                  : "text-muted hover:text-heading"
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="p-5">
+        {tabRanking === "complejos" && (
+          <>
+            {complejos.length === 0 ? (
+              <p className="py-8 text-center text-body text-muted">
+                Sin ventas de complejos en este período
+              </p>
+            ) : (
+              <ol className="space-y-1.5">
+                {complejos.map((c, idx) => {
+                  const totalUsd = safeNum(c.total_usd);
+                  const ratio = Math.max(0.05, totalUsd / maxComplejoUsd);
+                  const isActive = complejoActivo?.cine_id === c.cine_id;
+                  return (
+                    <li key={c.cine_id}>
+                      <button
+                        type="button"
+                        onMouseEnter={() => setSelectedComplejoId(c.cine_id)}
+                        onFocus={() => setSelectedComplejoId(c.cine_id)}
+                        onClick={() => setSelectedComplejoId(c.cine_id)}
+                        className={`w-full rounded-sm px-3 py-2 text-left transition-colors duration-150 ${
+                          isActive ? "bg-page" : "hover:bg-page/60"
+                        }`}
+                      >
+                        <div className="flex items-baseline justify-between gap-3">
+                          <div className="flex min-w-0 items-baseline gap-2.5">
+                            <span className="w-5 font-mono text-small font-semibold text-muted">
+                              {idx + 1}
+                            </span>
+                            <span className="truncate font-semibold text-heading">
+                              {c.nombre}
+                            </span>
+                            <span className="hidden truncate text-small text-muted sm:inline">
+                              {c.ciudad}
+                            </span>
+                          </div>
+                          <div className="flex shrink-0 items-baseline gap-3 font-mono tabular-nums">
+                            <span className="text-small text-muted">
+                              {fmtPct(c.ocupacion_pct, 0)} ocup.
+                            </span>
+                            <span className="text-control font-semibold text-heading">
+                              {fmtUsdCompact(totalUsd)}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-sm bg-page">
+                          <div
+                            style={{
+                              transform: `scaleX(${barsEntered ? ratio : 0.02})`,
+                              transitionDelay: `${Math.min(idx * 35, 220)}ms`,
+                              backgroundColor:
+                                idx === 0 || isActive
+                                  ? "var(--color-primary)"
+                                  : "var(--text-heading)",
+                            }}
+                            className="h-full w-full origin-left transition-[transform,background-color] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
+                          />
+                        </div>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+
+            {complejoActivo && (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-subtle pt-4 text-small">
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+                  <span className="font-semibold text-heading">{complejoActivo.nombre}</span>
+                  <span className="font-mono tabular-nums text-body">
+                    Taquilla {fmtUsdCompact(complejoActivo.taquilla_usd)}
+                  </span>
+                  <span className="font-mono tabular-nums text-body">
+                    Caramelería {fmtUsdCompact(complejoActivo.barra_usd)}
+                  </span>
+                  <span className="font-mono tabular-nums text-muted">
+                    {fmtInt(complejoActivo.boletos)} boletos
+                  </span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <Link
+                    href={`/productos?cine_id=${complejoActivo.cine_id}`}
+                    className="font-semibold text-heading hover:text-primary-ink"
+                  >
+                    Stock
+                  </Link>
+                  <Link
+                    href={`/turnos?cine_id=${complejoActivo.cine_id}`}
+                    className="font-semibold text-primary-ink hover:underline"
+                  >
+                    Turnos
+                  </Link>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+
+        {tabRanking === "peliculas" && (
+          <>
+            {peliculas.length === 0 ? (
+              <p className="py-8 text-center text-body text-muted">
+                Sin funciones registradas en este período
+              </p>
+            ) : (
+              <ol className="space-y-1.5">
+                {peliculas.map((p, idx) => {
+                  const rec = safeNum(p.recaudacion_usd);
+                  const ratio = Math.max(0.05, rec / maxPeliculaUsd);
+                  const isActive = peliculaActiva?.pelicula_titulo === p.pelicula_titulo;
+                  return (
+                    <li key={`${p.pelicula_titulo}-${idx}`}>
+                      <button
+                        type="button"
+                        onMouseEnter={() => setSelectedPelicula(p.pelicula_titulo)}
+                        onFocus={() => setSelectedPelicula(p.pelicula_titulo)}
+                        onClick={() => setSelectedPelicula(p.pelicula_titulo)}
+                        className={`w-full rounded-sm px-3 py-2 text-left transition-colors duration-150 ${
+                          isActive ? "bg-page" : "hover:bg-page/60"
+                        }`}
+                      >
+                        <div className="flex items-baseline justify-between gap-3">
+                          <div className="flex min-w-0 items-baseline gap-2.5">
+                            <span className="w-5 font-mono text-small font-semibold text-muted">
+                              {idx + 1}
+                            </span>
+                            <span className="truncate font-semibold text-heading">
+                              {p.pelicula_titulo}
+                            </span>
+                          </div>
+                          <div className="flex shrink-0 items-baseline gap-3 font-mono tabular-nums">
+                            <span className="text-small text-muted">
+                              {fmtPct(p.ocupacion_pct, 0)} ocup.
+                            </span>
+                            <span className="text-control font-semibold text-heading">
+                              {fmtUsdCompact(rec)}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-sm bg-page">
+                          <div
+                            style={{
+                              transform: `scaleX(${barsEntered ? ratio : 0.02})`,
+                              transitionDelay: `${Math.min(idx * 35, 220)}ms`,
+                              backgroundColor:
+                                idx === 0 || isActive
+                                  ? "var(--color-primary)"
+                                  : "var(--color-secondary)",
+                            }}
+                            className="h-full w-full origin-left transition-[transform,background-color] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
+                          />
+                        </div>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+
+            {peliculaActiva && (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-subtle pt-4 text-small">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <span className="font-semibold text-heading">
+                    {peliculaActiva.pelicula_titulo}
+                  </span>
+                  <span className="text-muted">{peliculaActiva.formatos.join(" · ")}</span>
+                  <span className="font-mono tabular-nums text-body">
+                    {fmtInt(peliculaActiva.boletos_vendidos)} boletos ·{" "}
+                    {fmtInt(peliculaActiva.funciones)} funciones
+                  </span>
+                </div>
+                <Link href="/cartelera" className="font-semibold text-primary-ink hover:underline">
+                  Ver cartelera
+                </Link>
+              </div>
+            )}
+          </>
+        )}
+
+        {tabRanking === "mermas" && (
+          <>
+            {mermas.length === 0 ? (
+              <p className="py-8 text-center text-body text-success">
+                Todos los complejos están dentro de la tolerancia de merma
+              </p>
+            ) : (
+              <ol className="space-y-3">
+                {mermas.map((m, idx) => {
+                  const pct = safeNum(m.variacion_pct);
+                  const ratio = Math.max(0.06, Math.abs(pct) / maxMermaPct);
+                  const barColor =
+                    m.estado_semaforo === "critico"
+                      ? "var(--color-danger)"
+                      : m.estado_semaforo === "alerta"
+                        ? "var(--color-warning)"
+                        : "var(--color-success)";
+                  const pctColor =
+                    m.estado_semaforo === "critico"
+                      ? "text-danger"
+                      : m.estado_semaforo === "alerta"
+                        ? "text-warning"
+                        : "text-success";
+                  return (
+                    <li key={m.cine_id} className="px-2">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <div className="flex min-w-0 items-baseline gap-2.5">
+                          <span className="w-5 font-mono text-small font-semibold text-muted">
+                            {idx + 1}
+                          </span>
+                          <span className="truncate font-semibold text-heading">
+                            {m.sede_nombre}
+                          </span>
+                          <span className="text-small text-muted">{m.ciudad}</span>
+                        </div>
+                        <span
+                          className={`shrink-0 font-mono text-small font-semibold tabular-nums ${pctColor}`}
+                        >
+                          {pct >= 0 ? "+" : ""}
+                          {pct.toFixed(1)}% · {fmtUsd(m.variacion_usd, 0)}
+                        </span>
+                      </div>
+                      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-sm bg-page">
+                        <div
+                          style={{
+                            transform: `scaleX(${barsEntered ? ratio : 0.02})`,
+                            transitionDelay: `${Math.min(idx * 35, 220)}ms`,
+                            backgroundColor: barColor,
+                          }}
+                          className="h-full w-full origin-left transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
+                        />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+
+            <div className="mt-4 flex justify-end border-t border-subtle pt-4 text-small">
+              <Link href="/mermas" className="font-semibold text-primary-ink hover:underline">
+                Abrir Mermas y Costos
+              </Link>
+            </div>
+          </>
+        )}
+      </div>
+    </section>
+  );
+});
+
+/* ============================================================================
+ * 4. Panel de Formatos VE + Visor de Butacas aislado (hover no re-renderiza página)
+ * ============================================================================ */
+const FormatosSalaPanel = memo(function FormatosSalaPanel({
+  formatos,
+  sedeNombre,
+  ocupacionGlobalPct,
+  boletosPeriodo,
+  periodoLabel,
+  animKey,
+}: {
+  formatos: ResumenRankingFormato[];
+  sedeNombre: string | null;
+  ocupacionGlobalPct: number;
+  boletosPeriodo: number;
+  periodoLabel: string;
+  animKey: string;
+}) {
+  const [ordenFormato, setOrdenFormato] = useState<OrdenFormato>("ingresos");
+  const [hoveredFormato, setHoveredFormato] = useState<string | null>(null);
+  const [barsEntered, setBarsEntered] = useState(false);
+
+  useEffect(() => {
+    setBarsEntered(false);
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => setBarsEntered(true));
+    });
+    return () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+    };
+  }, [ordenFormato, animKey]);
+
+  const rankingFormatos = useMemo(() => {
+    return [...formatos].sort((a, b) =>
+      ordenFormato === "ocupacion"
+        ? safeNum(b.ocupacion_pct) - safeNum(a.ocupacion_pct)
+        : safeNum(b.recaudacion_usd) - safeNum(a.recaudacion_usd),
+    );
+  }, [formatos, ordenFormato]);
+
+  const maxFormatoMetric = Math.max(
+    ...rankingFormatos.map((f) =>
+      ordenFormato === "ocupacion" ? safeNum(f.ocupacion_pct) : safeNum(f.recaudacion_usd),
+    ),
+    1,
+  );
+
+  const seatPreview = useMemo(() => {
+    if (hoveredFormato) {
+      const f = rankingFormatos.find((x) => x.formato === hoveredFormato);
+      if (f) {
+        return {
+          titulo: `Sala ${f.formato}`,
+          ocupacionPct: safeNum(f.ocupacion_pct),
+          detalle: `${fmtInt(f.boletos_vendidos)} boletos · ${fmtInt(f.funciones)} funciones`,
+        };
+      }
+    }
+    return {
+      titulo: sedeNombre ? `Ocupación en ${sedeNombre}` : "Ocupación promedio en salas",
+      ocupacionPct: ocupacionGlobalPct,
+      detalle: `${fmtInt(boletosPeriodo)} boletos vendidos (${periodoLabel})`,
+    };
+  }, [hoveredFormato, rankingFormatos, sedeNombre, ocupacionGlobalPct, boletosPeriodo, periodoLabel]);
+
+  return (
+    <section
+      aria-label="Rendimiento por formato oficial Cines Unidos Venezuela"
+      className="overflow-hidden rounded-lg border border-subtle bg-surface lg:col-span-5"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-subtle px-5 py-4">
+        <div>
+          <h2 className="text-section font-semibold text-heading">Formatos de sala</h2>
+          <p className="mt-0.5 text-small text-muted">
+            Pasa el cursor para ver la sala llena
+          </p>
+        </div>
+        <div className="inline-flex items-center gap-1 rounded-sm border border-subtle bg-page p-1">
+          {(
+            [
+              { id: "ingresos", label: "Ventas" },
+              { id: "ocupacion", label: "Ocupación" },
+            ] as const
+          ).map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => setOrdenFormato(opt.id)}
+              className={`rounded-sm px-2.5 py-1 text-small font-semibold transition-colors duration-150 ${
+                ordenFormato === opt.id
+                  ? "bg-surface text-heading ring-1 ring-inset ring-subtle"
+                  : "text-muted hover:text-heading"
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="space-y-4 p-5">
+        <CinemaSeatOccupationPreview
+          titulo={seatPreview.titulo}
+          ocupacionPct={seatPreview.ocupacionPct}
+          detalle={seatPreview.detalle}
+        />
+
+        {rankingFormatos.length === 0 ? (
+          <p className="py-6 text-center text-body text-muted">
+            Sin funciones registradas en este período
+          </p>
+        ) : (
+          <ol className="space-y-1.5">
+            {rankingFormatos.map((fmt, idx) => {
+              const val =
+                ordenFormato === "ocupacion"
+                  ? safeNum(fmt.ocupacion_pct)
+                  : safeNum(fmt.recaudacion_usd);
+              const ratio = Math.max(0.06, val / maxFormatoMetric);
+              const isFocused = hoveredFormato === fmt.formato;
+              return (
+                <li key={fmt.formato}>
+                  <button
+                    type="button"
+                    onMouseEnter={() => setHoveredFormato(fmt.formato)}
+                    onMouseLeave={() => setHoveredFormato(null)}
+                    onFocus={() => setHoveredFormato(fmt.formato)}
+                    onBlur={() => setHoveredFormato(null)}
+                    className={`w-full rounded-sm px-3 py-2 text-left transition-colors duration-150 ${
+                      isFocused ? "bg-page" : "hover:bg-page/60"
+                    }`}
+                  >
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="truncate font-semibold text-heading">{fmt.formato}</span>
+                      <span className="shrink-0 font-mono text-control font-semibold tabular-nums text-heading">
+                        {ordenFormato === "ocupacion"
+                          ? fmtPct(fmt.ocupacion_pct)
+                          : fmtUsdCompact(fmt.recaudacion_usd)}
+                      </span>
+                    </div>
+                    <div className="mt-1 flex items-center justify-between gap-2 text-small text-muted">
+                      <span className="font-mono tabular-nums">
+                        {fmtInt(fmt.funciones)} funciones · {fmtUsd(fmt.ticket_promedio_usd, 2)}/bol.
+                      </span>
+                      <span className="font-mono tabular-nums">
+                        {ordenFormato === "ocupacion"
+                          ? fmtUsdCompact(fmt.recaudacion_usd)
+                          : `${fmtPct(fmt.ocupacion_pct, 0)} ocup.`}
+                      </span>
+                    </div>
+                    <div className="mt-2 h-1.5 w-full overflow-hidden rounded-sm bg-page">
+                      <div
+                        style={{
+                          transform: `scaleX(${barsEntered ? ratio : 0.02})`,
+                          transitionDelay: `${Math.min(idx * 35, 210)}ms`,
+                          backgroundColor:
+                            idx === 0 || isFocused
+                              ? "var(--color-primary)"
+                              : "var(--color-secondary)",
+                        }}
+                        className="h-full w-full origin-left transition-[transform,background-color] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
+                      />
+                    </div>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+
+        <div className="flex items-center justify-between border-t border-subtle pt-4 text-small">
+          <span className="text-muted">Formatos oficiales Cines Unidos VE</span>
+          <Link href="/cartelera" className="font-semibold text-primary-ink hover:underline">
+            Ver cartelera
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+});
 
 export default function ResumenPage() {
   const { hasPermission } = useAuth();
@@ -341,12 +847,6 @@ export default function ResumenPage() {
   const [periodo, setPeriodo] = useState<PeriodoResumen>("7d");
   const [vistaGrafico, setVistaGrafico] = useState<VistaGrafico>("hora");
   const [serieGrafico, setSerieGrafico] = useState<SerieGrafico>("todo");
-  const [tabRanking, setTabRanking] = useState<TabRanking>("complejos");
-  const [ordenFormato, setOrdenFormato] = useState<OrdenFormato>("ingresos");
-  const [selectedComplejoId, setSelectedComplejoId] = useState<number | null>(null);
-  const [selectedPelicula, setSelectedPelicula] = useState<string | null>(null);
-  const [hoveredFormato, setHoveredFormato] = useState<string | null>(null);
-  const [barsEntered, setBarsEntered] = useState(false);
 
   const { fechaDesde, fechaHasta, periodoLabel } = useMemo(() => {
     if (periodo === "hoy") {
@@ -366,17 +866,7 @@ export default function ResumenPage() {
     };
   }, [periodo, hoyIso]);
 
-  const [salas, setSalas] = useState<Sala[]>([]);
-  const [incidencias, setIncidencias] = useState<Incidencia[]>([]);
-  const [bajoStock, setBajoStock] = useState<Producto[]>([]);
-  const [taquilla, setTaquilla] = useState<FacturacionTaquillaResponse | null>(null);
-  const [carameleria, setCarameleria] = useState<FacturacionCarameleriaResponse | null>(null);
-  const [cartelera, setCartelera] = useState<CarteleraRentabilidadResponse | null>(null);
-  const [parrillaHoy, setParrillaHoy] = useState<ProgramacionCarteleraResponse | null>(null);
-  const [checklists, setChecklists] = useState<ChecklistDashboardResumen | null>(null);
-  const [eventos, setEventos] = useState<EventosPipelineResumen | null>(null);
-  const [mermas, setMermas] = useState<MermasDashboardResumen | null>(null);
-
+  const [data, setData] = useState<ResumenDashboardResponse | null>(null);
   const [cargando, setCargando] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -385,124 +875,53 @@ export default function ResumenPage() {
   const canChecklists = hasPermission("checklists", "ver");
   const canEventos = hasPermission("eventos", "ver");
   const canMermas = hasPermission("mermas", "ver");
-  const canProductos = hasPermission("productos", "ver");
-  const canIncidencias = hasPermission("incidencias", "ver");
 
   const cargar = useCallback(async () => {
     setCargando(true);
     setError(null);
     try {
-      const [
-        rSalas,
-        rInc,
-        rProd,
-        rTaq,
-        rCar,
-        rCart,
-        rParr,
-        rChk,
-        rEvt,
-        rMer,
-      ] = await Promise.all([
-        api.listarSalas({ cineId: sedeActivaId ?? undefined }).catch(() => ({ items: [] as Sala[], total: 0 })),
-        canIncidencias
-          ? api.listarIncidencias({ cineId: sedeActivaId ?? undefined, estado: "abierta" }).catch(() => ({ items: [] as Incidencia[], total: 0 }))
-          : Promise.resolve({ items: [] as Incidencia[], total: 0 }),
-        canProductos
-          ? api.getProductos({ cineId: sedeActivaId ?? undefined, bajoStock: true }).catch(() => ({ items: [] as Producto[], total: 0 }))
-          : Promise.resolve({ items: [] as Producto[], total: 0 }),
-        canFact
-          ? api.obtenerFacturacionTaquilla({ fechaDesde, fechaHasta, cineId: sedeActivaId }).catch(() => null)
-          : Promise.resolve(null),
-        canFact
-          ? api.obtenerFacturacionCarameleria({ fechaDesde, fechaHasta, cineId: sedeActivaId }).catch(() => null)
-          : Promise.resolve(null),
-        canCartelera
-          ? api.obtenerRentabilidadCartelera({ fechaDesde, fechaHasta, cineId: sedeActivaId }).catch(() => null)
-          : Promise.resolve(null),
-        canCartelera
-          ? api.obtenerProgramacionCartelera({ fecha: hoyIso, cineId: sedeActivaId, limit: 20 }).catch(() => null)
-          : Promise.resolve(null),
-        canChecklists
-          ? api.obtenerResumenChecklists({ fechaDesde, fechaHasta, cineId: sedeActivaId }).catch(() => null)
-          : Promise.resolve(null),
-        canEventos
-          ? api.obtenerResumenEventos({ fechaDesde, fechaHasta, cineId: sedeActivaId }).catch(() => null)
-          : Promise.resolve(null),
-        canMermas
-          ? api.obtenerResumenMermas({ fechaDesde, fechaHasta, cineId: sedeActivaId }).catch(() => null)
-          : Promise.resolve(null),
-      ]);
-
-      setSalas(Array.isArray(rSalas?.items) ? rSalas.items : []);
-      setIncidencias(Array.isArray(rInc?.items) ? rInc.items : []);
-      setBajoStock(Array.isArray(rProd?.items) ? rProd.items : []);
-      setTaquilla(rTaq);
-      setCarameleria(rCar);
-      setCartelera(rCart);
-      setParrillaHoy(rParr);
-      setChecklists(rChk);
-      setEventos(rEvt);
-      setMermas(rMer);
+      const resp = await api.obtenerResumenDashboard({
+        fechaDesde,
+        fechaHasta,
+        cineId: sedeActivaId,
+      });
+      setData(resp);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
       setCargando(false);
     }
-  }, [
-    sedeActivaId,
-    fechaDesde,
-    fechaHasta,
-    hoyIso,
-    canIncidencias,
-    canProductos,
-    canFact,
-    canCartelera,
-    canChecklists,
-    canEventos,
-    canMermas,
-  ]);
+  }, [sedeActivaId, fechaDesde, fechaHasta]);
 
   useEffect(() => {
     void cargar();
   }, [cargar]);
 
-  // Animación GPU controlada al cambiar de pestaña de ranking o orden de formato
-  useEffect(() => {
-    setBarsEntered(false);
-    let raf2 = 0;
-    const raf1 = requestAnimationFrame(() => {
-      raf2 = requestAnimationFrame(() => setBarsEntered(true));
-    });
-    return () => {
-      cancelAnimationFrame(raf1);
-      cancelAnimationFrame(raf2);
-    };
-  }, [tabRanking, ordenFormato, periodo, sedeActivaId]);
-
-  const sedesActivasCount = useMemo(() => sedes.filter((s) => s.activo).length, [sedes]);
-  const salasAfectadas = useMemo(() => new Set(incidencias.map((i) => i.sala_id)).size, [incidencias]);
-  const salasOperativas = Math.max(0, salas.length - salasAfectadas);
-
-  const totalTaquillaUsd = safeNum(taquilla?.insights?.total_con_iva_usd);
-  const totalBarraUsd = safeNum(carameleria?.insights?.total_con_iva_usd);
-  const ventasTotalesUsd = totalTaquillaUsd + totalBarraUsd;
-  const boletosPeriodo = safeNum(
-    taquilla?.insights?.volumen_total ?? cartelera?.kpis?.total_boletos,
+  const sedesActivasCount = useMemo(
+    () => safeNum(data?.kpis?.sedes_activas) || sedes.filter((s) => s.activo).length,
+    [data?.kpis?.sedes_activas, sedes],
   );
-  const ocupacionPct = safeNum(
-    cartelera?.kpis?.ocupacion_promedio_pct ?? taquilla?.insights?.ocupacion_pct,
-  );
-  const funcionesHoy = safeNum(parrillaHoy?.total);
-  const peliculaTop = cartelera?.decisiones_peliculas?.[0]?.pelicula_titulo ?? null;
-  const checklistPct = safeNum(checklists?.score_global_pct);
-  const eventosConfirmados = safeNum(eventos?.eventos_confirmados);
-  const eventosConfirmadosUsd = safeNum(eventos?.ingresos_confirmados_usd);
+
+  const kpis = data?.kpis;
+  const totalTaquillaUsd = safeNum(kpis?.taquilla_usd);
+  const totalBarraUsd = safeNum(kpis?.barra_usd);
+  const ventasTotalesUsd = safeNum(kpis?.ventas_totales_usd);
+  const boletosPeriodo = safeNum(kpis?.boletos_vendidos);
+  const ocupacionPct = safeNum(kpis?.ocupacion_promedio_pct);
+  const funcionesHoy = safeNum(kpis?.funciones_hoy);
+  const peliculaTop = kpis?.pelicula_lider ?? null;
+  const salasTotales = safeNum(kpis?.salas_totales);
+  const salasOperativas = safeNum(kpis?.salas_operativas);
+  const incidenciasAbiertas = safeNum(kpis?.incidencias_abiertas);
+  const bajoStockCount = safeNum(kpis?.bajo_stock_count);
+  const checklistPct = kpis?.checklists_score_pct;
+  const eventosConfirmados = safeNum(kpis?.eventos_confirmados);
+  const eventosConfirmadosUsd = safeNum(kpis?.eventos_confirmados_usd);
 
   // Series horarias según el filtro interactivo (Todo / Taquilla / Caramelería)
   const horariosActivos = useMemo<FacturacionHorarioItem[]>(() => {
-    const taqHoras = taquilla?.por_horario ?? [];
-    const barHoras = carameleria?.por_horario ?? [];
+    const taqHoras = data?.horarios_taquilla ?? [];
+    const barHoras = data?.horarios_barra ?? [];
     if (serieGrafico === "taquilla") return taqHoras;
     if (serieGrafico === "barra") return barHoras;
 
@@ -547,12 +966,12 @@ export default function ResumenPage() {
       porcentaje: total > 0 ? Number(((safeNum(x.total_con_iva_usd) / total) * 100).toFixed(1)) : 0,
       es_pico: maxV > 0 && safeNum(x.total_con_iva_usd) === maxV,
     }));
-  }, [taquilla, carameleria, serieGrafico]);
+  }, [data?.horarios_taquilla, data?.horarios_barra, serieGrafico]);
 
   // Serie semanal L–D según el filtro interactivo
   const diasActivos = useMemo<FacturacionDiaSemanaItem[]>(() => {
-    const taqDias = taquilla?.por_dia_semana ?? [];
-    const barDias = carameleria?.por_dia_semana ?? [];
+    const taqDias = data?.dias_taquilla ?? [];
+    const barDias = data?.dias_barra ?? [];
     if (serieGrafico === "taquilla") return taqDias;
     if (serieGrafico === "barra") return barDias;
 
@@ -576,89 +995,21 @@ export default function ResumenPage() {
       porcentaje: total > 0 ? Number(((safeNum(x.total_con_iva_usd) / total) * 100).toFixed(1)) : 0,
       es_pico: maxV > 0 && safeNum(x.total_con_iva_usd) === maxV,
     }));
-  }, [taquilla, carameleria, serieGrafico]);
+  }, [data?.dias_taquilla, data?.dias_barra, serieGrafico]);
 
-  // Rankings ordenados
-  const rankingComplejos = useMemo(() => {
-    const barraMap = new Map<number, number>();
-    for (const t of carameleria?.por_tienda ?? []) {
-      barraMap.set(t.cine_id, safeNum(t.total_con_iva_usd));
-    }
-    return (taquilla?.por_tienda ?? [])
-      .map((t) => {
-        const taq = safeNum(t.total_con_iva_usd);
-        const bar = barraMap.get(t.cine_id) ?? 0;
-        const totalUsd = taq + bar;
-        return {
-          cine_id: t.cine_id,
-          nombre: t.sede_nombre,
-          ciudad: t.ciudad,
-          totalUsd,
-          taquillaUsd: taq,
-          barraUsd: bar,
-          boletos: safeNum(t.volumen),
-          ocupacionPct: safeNum(t.ocupacion_pct),
-          sharePct: ventasTotalesUsd > 0 ? (totalUsd / ventasTotalesUsd) * 100 : 0,
-        };
-      })
-      .sort((a, b) => b.totalUsd - a.totalUsd)
-      .slice(0, 8);
-  }, [taquilla, carameleria, ventasTotalesUsd]);
+  const rankingComplejos = useMemo(() => data?.ranking_complejos ?? [], [data?.ranking_complejos]);
+  const rankingPeliculas = useMemo(() => data?.ranking_peliculas ?? [], [data?.ranking_peliculas]);
+  const rankingMermas = useMemo(() => data?.ranking_mermas ?? [], [data?.ranking_mermas]);
+  const rankingFormatos = useMemo(() => data?.ranking_formatos ?? [], [data?.ranking_formatos]);
 
-  const rankingPeliculas = useMemo(
-    () => (cartelera?.decisiones_peliculas ?? []).slice(0, 6),
-    [cartelera],
-  );
-
-  const rankingMermas = useMemo(
+  const desgloseTopSedes = useMemo(
     () =>
-      [...(mermas?.ranking_sedes ?? [])]
-        .sort((a, b) => safeNum(b.variacion_pct) - safeNum(a.variacion_pct))
-        .slice(0, 6),
-    [mermas],
+      rankingComplejos.slice(0, 4).map((c) => ({
+        label: c.nombre,
+        sharePct: safeNum(c.share_pct),
+      })),
+    [rankingComplejos],
   );
-
-  const rankingFormatos = useMemo(() => {
-    const list = [...(cartelera?.por_formato ?? [])];
-    return list.sort((a, b) =>
-      ordenFormato === "ocupacion"
-        ? safeNum(b.ocupacion_pct) - safeNum(a.ocupacion_pct)
-        : safeNum(b.recaudacion_usd) - safeNum(a.recaudacion_usd),
-    );
-  }, [cartelera, ordenFormato]);
-
-  const complejoActivo = useMemo(() => {
-    if (selectedComplejoId !== null) {
-      return rankingComplejos.find((c) => c.cine_id === selectedComplejoId) ?? rankingComplejos[0] ?? null;
-    }
-    return rankingComplejos[0] ?? null;
-  }, [rankingComplejos, selectedComplejoId]);
-
-  const peliculaActiva = useMemo(() => {
-    if (selectedPelicula !== null) {
-      return rankingPeliculas.find((p) => p.pelicula_titulo === selectedPelicula) ?? rankingPeliculas[0] ?? null;
-    }
-    return rankingPeliculas[0] ?? null;
-  }, [rankingPeliculas, selectedPelicula]);
-
-  // Visor cinematográfico de butacas sincronizado al formato en hover o al promedio global
-  const seatPreview = useMemo(() => {
-    if (hoveredFormato) {
-      const f = rankingFormatos.find((x) => x.formato === hoveredFormato);
-      if (f) {
-        return {
-          titulo: `Sala ${f.formato}`,
-          ocupacionPct: safeNum(f.ocupacion_pct),
-          detalle: `${fmtInt(f.boletos_vendidos)} boletos · ${fmtInt(f.funciones)} funciones`,
-        };
-      }
-    }
-    return {
-      titulo: sedeActiva ? `Ocupación en ${sedeActiva.nombre}` : "Ocupación promedio en salas",
-      ocupacionPct,
-      detalle: `${fmtInt(boletosPeriodo)} boletos vendidos (${periodoLabel})`,
-    };
-  }, [hoveredFormato, rankingFormatos, sedeActiva, ocupacionPct, boletosPeriodo, periodoLabel]);
 
   // 4 números claros y entendibles
   const kpiCells: MetricBandCell[] = useMemo(() => {
@@ -667,7 +1018,7 @@ export default function ResumenPage() {
       cells.push({
         label: "Ventas totales",
         href: "/facturacion",
-        value: cargando && !taquilla ? "—" : fmtUsd(ventasTotalesUsd, 0),
+        value: cargando && !data ? "—" : fmtUsd(ventasTotalesUsd, 0),
         subLeft: `Taquilla ${fmtUsdCompact(totalTaquillaUsd)} · Barra ${fmtUsdCompact(totalBarraUsd)}`,
         tone: "primary",
       });
@@ -675,7 +1026,7 @@ export default function ResumenPage() {
     cells.push({
       label: "Boletos vendidos",
       href: "/facturacion",
-      value: cargando && !taquilla && !cartelera ? "—" : fmtInt(boletosPeriodo),
+      value: cargando && !data ? "—" : fmtInt(boletosPeriodo),
       subLeft: `Ocupación promedio ${fmtPct(ocupacionPct)}`,
       tone: ocupacionPct >= 55 ? "success" : "default",
     });
@@ -683,28 +1034,26 @@ export default function ResumenPage() {
       cells.push({
         label: "Funciones hoy",
         href: "/cartelera",
-        value: cargando && !parrillaHoy ? "—" : fmtInt(funcionesHoy),
+        value: cargando && !data ? "—" : fmtInt(funcionesHoy),
         subLeft: peliculaTop ? `Líder: ${peliculaTop}` : "Parrilla del día",
       });
     }
     cells.push({
       label: "Salas operativas",
-      href: incidencias.length > 0 ? "/incidencias" : "/sedes",
-      value: `${salasOperativas} de ${salas.length || 39}`,
+      href: incidenciasAbiertas > 0 ? "/incidencias" : "/sedes",
+      value: cargando && !data ? "—" : `${salasOperativas} de ${salasTotales || 39}`,
       subLeft:
-        incidencias.length > 0
-          ? `${incidencias.length} incidencias abiertas`
+        incidenciasAbiertas > 0
+          ? `${incidenciasAbiertas} incidencias abiertas`
           : "Todas sin fallas",
-      tone: incidencias.length > 0 ? "warning" : "success",
+      tone: incidenciasAbiertas > 0 ? "warning" : "success",
     });
     return cells.slice(0, 4);
   }, [
     canFact,
     canCartelera,
     cargando,
-    taquilla,
-    cartelera,
-    parrillaHoy,
+    data,
     ventasTotalesUsd,
     totalTaquillaUsd,
     totalBarraUsd,
@@ -713,34 +1062,11 @@ export default function ResumenPage() {
     funcionesHoy,
     peliculaTop,
     salasOperativas,
-    salas.length,
-    incidencias.length,
+    salasTotales,
+    incidenciasAbiertas,
   ]);
 
-  const maxComplejoUsd = Math.max(...rankingComplejos.map((c) => c.totalUsd), 1);
-  const maxPeliculaUsd = Math.max(
-    ...rankingPeliculas.map((p) => safeNum(p.recaudacion_usd)),
-    1,
-  );
-  const maxMermaPct = Math.max(
-    ...rankingMermas.map((m) => Math.abs(safeNum(m.variacion_pct))),
-    1,
-  );
-  const maxFormatoMetric = Math.max(
-    ...rankingFormatos.map((f) =>
-      ordenFormato === "ocupacion" ? safeNum(f.ocupacion_pct) : safeNum(f.recaudacion_usd),
-    ),
-    1,
-  );
-
-  const desgloseTopSedes = useMemo(
-    () =>
-      rankingComplejos.slice(0, 4).map((c) => ({
-        label: c.nombre,
-        sharePct: c.sharePct,
-      })),
-    [rankingComplejos],
-  );
+  const animKey = `${periodo}:${sedeActivaId ?? "all"}`;
 
   return (
     <div className="space-y-6">
@@ -935,10 +1261,10 @@ export default function ResumenPage() {
                   <span className="truncate text-body">Incidencias abiertas</span>
                   <span
                     className={`shrink-0 font-mono font-semibold tabular-nums ${
-                      incidencias.length > 0 ? "text-danger" : "text-success"
+                      incidenciasAbiertas > 0 ? "text-danger" : "text-success"
                     }`}
                   >
-                    {incidencias.length === 0 ? "Sin fallas" : incidencias.length}
+                    {incidenciasAbiertas === 0 ? "Sin fallas" : incidenciasAbiertas}
                   </span>
                 </Link>
               </li>
@@ -951,10 +1277,10 @@ export default function ResumenPage() {
                   <span className="truncate text-body">Productos por reponer</span>
                   <span
                     className={`shrink-0 font-mono font-semibold tabular-nums ${
-                      bajoStock.length > 0 ? "text-warning" : "text-success"
+                      bajoStockCount > 0 ? "text-warning" : "text-success"
                     }`}
                   >
-                    {bajoStock.length === 0 ? "Al día" : bajoStock.length}
+                    {bajoStockCount === 0 ? "Al día" : bajoStockCount}
                   </span>
                 </Link>
               </li>
@@ -967,7 +1293,9 @@ export default function ResumenPage() {
                   >
                     <span className="truncate text-body">Checklists completados</span>
                     <span className="shrink-0 font-mono font-semibold tabular-nums text-heading">
-                      {checklists ? fmtPct(checklistPct, 0) : "—"}
+                      {checklistPct !== null && checklistPct !== undefined
+                        ? fmtPct(checklistPct, 0)
+                        : "—"}
                     </span>
                   </Link>
                 </li>
@@ -993,406 +1321,22 @@ export default function ResumenPage() {
 
       {/* 3. Rankings Interactivos (7 cols) + Visor Cinematográfico & Formatos VE (5 cols) */}
       <div className="grid items-start gap-6 lg:grid-cols-12">
-        <section
-          aria-label="Rankings interactivos del circuito"
-          className="overflow-hidden rounded-lg border border-subtle bg-surface lg:col-span-7"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-subtle px-5 py-4">
-            <div>
-              <h2 className="text-section font-semibold text-heading">Rankings</h2>
-              <p className="mt-0.5 text-small text-muted">
-                Selecciona una fila para explorar su desglose
-              </p>
-            </div>
-            <div className="inline-flex items-center gap-1 rounded-sm border border-subtle bg-page p-1">
-              {(
-                [
-                  { id: "complejos", label: "Complejos" },
-                  { id: "peliculas", label: "Películas" },
-                  ...(canMermas ? ([{ id: "mermas", label: "Mermas" }] as const) : []),
-                ] as const
-              ).map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setTabRanking(opt.id)}
-                  className={`rounded-sm px-3 py-1.5 text-small font-semibold transition-colors duration-150 ${
-                    tabRanking === opt.id
-                      ? "bg-surface text-heading ring-1 ring-inset ring-subtle"
-                      : "text-muted hover:text-heading"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
+        <RankingsPanel
+          complejos={rankingComplejos}
+          peliculas={rankingPeliculas}
+          mermas={rankingMermas}
+          canMermas={canMermas}
+          animKey={animKey}
+        />
 
-          <div className="p-5">
-            {tabRanking === "complejos" && (
-              <>
-                {rankingComplejos.length === 0 ? (
-                  <p className="py-8 text-center text-body text-muted">
-                    Sin ventas de complejos en este período
-                  </p>
-                ) : (
-                  <ol className="space-y-1.5">
-                    {rankingComplejos.map((c, idx) => {
-                      const ratio = Math.max(0.05, c.totalUsd / maxComplejoUsd);
-                      const isActive = complejoActivo?.cine_id === c.cine_id;
-                      return (
-                        <li key={c.cine_id}>
-                          <button
-                            type="button"
-                            onMouseEnter={() => setSelectedComplejoId(c.cine_id)}
-                            onFocus={() => setSelectedComplejoId(c.cine_id)}
-                            onClick={() => setSelectedComplejoId(c.cine_id)}
-                            className={`w-full rounded-sm px-3 py-2 text-left transition-colors duration-150 ${
-                              isActive ? "bg-page" : "hover:bg-page/60"
-                            }`}
-                          >
-                            <div className="flex items-baseline justify-between gap-3">
-                              <div className="flex min-w-0 items-baseline gap-2.5">
-                                <span className="w-5 font-mono text-small font-semibold text-muted">
-                                  {idx + 1}
-                                </span>
-                                <span className="truncate font-semibold text-heading">
-                                  {c.nombre}
-                                </span>
-                                <span className="hidden truncate text-small text-muted sm:inline">
-                                  {c.ciudad}
-                                </span>
-                              </div>
-                              <div className="flex shrink-0 items-baseline gap-3 font-mono tabular-nums">
-                                <span className="text-small text-muted">
-                                  {fmtPct(c.ocupacionPct, 0)} ocup.
-                                </span>
-                                <span className="text-control font-semibold text-heading">
-                                  {fmtUsdCompact(c.totalUsd)}
-                                </span>
-                              </div>
-                            </div>
-                            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-sm bg-page">
-                              <div
-                                style={{
-                                  transform: `scaleX(${barsEntered ? ratio : 0.02})`,
-                                  transitionDelay: `${Math.min(idx * 35, 220)}ms`,
-                                  backgroundColor:
-                                    idx === 0 || isActive
-                                      ? "var(--color-primary)"
-                                      : "var(--text-heading)",
-                                }}
-                                className="h-full w-full origin-left transition-[transform,background-color] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
-                              />
-                            </div>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ol>
-                )}
-
-                {complejoActivo && (
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-subtle pt-4 text-small">
-                    <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
-                      <span className="font-semibold text-heading">{complejoActivo.nombre}</span>
-                      <span className="font-mono tabular-nums text-body">
-                        Taquilla {fmtUsdCompact(complejoActivo.taquillaUsd)}
-                      </span>
-                      <span className="font-mono tabular-nums text-body">
-                        Caramelería {fmtUsdCompact(complejoActivo.barraUsd)}
-                      </span>
-                      <span className="font-mono tabular-nums text-muted">
-                        {fmtInt(complejoActivo.boletos)} boletos
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <Link
-                        href={`/productos?cine_id=${complejoActivo.cine_id}`}
-                        className="font-semibold text-heading hover:text-primary-ink"
-                      >
-                        Stock
-                      </Link>
-                      <Link
-                        href={`/turnos?cine_id=${complejoActivo.cine_id}`}
-                        className="font-semibold text-primary-ink hover:underline"
-                      >
-                        Turnos
-                      </Link>
-                    </div>
-                  </div>
-                )}
-              </>
-            )}
-
-            {tabRanking === "peliculas" && (
-              <>
-                {rankingPeliculas.length === 0 ? (
-                  <p className="py-8 text-center text-body text-muted">
-                    Sin funciones registradas en este período
-                  </p>
-                ) : (
-                  <ol className="space-y-1.5">
-                    {rankingPeliculas.map((p, idx) => {
-                      const rec = safeNum(p.recaudacion_usd);
-                      const ratio = Math.max(0.05, rec / maxPeliculaUsd);
-                      const isActive = peliculaActiva?.pelicula_titulo === p.pelicula_titulo;
-                      return (
-                        <li key={`${p.pelicula_titulo}-${idx}`}>
-                          <button
-                            type="button"
-                            onMouseEnter={() => setSelectedPelicula(p.pelicula_titulo)}
-                            onFocus={() => setSelectedPelicula(p.pelicula_titulo)}
-                            onClick={() => setSelectedPelicula(p.pelicula_titulo)}
-                            className={`w-full rounded-sm px-3 py-2 text-left transition-colors duration-150 ${
-                              isActive ? "bg-page" : "hover:bg-page/60"
-                            }`}
-                          >
-                            <div className="flex items-baseline justify-between gap-3">
-                              <div className="flex min-w-0 items-baseline gap-2.5">
-                                <span className="w-5 font-mono text-small font-semibold text-muted">
-                                  {idx + 1}
-                                </span>
-                                <span className="truncate font-semibold text-heading">
-                                  {p.pelicula_titulo}
-                                </span>
-                              </div>
-                              <div className="flex shrink-0 items-baseline gap-3 font-mono tabular-nums">
-                                <span className="text-small text-muted">
-                                  {fmtPct(p.ocupacion_pct, 0)} ocup.
-                                </span>
-                                <span className="text-control font-semibold text-heading">
-                                  {fmtUsdCompact(rec)}
-                                </span>
-                              </div>
-                            </div>
-                            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-sm bg-page">
-                              <div
-                                style={{
-                                  transform: `scaleX(${barsEntered ? ratio : 0.02})`,
-                                  transitionDelay: `${Math.min(idx * 35, 220)}ms`,
-                                  backgroundColor:
-                                    idx === 0 || isActive
-                                      ? "var(--color-primary)"
-                                      : "var(--color-secondary)",
-                                }}
-                                className="h-full w-full origin-left transition-[transform,background-color] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
-                              />
-                            </div>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ol>
-                )}
-
-                {peliculaActiva && (
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-subtle pt-4 text-small">
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                      <span className="font-semibold text-heading">
-                        {peliculaActiva.pelicula_titulo}
-                      </span>
-                      <span className="text-muted">
-                        {peliculaActiva.formatos.join(" · ")}
-                      </span>
-                      <span className="font-mono tabular-nums text-body">
-                        {fmtInt(peliculaActiva.boletos_vendidos)} boletos ·{" "}
-                        {fmtInt(peliculaActiva.funciones)} funciones
-                      </span>
-                    </div>
-                    <Link
-                      href="/cartelera"
-                      className="font-semibold text-primary-ink hover:underline"
-                    >
-                      Ver cartelera
-                    </Link>
-                  </div>
-                )}
-              </>
-            )}
-
-            {tabRanking === "mermas" && (
-              <>
-                {rankingMermas.length === 0 ? (
-                  <p className="py-8 text-center text-body text-success">
-                    Todos los complejos están dentro de la tolerancia de merma
-                  </p>
-                ) : (
-                  <ol className="space-y-3">
-                    {rankingMermas.map((m, idx) => {
-                      const pct = safeNum(m.variacion_pct);
-                      const ratio = Math.max(0.06, Math.abs(pct) / maxMermaPct);
-                      const barColor =
-                        m.estado_semaforo === "critico"
-                          ? "var(--color-danger)"
-                          : m.estado_semaforo === "alerta"
-                            ? "var(--color-warning)"
-                            : "var(--color-success)";
-                      const pctColor =
-                        m.estado_semaforo === "critico"
-                          ? "text-danger"
-                          : m.estado_semaforo === "alerta"
-                            ? "text-warning"
-                            : "text-success";
-                      return (
-                        <li key={m.cine_id} className="px-2">
-                          <div className="flex items-baseline justify-between gap-3">
-                            <div className="flex min-w-0 items-baseline gap-2.5">
-                              <span className="w-5 font-mono text-small font-semibold text-muted">
-                                {idx + 1}
-                              </span>
-                              <span className="truncate font-semibold text-heading">
-                                {m.sede_nombre}
-                              </span>
-                              <span className="text-small text-muted">{m.ciudad}</span>
-                            </div>
-                            <span className={`shrink-0 font-mono text-small font-semibold tabular-nums ${pctColor}`}>
-                              {pct >= 0 ? "+" : ""}
-                              {pct.toFixed(1)}% · {fmtUsd(m.variacion_usd, 0)}
-                            </span>
-                          </div>
-                          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-sm bg-page">
-                            <div
-                              style={{
-                                transform: `scaleX(${barsEntered ? ratio : 0.02})`,
-                                transitionDelay: `${Math.min(idx * 35, 220)}ms`,
-                                backgroundColor: barColor,
-                              }}
-                              className="h-full w-full origin-left transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
-                            />
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ol>
-                )}
-
-                <div className="mt-4 flex justify-end border-t border-subtle pt-4 text-small">
-                  <Link href="/mermas" className="font-semibold text-primary-ink hover:underline">
-                    Abrir Mermas y Costos
-                  </Link>
-                </div>
-              </>
-            )}
-          </div>
-        </section>
-
-        {/* Formatos Oficiales VE + Visor Cinematográfico Interactivo de Butacas */}
-        <section
-          aria-label="Rendimiento por formato oficial Cines Unidos Venezuela"
-          className="overflow-hidden rounded-lg border border-subtle bg-surface lg:col-span-5"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-subtle px-5 py-4">
-            <div>
-              <h2 className="text-section font-semibold text-heading">Formatos de sala</h2>
-              <p className="mt-0.5 text-small text-muted">
-                Pasa el cursor para ver la sala llena
-              </p>
-            </div>
-            <div className="inline-flex items-center gap-1 rounded-sm border border-subtle bg-page p-1">
-              {(
-                [
-                  { id: "ingresos", label: "Ventas" },
-                  { id: "ocupacion", label: "Ocupación" },
-                ] as const
-              ).map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setOrdenFormato(opt.id)}
-                  className={`rounded-sm px-2.5 py-1 text-small font-semibold transition-colors duration-150 ${
-                    ordenFormato === opt.id
-                      ? "bg-surface text-heading ring-1 ring-inset ring-subtle"
-                      : "text-muted hover:text-heading"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="space-y-4 p-5">
-            {/* Mapa interactivo de butacas cinematográfico */}
-            <CinemaSeatOccupationPreview
-              titulo={seatPreview.titulo}
-              ocupacionPct={seatPreview.ocupacionPct}
-              detalle={seatPreview.detalle}
-            />
-
-            {rankingFormatos.length === 0 ? (
-              <p className="py-6 text-center text-body text-muted">
-                Sin funciones registradas en este período
-              </p>
-            ) : (
-              <ol className="space-y-1.5">
-                {rankingFormatos.map((fmt, idx) => {
-                  const val =
-                    ordenFormato === "ocupacion"
-                      ? safeNum(fmt.ocupacion_pct)
-                      : safeNum(fmt.recaudacion_usd);
-                  const ratio = Math.max(0.06, val / maxFormatoMetric);
-                  const isFocused = hoveredFormato === fmt.formato;
-                  return (
-                    <li key={fmt.formato}>
-                      <button
-                        type="button"
-                        onMouseEnter={() => setHoveredFormato(fmt.formato)}
-                        onMouseLeave={() => setHoveredFormato(null)}
-                        onFocus={() => setHoveredFormato(fmt.formato)}
-                        onBlur={() => setHoveredFormato(null)}
-                        className={`w-full rounded-sm px-3 py-2 text-left transition-colors duration-150 ${
-                          isFocused ? "bg-page" : "hover:bg-page/60"
-                        }`}
-                      >
-                        <div className="flex items-baseline justify-between gap-2">
-                          <span className="truncate font-semibold text-heading">
-                            {fmt.formato}
-                          </span>
-                          <span className="shrink-0 font-mono text-control font-semibold tabular-nums text-heading">
-                            {ordenFormato === "ocupacion"
-                              ? fmtPct(fmt.ocupacion_pct)
-                              : fmtUsdCompact(fmt.recaudacion_usd)}
-                          </span>
-                        </div>
-                        <div className="mt-1 flex items-center justify-between gap-2 text-small text-muted">
-                          <span className="font-mono tabular-nums">
-                            {fmtInt(fmt.funciones)} funciones · {fmtUsd(fmt.ticket_promedio_usd, 2)}/bol.
-                          </span>
-                          <span className="font-mono tabular-nums">
-                            {ordenFormato === "ocupacion"
-                              ? fmtUsdCompact(fmt.recaudacion_usd)
-                              : `${fmtPct(fmt.ocupacion_pct, 0)} ocup.`}
-                          </span>
-                        </div>
-                        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-sm bg-page">
-                          <div
-                            style={{
-                              transform: `scaleX(${barsEntered ? ratio : 0.02})`,
-                              transitionDelay: `${Math.min(idx * 35, 210)}ms`,
-                              backgroundColor:
-                                idx === 0 || isFocused
-                                  ? "var(--color-primary)"
-                                  : "var(--color-secondary)",
-                            }}
-                            className="h-full w-full origin-left transition-[transform,background-color] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
-                          />
-                        </div>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ol>
-            )}
-
-            <div className="flex items-center justify-between border-t border-subtle pt-4 text-small">
-              <span className="text-muted">Formatos oficiales Cines Unidos VE</span>
-              <Link href="/cartelera" className="font-semibold text-primary-ink hover:underline">
-                Ver cartelera
-              </Link>
-            </div>
-          </div>
-        </section>
+        <FormatosSalaPanel
+          formatos={rankingFormatos}
+          sedeNombre={sedeActiva?.nombre ?? null}
+          ocupacionGlobalPct={ocupacionPct}
+          boletosPeriodo={boletosPeriodo}
+          periodoLabel={periodoLabel}
+          animKey={animKey}
+        />
       </div>
     </div>
   );

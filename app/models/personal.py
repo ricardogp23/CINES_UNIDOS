@@ -84,6 +84,7 @@ class Turno(Base):
         Index("ix_turnos_empleado_fecha_inicio", "empleado_id", "fecha_inicio"),
         Index("ix_turnos_sala_fecha_inicio", "sala_id", "fecha_inicio"),
         Index("ix_turnos_cine_fecha_inicio", "cine_id", "fecha_inicio"),
+        Index("ix_turnos_fecha_inicio_estado", "fecha_inicio", "estado"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)

@@ -106,6 +106,7 @@ import type {
   ReclamosResumen,
   RegistroVentaPOSItem,
   ResetPasswordResponse,
+  ResumenDashboardResponse,
   ResumenInventarioERP,
   Sala,
   SalaCreatePayload,
@@ -1919,6 +1920,20 @@ export const api = {
       },
       "cartelera_rentabilidad.xlsx",
     );
+  },
+
+  // --- Módulo Resumen Consolidado (1 único request SQL GROUP BY) ---
+  obtenerResumenDashboard(params: {
+    fechaDesde?: string;
+    fechaHasta?: string;
+    cineId?: number | null;
+  } = {}): Promise<ResumenDashboardResponse> {
+    const qs = new URLSearchParams();
+    if (params.fechaDesde) qs.set("fecha_desde", params.fechaDesde);
+    if (params.fechaHasta) qs.set("fecha_hasta", params.fechaHasta);
+    if (params.cineId) qs.set("cine_id", String(params.cineId));
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return request<ResumenDashboardResponse>(`/resumen/dashboard${suffix}`);
   },
 
   // --- Módulo Auditoría del Sistema (Audit Log) ---

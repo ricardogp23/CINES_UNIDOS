@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, ROUND_HALF_UP
 from io import BytesIO
@@ -500,11 +501,18 @@ class CombosBOMService:
                 select(Cine).where(Cine.activo.is_(True), Cine.id != combo_base.cine_id)
             ).scalars().all()
         )
+        sede_ids = [s.id for s in otras_sedes]
+        prods_por_sede: dict[int, list[Producto]] = defaultdict(list)
+        if sede_ids:
+            for p in self.db.execute(
+                select(Producto).where(Producto.cine_id.in_(sede_ids))
+            ).scalars().all():
+                if p.cine_id is not None:
+                    prods_por_sede[p.cine_id].append(p)
+
         replicadas = 0
         for sede in otras_sedes:
-            prods_sede = list(
-                self.db.execute(select(Producto).where(Producto.cine_id == sede.id)).scalars().all()
-            )
+            prods_sede = prods_por_sede.get(sede.id, [])
             by_name = {p.nombre.strip().lower(): p for p in prods_sede}
             cb_sede = by_name.get(combo_base.nombre.strip().lower())
             if cb_sede is None:
@@ -548,10 +556,21 @@ class CombosBOMService:
         if combo is None:
             raise ValueError(f"Combo #{producto_id} no encontrado.")
 
+        comp_req_ids = {c.producto_insumo_id for c in payload.componentes}
+        insumos_map = (
+            {
+                p.id: p
+                for p in self.db.scalars(
+                    select(Producto).where(Producto.id.in_(comp_req_ids))
+                ).all()
+            }
+            if comp_req_ids
+            else {}
+        )
         comps_ids: list[tuple[int, Decimal, str]] = []
         comps_objs: list[tuple[Producto, Decimal, str]] = []
         for c in payload.componentes:
-            ins = self.db.get(Producto, c.producto_insumo_id)
+            ins = insumos_map.get(c.producto_insumo_id)
             if ins is None:
                 raise ValueError(f"Producto componente #{c.producto_insumo_id} no encontrado.")
             if ins.id == combo.id:
@@ -608,10 +627,21 @@ class CombosBOMService:
         self.db.add(combo)
         self.db.flush()
 
+        comp_req_ids = {c.producto_insumo_id for c in payload.componentes}
+        insumos_map = (
+            {
+                p.id: p
+                for p in self.db.scalars(
+                    select(Producto).where(Producto.id.in_(comp_req_ids))
+                ).all()
+            }
+            if comp_req_ids
+            else {}
+        )
         comps_ids: list[tuple[int, Decimal, str]] = []
         comps_objs: list[tuple[Producto, Decimal, str]] = []
         for c in payload.componentes:
-            ins = self.db.get(Producto, c.producto_insumo_id)
+            ins = insumos_map.get(c.producto_insumo_id)
             if ins is None:
                 raise ValueError(f"Producto componente #{c.producto_insumo_id} no encontrado.")
             comps_ids.append((ins.id, c.cantidad_insumo, c.almacen_origen_tipo))

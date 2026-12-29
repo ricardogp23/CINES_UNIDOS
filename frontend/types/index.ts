@@ -441,3 +441,12 @@ export type {
   AuditLogResumen,
   AuditSeveridad,
 } from "./auditoria";
+
+export type {
+  ResumenDashboardResponse,
+  ResumenKpis,
+  ResumenRankingComplejo,
+  ResumenRankingFormato,
+  ResumenRankingMerma,
+  ResumenRankingPelicula,
+} from "./resumen";

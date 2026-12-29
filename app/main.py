@@ -2,6 +2,7 @@ from fastapi import FastAPI, Request
 
 from app.api.v1.activos import router as activos_router
 from app.api.v1.auditoria import router as auditoria_router
+from app.api.v1.resumen import router as resumen_router
 from app.api.v1.auth import router as auth_router
 from app.api.v1.bcv import router as bcv_router
 from app.api.v1.bitacora import router as bitacora_router
@@ -70,12 +71,14 @@ app.include_router(compras_router, prefix=settings.api_v1_prefix)
 app.include_router(bitacora_router, prefix=settings.api_v1_prefix)
 app.include_router(cartelera_router, prefix=settings.api_v1_prefix)
 app.include_router(auditoria_router, prefix=settings.api_v1_prefix)
+app.include_router(resumen_router, prefix=settings.api_v1_prefix)
 
 
 import json
 from typing import Any
 
 from sqlalchemy import select, text
+from app.core.cache import invalidate_catalog_cache, invalidate_dashboard_cache
 from app.core.security import decode_access_token
 from app.db.session import engine, get_db
 from app.models.personal import Empleado
@@ -180,6 +183,12 @@ class AuditLogASGIMiddleware:
         should_audit = is_mutation or status_code == 403
         if not should_audit:
             return
+
+        if is_mutation and status_code < 400:
+            if "/sedes" in path or "/salas" in path:
+                invalidate_catalog_cache()
+            else:
+                invalidate_dashboard_cache()
 
         try:
             req_payload: Any = None

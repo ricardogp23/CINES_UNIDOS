@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { AnimatedNumber } from "@/components/AnimatedNumber";
 import type {
@@ -42,7 +42,7 @@ interface WeekdaySalesStripProps {
   titulo?: string;
 }
 
-export function WeekdaySalesStrip({
+export const WeekdaySalesStrip = memo(function WeekdaySalesStrip({
   dias,
   unidadLabel,
   titulo = "Distribución semanal",
@@ -167,7 +167,7 @@ export function WeekdaySalesStrip({
       </div>
     </section>
   );
-}
+});
 
 /* ============================================================================
  * 2. Gráfico Ejecutivo de Horario de Facturación (Hora Venezuela · VET)
@@ -184,7 +184,7 @@ interface HourlyBillingChartProps {
   desgloseItems?: { label: string; sharePct: number }[];
 }
 
-export function HourlyBillingChart({
+export const HourlyBillingChart = memo(function HourlyBillingChart({
   horarios,
   unidadLabel,
   titulo = "Horario de facturación (VET)",
@@ -759,7 +759,7 @@ export function HourlyBillingChart({
       </div>
     </section>
   );
-}
+});
 
 /* ============================================================================
  * 3. Ranking Animado de Taquilla por Película
@@ -768,7 +768,7 @@ interface FilmRankingBarsProps {
   peliculas: FacturacionPeliculaItem[];
 }
 
-export function FilmRankingBars({ peliculas }: FilmRankingBarsProps) {
+export const FilmRankingBars = memo(function FilmRankingBars({ peliculas }: FilmRankingBarsProps) {
   const [entered, setEntered] = useState(false);
 
   useEffect(() => {
@@ -878,4 +878,4 @@ export function FilmRankingBars({ peliculas }: FilmRankingBarsProps) {
       </div>
     </section>
   );
-}
+});
