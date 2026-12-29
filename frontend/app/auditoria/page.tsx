@@ -630,9 +630,17 @@ export default function AuditoriaPage() {
                 </button>
               </div>
               <pre className="max-h-72 overflow-auto rounded-md border border-subtle bg-page p-3 font-mono text-[12px] leading-relaxed text-heading">
-                {seleccionado.detalle_json
-                  ? JSON.stringify(seleccionado.detalle_json, null, 2)
-                  : "// Sin cuerpo JSON en la solicitud"}
+                {(() => {
+                  const det = seleccionado.detalle_json;
+                  if (!det || Object.keys(det).length === 0) {
+                    return "// Sin cuerpo JSON en la solicitud";
+                  }
+                  const entries = Object.entries(det).filter(([, v]) => v !== null && v !== undefined);
+                  if (entries.length === 0) {
+                    return "// Sin payload registrado para este evento";
+                  }
+                  return JSON.stringify(Object.fromEntries(entries), null, 2);
+                })()}
               </pre>
             </div>
           </div>

@@ -308,6 +308,17 @@ def test_auditoria_registra_mutaciones_y_accesos_denegados(
     assert "acceso_denegado" in acciones
     assert data["resumen"]["accesos_denegados_403"] >= 1
 
+    # Verificar que el payload real se capturó y que la contraseña en login se sanitizó
+    ev_crear = next(it for it in data["items"] if it["accion"] == "crear_usuario")
+    assert ev_crear["detalle_json"] is not None
+    assert ev_crear["detalle_json"]["payload"]["email"] == "auditado.test@cinesunidos.com"
+    assert ev_crear["detalle_json"]["payload"]["rol"] == "finanzas_bi"
+    assert "respuesta" in ev_crear["detalle_json"]
+
+    ev_login = next(it for it in data["items"] if it["accion"] == "login")
+    assert ev_login["detalle_json"]["payload"]["password"] == "***"
+    assert ev_login["usuario_email"] == empleado_acomodador.email
+
     r_xlsx = sistema_client.get("/v1/auditoria/export/excel")
     assert r_xlsx.status_code == 200
     assert len(r_xlsx.content) > 1000
