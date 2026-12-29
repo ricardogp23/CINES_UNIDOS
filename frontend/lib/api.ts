@@ -2,6 +2,7 @@ import { clearSession, getToken } from "@/lib/session";
 import type {
   Activo,
   ActivoCreatePayload,
+  ActualizarFuncionPayload,
   AuthMeResponse,
   Almacen,
   AlmacenOrigenBOM,
@@ -84,6 +85,8 @@ import type {
   OrdenTrabajo,
   OrdenTrabajoUpdatePayload,
   Paginated,
+  PeliculaCartelera,
+  PeliculaCarteleraPayload,
   PendientesPOSResponse,
   PermisoOverride,
   PreventivoResumen,
@@ -107,6 +110,8 @@ import type {
   Sala,
   SalaCreatePayload,
   SalaUpdatePayload,
+  TarifaFormatoVE,
+  TarifaFormatoVEUpdatePayload,
   Sede,
   SedeCreatePayload,
   SedeUpdatePayload,
@@ -1802,14 +1807,18 @@ export const api = {
   obtenerProgramacionCartelera(params: {
     fecha?: string;
     cineId?: number | null;
+    salaId?: number | null;
     formato?: string;
+    estado?: string;
     pelicula?: string;
     limit?: number;
   } = {}): Promise<ProgramacionCarteleraResponse> {
     const qs = new URLSearchParams();
     if (params.fecha) qs.set("fecha", params.fecha);
     if (params.cineId) qs.set("cine_id", String(params.cineId));
+    if (params.salaId) qs.set("sala_id", String(params.salaId));
     if (params.formato) qs.set("formato", params.formato);
+    if (params.estado) qs.set("estado", params.estado);
     if (params.pelicula) qs.set("pelicula", params.pelicula);
     if (params.limit) qs.set("limit", String(params.limit));
     const suffix = qs.toString() ? `?${qs.toString()}` : "";
@@ -1823,6 +1832,16 @@ export const api = {
     });
   },
 
+  actualizarFuncionCartelera(
+    funcionId: number,
+    payload: ActualizarFuncionPayload,
+  ): Promise<FuncionProgramadaRead> {
+    return request<FuncionProgramadaRead>(`/cartelera/funciones/${funcionId}`, {
+      method: "PUT",
+      body: payload,
+    });
+  },
+
   cambiarEstadoFuncionCartelera(
     funcionId: number,
     estado: "programada" | "cancelada",
@@ -1831,6 +1850,57 @@ export const api = {
       method: "PATCH",
       body: { estado },
     });
+  },
+
+  eliminarFuncionCartelera(funcionId: number): Promise<void> {
+    return request<void>(`/cartelera/funciones/${funcionId}`, { method: "DELETE" });
+  },
+
+  listarPeliculasCartelera(params: {
+    estado?: string;
+    q?: string;
+    soloActivas?: boolean;
+  } = {}): Promise<PeliculaCartelera[]> {
+    const qs = new URLSearchParams();
+    if (params.estado) qs.set("estado", params.estado);
+    if (params.q) qs.set("q", params.q);
+    if (params.soloActivas !== undefined) qs.set("solo_activas", String(params.soloActivas));
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return request<PeliculaCartelera[]>(`/cartelera/peliculas${suffix}`);
+  },
+
+  crearPeliculaCartelera(payload: PeliculaCarteleraPayload): Promise<PeliculaCartelera> {
+    return request<PeliculaCartelera>("/cartelera/peliculas", {
+      method: "POST",
+      body: payload,
+    });
+  },
+
+  actualizarPeliculaCartelera(
+    peliculaId: number,
+    payload: Partial<PeliculaCarteleraPayload> & { activa?: boolean },
+  ): Promise<PeliculaCartelera> {
+    return request<PeliculaCartelera>(`/cartelera/peliculas/${peliculaId}`, {
+      method: "PATCH",
+      body: payload,
+    });
+  },
+
+  listarTarifasFormatosVE(): Promise<TarifaFormatoVE[]> {
+    return request<TarifaFormatoVE[]>("/cartelera/formatos-config");
+  },
+
+  actualizarTarifaFormatoVE(
+    formato: string,
+    payload: TarifaFormatoVEUpdatePayload,
+  ): Promise<TarifaFormatoVE> {
+    return request<TarifaFormatoVE>(
+      `/cartelera/formatos-config/${encodeURIComponent(formato)}`,
+      {
+        method: "PUT",
+        body: payload,
+      },
+    );
   },
 
   descargarExcelCartelera(params: {

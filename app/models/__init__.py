@@ -1,4 +1,5 @@
 from app.models.auditoria import AuditLogSistema
+from app.models.cartelera import PeliculaCartelera, TarifaFormatoVE
 from app.models.bitacora import (
     BitacoraElectricaSeguridad,
     CircularAcuse,
@@ -94,6 +95,7 @@ __all__ = [
     "OrdenCompra",
     "OrdenCompraItem",
     "OrdenDeTrabajo",
+    "PeliculaCartelera",
     "Producto",
     "ProveedorCRM",
     "RecetaEstandarConsumo",
@@ -102,6 +104,7 @@ __all__ = [
     "RolEmpleado",
     "Sala",
     "StockAlmacen",
+    "TarifaFormatoVE",
     "TasaCambioBcv",
     "TipoActivo",
     "TipoAlmacen",

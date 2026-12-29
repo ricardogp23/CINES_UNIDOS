@@ -21,12 +21,12 @@ def test_cartelera_rentabilidad_y_programacion_anti_choques(
     sala_base: Sala,
 ) -> None:
     hoy = date(2026, 12, 29)
-    # Sembrar 2 funciones en formatos oficiales VE
+    # Sembrar 2 funciones en formatos oficiales VE (una finalizada y otra programada)
     f1 = FuncionVista(
         vista_session_id="TST-IV-001",
         cine_id=cine_base.id,
         sala_id=sala_base.id,
-        vista_screen_number=str(sala_base.id),
+        vista_screen_number="1",
         vista_film_code="F-AVGD",
         pelicula_titulo="Avengers: Doomsday",
         formato="Infinity Vision Atmos",
@@ -38,12 +38,13 @@ def test_cartelera_rentabilidad_y_programacion_anti_choques(
         recaudacion_usd=Decimal("1152.00"),
         recaudacion_bs=Decimal("1093500.00"),
         estado="programada",
+        origen="vista_pos",
     )
     f2 = FuncionVista(
         vista_session_id="TST-2D-002",
         cine_id=cine_base.id,
         sala_id=sala_base.id,
-        vista_screen_number=str(sala_base.id),
+        vista_screen_number="1",
         vista_film_code="F-WERW",
         pelicula_titulo="Werwulf",
         formato="2D",
@@ -54,12 +55,55 @@ def test_cartelera_rentabilidad_y_programacion_anti_choques(
         boletos_vendidos=30,
         recaudacion_usd=Decimal("156.00"),
         recaudacion_bs=Decimal("148000.00"),
-        estado="programada",
+        estado="finalizada",
+        origen="vista_pos",
     )
     db_session.add_all([f1, f2])
     db_session.commit()
 
-    # 1. Rentabilidad por formato y decisiones
+    # 1. Tarifas y metas por formato oficial VE (tabla tarifas_formatos_ve)
+    r_cfg = sistema_client.get("/v1/cartelera/formatos-config")
+    assert r_cfg.status_code == 200
+    assert len(r_cfg.json()) == 6
+
+    r_cfg_upd = sistema_client.put(
+        "/v1/cartelera/formatos-config/Infinity%20Vision%20Atmos",
+        json={"meta_revpas_usd": 4.10, "buffer_limpieza_min": 15},
+    )
+    assert r_cfg_upd.status_code == 200
+    assert Decimal(str(r_cfg_upd.json()["meta_revpas_usd"])) == Decimal("4.10")
+
+    # 2. Catálogo maestro de películas (tabla peliculas_cartelera)
+    r_pel = sistema_client.post(
+        "/v1/cartelera/peliculas",
+        json={
+            "titulo": "Duna: Parte Tres",
+            "codigo_vista": "F-DUNE3",
+            "duracion_minutos": 135,
+            "clasificacion_ve": "B",
+            "distribuidora": "Warner Bros.",
+            "genero": "Ciencia Ficción",
+            "formatos_habilitados": ["Infinity Vision", "Dolby Atmos"],
+            "idiomas_habilitados": ["SUB", "DOB"],
+            "estado": "estreno",
+        },
+    )
+    assert r_pel.status_code == 201
+    pel_id = r_pel.json()["id"]
+
+    # Duplicado en catálogo -> 409
+    r_pel_dup = sistema_client.post(
+        "/v1/cartelera/peliculas",
+        json={
+            "titulo": "Duna: Parte Tres",
+            "codigo_vista": "F-DUNE3",
+            "duracion_minutos": 135,
+            "clasificacion_ve": "B",
+        },
+    )
+    assert r_pel_dup.status_code == 409
+
+    # 3. Rentabilidad por formato con cumplimiento de meta RevPAS
     r_rent = sistema_client.get(
         "/v1/cartelera/rentabilidad",
         params={"fecha_desde": hoy.isoformat(), "fecha_hasta": hoy.isoformat()},
@@ -68,44 +112,104 @@ def test_cartelera_rentabilidad_y_programacion_anti_choques(
     body = r_rent.json()
     assert body["kpis"]["total_funciones"] == 2
     assert body["kpis"]["formato_mas_rentable"] == "Infinity Vision Atmos"
-    assert len(body["por_formato"]) == 2
+    iva_fmt = next(x for x in body["por_formato"] if x["formato"] == "Infinity Vision Atmos")
+    assert iva_fmt["cumple_meta_revpas"] is True  # 1152/200 = 5.76 >= 4.10
     assert any(p["recomendacion"] == "mantener_ampliar" for p in body["decisiones_peliculas"])
 
-    # 2. Programar nueva función en horario libre (16:00 VET)
+    # 4. Buffer de aseo (15 min): Werwulf termina 15:00 -> programar a 15:05 debe dar 409
+    r_buffer = sistema_client.post(
+        "/v1/cartelera/funciones",
+        json={
+            "cine_id": cine_base.id,
+            "sala_id": sala_base.id,
+            "pelicula_id": pel_id,
+            "pelicula_titulo": "Duna: Parte Tres",
+            "formato": "Infinity Vision",
+            "idioma": "SUB",
+            "fecha": hoy.isoformat(),
+            "hora_inicio_vet": "15:05",
+            "duracion_minutos": 135,
+        },
+    )
+    assert r_buffer.status_code == 409
+    assert "aseo" in r_buffer.json()["detail"].lower()
+
+    # 5. Programar nueva función en horario libre respetando buffer (15:30 - 17:45 VET)
     r_prog = sistema_client.post(
         "/v1/cartelera/funciones",
         json={
             "cine_id": cine_base.id,
             "sala_id": sala_base.id,
+            "pelicula_id": pel_id,
             "pelicula_titulo": "Duna: Parte Tres",
             "formato": "Infinity Vision",
             "idioma": "SUB",
             "fecha": hoy.isoformat(),
-            "hora_inicio_vet": "16:00",
+            "hora_inicio_vet": "15:30",
             "duracion_minutos": 135,
+            "notas_programacion": "Función de estreno con trailers largos",
         },
     )
     assert r_prog.status_code == 201
     nueva_id = r_prog.json()["id"]
-    assert r_prog.json()["formato"] == "Infinity Vision"
+    assert r_prog.json()["pelicula_id"] == pel_id
+    assert r_prog.json()["origen"] == "crm_manual"
+    assert r_prog.json()["hora_fin_vet"] == "17:45"
 
-    # 3. Intentar solapar función en la misma sala (19:30 VET choca con Avengers 19:00-21:30) -> 409
-    r_choque = sistema_client.post(
+    # 6. Editar / reprogramar función (15:45 - 18:00 VET)
+    r_edit = sistema_client.put(
+        f"/v1/cartelera/funciones/{nueva_id}",
+        json={"hora_inicio_vet": "15:45", "formato": "Dolby Atmos", "idioma": "DOB"},
+    )
+    assert r_edit.status_code == 200
+    assert r_edit.json()["hora_vet"] == "15:45"
+    assert r_edit.json()["formato"] == "Dolby Atmos"
+
+    # 7. Cancelar función, ocupar su franja con otra, e intentar reactivarla -> debe bloquear con 409!
+    r_cancel = sistema_client.patch(
+        f"/v1/cartelera/funciones/{nueva_id}/estado",
+        json={"estado": "cancelada"},
+    )
+    assert r_cancel.status_code == 200
+    assert r_cancel.json()["estado"] == "cancelada"
+
+    r_reemplazo = sistema_client.post(
         "/v1/cartelera/funciones",
         json={
             "cine_id": cine_base.id,
             "sala_id": sala_base.id,
-            "pelicula_titulo": "Choque Test",
-            "formato": "Dolby Atmos",
-            "idioma": "DOB",
+            "pelicula_titulo": "Reemplazo Tarde",
+            "formato": "2D",
+            "idioma": "ESP",
             "fecha": hoy.isoformat(),
-            "hora_inicio_vet": "19:30",
+            "hora_inicio_vet": "16:00",
             "duracion_minutos": 120,
         },
     )
-    assert r_choque.status_code == 409
+    assert r_reemplazo.status_code == 201
+    reemplazo_id = r_reemplazo.json()["id"]
 
-    # 4. Conflicto contra Evento B2B confirmado en la misma sala -> 409
+    r_reactivar_fail = sistema_client.patch(
+        f"/v1/cartelera/funciones/{nueva_id}/estado",
+        json={"estado": "programada"},
+    )
+    assert r_reactivar_fail.status_code == 409
+
+    # 8. Bloqueo al cancelar función ya finalizada -> 409
+    r_cancel_fin = sistema_client.patch(
+        f"/v1/cartelera/funciones/{f2.id}/estado",
+        json={"estado": "cancelada"},
+    )
+    assert r_cancel_fin.status_code == 409
+
+    # 9. Eliminar función manual sin boletos -> 204; eliminar función VISTA POS -> 409
+    r_del_vista = sistema_client.delete(f"/v1/cartelera/funciones/{f1.id}")
+    assert r_del_vista.status_code == 409
+
+    r_del_manual = sistema_client.delete(f"/v1/cartelera/funciones/{reemplazo_id}")
+    assert r_del_manual.status_code == 204
+
+    # 10. Conflicto contra Evento B2B confirmado -> 409
     ev = EventoB2B(
         codigo="EVT-TEST-01",
         cine_id=cine_base.id,
@@ -138,15 +242,31 @@ def test_cartelera_rentabilidad_y_programacion_anti_choques(
     assert r_choque_b2b.status_code == 409
     assert "Evento B2B" in r_choque_b2b.json()["detail"]
 
-    # 5. Cancelar función programada
-    r_cancel = sistema_client.patch(
-        f"/v1/cartelera/funciones/{nueva_id}/estado",
-        json={"estado": "cancelada"},
+    # 11. Programar en sala inactiva -> 400
+    sala_inactiva = Sala(
+        cine_id=cine_base.id,
+        nombre="Sala Remodelación",
+        capacidad=100,
+        activa=False,
     )
-    assert r_cancel.status_code == 200
-    assert r_cancel.json()["estado"] == "cancelada"
+    db_session.add(sala_inactiva)
+    db_session.commit()
+    r_inactiva = sistema_client.post(
+        "/v1/cartelera/funciones",
+        json={
+            "cine_id": cine_base.id,
+            "sala_id": sala_inactiva.id,
+            "pelicula_titulo": "Test Inactiva",
+            "formato": "2D",
+            "idioma": "SUB",
+            "fecha": hoy.isoformat(),
+            "hora_inicio_vet": "12:00",
+            "duracion_minutos": 100,
+        },
+    )
+    assert r_inactiva.status_code == 400
 
-    # 6. Export Excel
+    # 12. Export Excel
     r_xlsx = sistema_client.get(
         "/v1/cartelera/export/excel",
         params={"fecha_desde": hoy.isoformat(), "fecha_hasta": hoy.isoformat()},
@@ -160,7 +280,6 @@ def test_auditoria_registra_mutaciones_y_accesos_denegados(
     raw_client: TestClient,
     empleado_acomodador: Empleado,
 ) -> None:
-    # 1. Ejecutar mutación (crear usuario) -> debe quedar registrada en audit_log_sistema
     r_user = sistema_client.post(
         "/v1/usuarios",
         json={
@@ -171,7 +290,6 @@ def test_auditoria_registra_mutaciones_y_accesos_denegados(
     )
     assert r_user.status_code == 201
 
-    # 2. Provocar 403 con acomodador intentando ver /v1/auditoria
     r_login = raw_client.post(
         "/v1/auth/login",
         json={"email": empleado_acomodador.email, "password": "Acomodador123!"},
@@ -181,7 +299,6 @@ def test_auditoria_registra_mutaciones_y_accesos_denegados(
     r_403 = raw_client.get("/v1/auditoria", headers=headers_acom)
     assert r_403.status_code == 403
 
-    # 3. Superusuario consulta /v1/auditoria y ve tanto la creación como el 403
     r_aud = sistema_client.get("/v1/auditoria")
     assert r_aud.status_code == 200
     data = r_aud.json()
@@ -191,7 +308,6 @@ def test_auditoria_registra_mutaciones_y_accesos_denegados(
     assert "acceso_denegado" in acciones
     assert data["resumen"]["accesos_denegados_403"] >= 1
 
-    # 4. Export Excel de auditoría
     r_xlsx = sistema_client.get("/v1/auditoria/export/excel")
     assert r_xlsx.status_code == 200
     assert len(r_xlsx.content) > 1000

@@ -408,22 +408,30 @@ export type {
 } from "./fases23";
 
 export {
+  CLASIFICACIONES_VE,
   FORMATOS_OFICIALES_VE,
   IDIOMAS_OFICIALES,
 } from "./cartelera";
 export type {
+  ActualizarFuncionPayload,
   CarteleraKpis,
   CarteleraRentabilidadResponse,
+  ClasificacionVE,
   DecisionPeliculaItem,
+  EstadoPelicula,
   FormatoOficialVE,
   FuncionProgramadaRead,
   IdiomaOficial,
+  PeliculaCartelera,
+  PeliculaCarteleraPayload,
   ProgramacionCarteleraResponse,
   ProgramarFuncionPayload,
   RecomendacionCartelera,
   RentabilidadFormatoItem,
   RentabilidadFranjaItem,
   RentabilidadSedeItem,
+  TarifaFormatoVE,
+  TarifaFormatoVEUpdatePayload,
 } from "./cartelera";
 
 export type {

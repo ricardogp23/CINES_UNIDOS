@@ -23,8 +23,10 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base
 
 if TYPE_CHECKING:
+    from app.models.cartelera import PeliculaCartelera
     from app.models.inventario import DocumentoInventario, Producto
     from app.models.operaciones import Cine, Sala
+    from app.models.personal import Empleado
 
 
 class RegistroVentaPOS(Base):
@@ -117,6 +119,7 @@ class FuncionVista(Base):
         UniqueConstraint("vista_session_id", name="uq_funciones_vista_session_id"),
         Index("ix_funciones_vista_cine_inicio", "cine_id", "inicio_utc"),
         Index("ix_funciones_vista_sala_inicio", "sala_id", "inicio_utc"),
+        Index("ix_funciones_vista_formato_inicio", "formato", "inicio_utc"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -126,6 +129,9 @@ class FuncionVista(Base):
     )
     sala_id: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("salas.id", ondelete="SET NULL"), nullable=True
+    )
+    pelicula_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("peliculas_cartelera.id", ondelete="SET NULL"), nullable=True
     )
     vista_screen_number: Mapped[str | None] = mapped_column(String(32), nullable=True)
     vista_film_code: Mapped[str | None] = mapped_column(String(64), nullable=True)
@@ -145,12 +151,21 @@ class FuncionVista(Base):
     estado: Mapped[str] = mapped_column(
         String(30), nullable=False, default="programada", server_default="programada"
     )
+    origen: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="vista_pos", server_default="vista_pos"
+    )
+    creado_por_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("empleados.id", ondelete="SET NULL"), nullable=True
+    )
+    notas_programacion: Mapped[str | None] = mapped_column(String(280), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
     )
 
     cine: Mapped[Cine] = relationship("Cine")
     sala: Mapped[Sala | None] = relationship("Sala")
+    pelicula: Mapped[PeliculaCartelera | None] = relationship("PeliculaCartelera")
+    creado_por: Mapped[Empleado | None] = relationship("Empleado")
 
 
 class TaquillaResumenDiario(Base):
