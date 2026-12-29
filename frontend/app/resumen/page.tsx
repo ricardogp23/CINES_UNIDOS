@@ -16,13 +16,9 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { useSedeActiva } from "@/context/SedeContext";
 import { api, errorMessage } from "@/lib/api";
-import { ROLES_REPORTAR } from "@/lib/format";
 import type {
-  AuditLogListResponse,
-  BitacoraResumen,
   CarteleraRentabilidadResponse,
   ChecklistDashboardResumen,
-  ComprasResumen,
   EventosPipelineResumen,
   FacturacionCarameleriaResponse,
   FacturacionDiaSemanaItem,
@@ -36,6 +32,10 @@ import type {
 } from "@/types";
 
 type PeriodoResumen = "hoy" | "7d" | "mes";
+type VistaGrafico = "hora" | "semana";
+type SerieGrafico = "todo" | "taquilla" | "barra";
+type TabRanking = "complejos" | "peliculas" | "mermas";
+type OrdenFormato = "ingresos" | "ocupacion";
 
 function safeNum(val: unknown): number {
   const n = Number(val ?? 0);
@@ -55,13 +55,12 @@ function inicioMesIso(hoyIso: string): string {
 }
 
 function fmtUsd(val: unknown, digits = 0): string {
-  const n = safeNum(val);
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
-  }).format(n);
+  }).format(safeNum(val));
 }
 
 function fmtUsdCompact(val: unknown): string {
@@ -79,47 +78,161 @@ function fmtPct(val: unknown, digits = 1): string {
   return `${safeNum(val).toFixed(digits)}%`;
 }
 
-function formatoBadgeClass(formato: string): string {
-  const norm = formato.toLowerCase();
-  if (norm.includes("infinity") || norm.includes("atmos")) {
-    return "border-primary/35 bg-primary/10 text-primary-ink font-semibold";
-  }
-  if (norm.includes("premium")) {
-    return "border-warning/40 bg-warning/10 text-warning font-semibold";
-  }
-  return "border-subtle bg-page text-heading font-medium";
+/* ============================================================================
+ * Donut Interactivo SVG: Mix Taquilla vs. Caramelería
+ * - Hover o clic sobre cada segmento actualiza la cifra central al instante.
+ * ============================================================================ */
+function MixIngresosDonut({
+  taquillaUsd,
+  barraUsd,
+}: {
+  taquillaUsd: number;
+  barraUsd: number;
+}) {
+  const [activo, setActivo] = useState<"todo" | "taquilla" | "barra">("todo");
+  const total = taquillaUsd + barraUsd;
+  const pctTaq = total > 0 ? (taquillaUsd / total) * 100 : 0;
+  const pctBar = total > 0 ? (barraUsd / total) * 100 : 0;
+
+  const r = 52;
+  const c = 2 * Math.PI * r;
+  const dashTaq = total > 0 ? (pctTaq / 100) * c : 0;
+  const dashBar = total > 0 ? (pctBar / 100) * c : 0;
+
+  const centerTitle =
+    activo === "taquilla"
+      ? "Taquilla"
+      : activo === "barra"
+        ? "Caramelería"
+        : "Total";
+  const centerValue =
+    activo === "taquilla"
+      ? fmtUsdCompact(taquillaUsd)
+      : activo === "barra"
+        ? fmtUsdCompact(barraUsd)
+        : fmtUsdCompact(total);
+  const centerSub =
+    activo === "taquilla"
+      ? `${pctTaq.toFixed(0)}% del total`
+      : activo === "barra"
+        ? `${pctBar.toFixed(0)}% del total`
+        : "Taquilla + Barra";
+
+  return (
+    <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="relative flex h-36 w-36 shrink-0 items-center justify-center">
+        <svg viewBox="0 0 132 132" className="h-36 w-36 -rotate-90" aria-hidden="true">
+          <circle
+            cx="66"
+            cy="66"
+            r={r}
+            fill="none"
+            stroke="var(--border-subtle)"
+            strokeWidth="14"
+          />
+          {total > 0 && (
+            <>
+              <circle
+                cx="66"
+                cy="66"
+                r={r}
+                fill="none"
+                stroke="var(--color-primary)"
+                strokeWidth={activo === "taquilla" ? 17 : 14}
+                strokeDasharray={`${dashTaq} ${c}`}
+                strokeDashoffset={0}
+                className="cursor-pointer transition-[stroke-width,opacity] duration-150"
+                opacity={activo === "barra" ? 0.35 : 1}
+                onMouseEnter={() => setActivo("taquilla")}
+                onMouseLeave={() => setActivo("todo")}
+                onClick={() => setActivo((prev) => (prev === "taquilla" ? "todo" : "taquilla"))}
+              />
+              <circle
+                cx="66"
+                cy="66"
+                r={r}
+                fill="none"
+                stroke="var(--color-secondary)"
+                strokeWidth={activo === "barra" ? 17 : 14}
+                strokeDasharray={`${dashBar} ${c}`}
+                strokeDashoffset={-dashTaq}
+                className="cursor-pointer transition-[stroke-width,opacity] duration-150"
+                opacity={activo === "taquilla" ? 0.35 : 1}
+                onMouseEnter={() => setActivo("barra")}
+                onMouseLeave={() => setActivo("todo")}
+                onClick={() => setActivo((prev) => (prev === "barra" ? "todo" : "barra"))}
+              />
+            </>
+          )}
+        </svg>
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+          <span className="text-[11px] font-medium text-muted">{centerTitle}</span>
+          <span className="mt-0.5 font-mono text-lg font-semibold leading-none tabular-nums text-heading">
+            {centerValue}
+          </span>
+          <span className="mt-1 text-[11px] text-muted">{centerSub}</span>
+        </div>
+      </div>
+
+      <div className="w-full flex-1 space-y-2">
+        <button
+          type="button"
+          onMouseEnter={() => setActivo("taquilla")}
+          onMouseLeave={() => setActivo("todo")}
+          onClick={() => setActivo((prev) => (prev === "taquilla" ? "todo" : "taquilla"))}
+          className={`flex w-full items-center justify-between gap-2 rounded-sm px-3 py-2 text-left transition-colors ${
+            activo === "taquilla" ? "bg-page" : "hover:bg-page/60"
+          }`}
+        >
+          <span className="flex items-center gap-2 text-control font-medium text-heading">
+            <span className="h-2.5 w-2.5 rounded-sm bg-primary" aria-hidden="true" />
+            <span>Taquilla</span>
+          </span>
+          <span className="font-mono text-control font-semibold tabular-nums text-heading">
+            {fmtUsdCompact(taquillaUsd)}
+            <span className="ml-1.5 text-small font-normal text-muted">
+              {pctTaq.toFixed(0)}%
+            </span>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onMouseEnter={() => setActivo("barra")}
+          onMouseLeave={() => setActivo("todo")}
+          onClick={() => setActivo((prev) => (prev === "barra" ? "todo" : "barra"))}
+          className={`flex w-full items-center justify-between gap-2 rounded-sm px-3 py-2 text-left transition-colors ${
+            activo === "barra" ? "bg-page" : "hover:bg-page/60"
+          }`}
+        >
+          <span className="flex items-center gap-2 text-control font-medium text-heading">
+            <span className="h-2.5 w-2.5 rounded-sm bg-secondary" aria-hidden="true" />
+            <span>Caramelería</span>
+          </span>
+          <span className="font-mono text-control font-semibold tabular-nums text-heading">
+            {fmtUsdCompact(barraUsd)}
+            <span className="ml-1.5 text-small font-normal text-muted">
+              {pctBar.toFixed(0)}%
+            </span>
+          </span>
+        </button>
+      </div>
+    </div>
+  );
 }
-
-interface ExecutiveInsight {
-  id: string;
-  categoria: string;
-  texto: string;
-  metrica: string;
-  href: string;
-  tone: "primary" | "success" | "warning" | "danger";
-}
-
-const INSIGHT_BORDER: Record<ExecutiveInsight["tone"], string> = {
-  primary: "border-l-primary",
-  success: "border-l-success",
-  warning: "border-l-warning",
-  danger: "border-l-danger",
-};
-
-const INSIGHT_TEXT: Record<ExecutiveInsight["tone"], string> = {
-  primary: "text-primary-ink",
-  success: "text-success",
-  warning: "text-warning",
-  danger: "text-danger",
-};
 
 export default function ResumenPage() {
-  const { hasRole, hasPermission } = useAuth();
+  const { hasPermission } = useAuth();
   const { sedes, sedeActivaId, sedeActiva } = useSedeActiva();
-  const puedeReportar = hasRole(ROLES_REPORTAR);
 
   const hoyIso = useMemo(() => getHoyVenezuelaIso(), []);
   const [periodo, setPeriodo] = useState<PeriodoResumen>("7d");
+  const [vistaGrafico, setVistaGrafico] = useState<VistaGrafico>("hora");
+  const [serieGrafico, setSerieGrafico] = useState<SerieGrafico>("todo");
+  const [tabRanking, setTabRanking] = useState<TabRanking>("complejos");
+  const [ordenFormato, setOrdenFormato] = useState<OrdenFormato>("ingresos");
+  const [selectedComplejoId, setSelectedComplejoId] = useState<number | null>(null);
+  const [selectedPelicula, setSelectedPelicula] = useState<string | null>(null);
 
   const { fechaDesde, fechaHasta, periodoLabel } = useMemo(() => {
     if (periodo === "hoy") {
@@ -129,7 +242,7 @@ export default function ResumenPage() {
       return {
         fechaDesde: inicioMesIso(hoyIso),
         fechaHasta: hoyIso,
-        periodoLabel: "Mes actual",
+        periodoLabel: "Este mes",
       };
     }
     return {
@@ -149,9 +262,6 @@ export default function ResumenPage() {
   const [checklists, setChecklists] = useState<ChecklistDashboardResumen | null>(null);
   const [eventos, setEventos] = useState<EventosPipelineResumen | null>(null);
   const [mermas, setMermas] = useState<MermasDashboardResumen | null>(null);
-  const [compras, setCompras] = useState<ComprasResumen | null>(null);
-  const [bitacora, setBitacora] = useState<BitacoraResumen | null>(null);
-  const [auditoria, setAuditoria] = useState<AuditLogListResponse | null>(null);
 
   const [cargando, setCargando] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -161,9 +271,6 @@ export default function ResumenPage() {
   const canChecklists = hasPermission("checklists", "ver");
   const canEventos = hasPermission("eventos", "ver");
   const canMermas = hasPermission("mermas", "ver");
-  const canCompras = hasPermission("compras", "ver");
-  const canBitacora = hasPermission("bitacora", "ver");
-  const canAuditoria = hasPermission("auditoria", "ver");
   const canProductos = hasPermission("productos", "ver");
   const canIncidencias = hasPermission("incidencias", "ver");
 
@@ -182,9 +289,6 @@ export default function ResumenPage() {
         rChk,
         rEvt,
         rMer,
-        rComp,
-        rBit,
-        rAud,
       ] = await Promise.all([
         api.listarSalas({ cineId: sedeActivaId ?? undefined }).catch(() => ({ items: [] as Sala[], total: 0 })),
         canIncidencias
@@ -203,7 +307,7 @@ export default function ResumenPage() {
           ? api.obtenerRentabilidadCartelera({ fechaDesde, fechaHasta, cineId: sedeActivaId }).catch(() => null)
           : Promise.resolve(null),
         canCartelera
-          ? api.obtenerProgramacionCartelera({ fecha: hoyIso, cineId: sedeActivaId, limit: 30 }).catch(() => null)
+          ? api.obtenerProgramacionCartelera({ fecha: hoyIso, cineId: sedeActivaId, limit: 20 }).catch(() => null)
           : Promise.resolve(null),
         canChecklists
           ? api.obtenerResumenChecklists({ fechaDesde, fechaHasta, cineId: sedeActivaId }).catch(() => null)
@@ -213,15 +317,6 @@ export default function ResumenPage() {
           : Promise.resolve(null),
         canMermas
           ? api.obtenerResumenMermas({ fechaDesde, fechaHasta, cineId: sedeActivaId }).catch(() => null)
-          : Promise.resolve(null),
-        canCompras
-          ? api.obtenerResumenCompras({ cineId: sedeActivaId }).catch(() => null)
-          : Promise.resolve(null),
-        canBitacora
-          ? api.obtenerResumenBitacora({ fechaDesde, fechaHasta, cineId: sedeActivaId }).catch(() => null)
-          : Promise.resolve(null),
-        canAuditoria
-          ? api.listarAuditoria({ cineId: sedeActivaId, limit: 10 }).catch(() => null)
           : Promise.resolve(null),
       ]);
 
@@ -235,9 +330,6 @@ export default function ResumenPage() {
       setChecklists(rChk);
       setEventos(rEvt);
       setMermas(rMer);
-      setCompras(rComp);
-      setBitacora(rBit);
-      setAuditoria(rAud);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -255,61 +347,39 @@ export default function ResumenPage() {
     canChecklists,
     canEventos,
     canMermas,
-    canCompras,
-    canBitacora,
-    canAuditoria,
   ]);
 
   useEffect(() => {
     void cargar();
   }, [cargar]);
 
-  const sedePorId = useMemo(() => new Map(sedes.map((s) => [s.id, s.nombre])), [sedes]);
-
-  const salaEtiquetaPorId = useMemo(() => {
-    const mapa = new Map<number, string>();
-    for (const s of salas) {
-      const sede = s.sede_nombre ?? sedePorId.get(s.cine_id);
-      mapa.set(s.id, sede ? `${sede} · ${s.nombre}` : s.nombre);
-    }
-    return mapa;
-  }, [salas, sedePorId]);
-
   const sedesActivasCount = useMemo(() => sedes.filter((s) => s.activo).length, [sedes]);
   const salasAfectadas = useMemo(() => new Set(incidencias.map((i) => i.sala_id)).size, [incidencias]);
   const salasOperativas = Math.max(0, salas.length - salasAfectadas);
-  const pctSalasOperativas =
-    salas.length > 0 ? Math.round((salasOperativas / salas.length) * 100) : 100;
 
-  // Totales financieros consolidados (100% safeNum)
   const totalTaquillaUsd = safeNum(taquilla?.insights?.total_con_iva_usd);
   const totalBarraUsd = safeNum(carameleria?.insights?.total_con_iva_usd);
-  const totalEventosConfirmadosUsd = safeNum(eventos?.ingresos_confirmados_usd);
-  const facturacionTotalUsd = totalTaquillaUsd + totalBarraUsd;
-  const pctTaquillaMix =
-    facturacionTotalUsd > 0 ? (totalTaquillaUsd / facturacionTotalUsd) * 100 : 0;
-  const pctBarraMix =
-    facturacionTotalUsd > 0 ? (totalBarraUsd / facturacionTotalUsd) * 100 : 0;
-
+  const ventasTotalesUsd = totalTaquillaUsd + totalBarraUsd;
   const boletosPeriodo = safeNum(
     taquilla?.insights?.volumen_total ?? cartelera?.kpis?.total_boletos,
   );
-  const sphUsd = boletosPeriodo > 0 ? totalBarraUsd / boletosPeriodo : 0;
   const ocupacionPct = safeNum(
     cartelera?.kpis?.ocupacion_promedio_pct ?? taquilla?.insights?.ocupacion_pct,
   );
-  const revpasUsd = safeNum(cartelera?.kpis?.revpas_promedio_usd);
-  const foodCostPct = safeNum(mermas?.food_cost_real_pct);
-  const varMermaPct = safeNum(mermas?.variacion_total_pct);
-  const varMermaUsd = safeNum(mermas?.variacion_total_usd);
-  const checklistScorePct = safeNum(checklists?.score_global_pct);
-  const bloqueos403 = safeNum(auditoria?.resumen?.accesos_denegados_403);
+  const funcionesHoy = safeNum(parrillaHoy?.total);
+  const peliculaTop = cartelera?.decisiones_peliculas?.[0]?.pelicula_titulo ?? null;
+  const checklistPct = safeNum(checklists?.score_global_pct);
+  const eventosConfirmados = safeNum(eventos?.eventos_confirmados);
+  const eventosConfirmadosUsd = safeNum(eventos?.ingresos_confirmados_usd);
 
-  // Serie horaria consolidada (Taquilla + Caramelería) para el gráfico principal
-  const horariosConsolidados = useMemo<FacturacionHorarioItem[]>(() => {
-    const map = new Map<number, FacturacionHorarioItem>();
+  // Series horarias según el filtro interactivo (Todo / Taquilla / Caramelería)
+  const horariosActivos = useMemo<FacturacionHorarioItem[]>(() => {
     const taqHoras = taquilla?.por_horario ?? [];
     const barHoras = carameleria?.por_horario ?? [];
+    if (serieGrafico === "taquilla") return taqHoras;
+    if (serieGrafico === "barra") return barHoras;
+
+    const map = new Map<number, FacturacionHorarioItem>();
     for (const h of taqHoras) {
       map.set(h.hora, {
         ...h,
@@ -350,25 +420,25 @@ export default function ResumenPage() {
       porcentaje: total > 0 ? Number(((safeNum(x.total_con_iva_usd) / total) * 100).toFixed(1)) : 0,
       es_pico: maxV > 0 && safeNum(x.total_con_iva_usd) === maxV,
     }));
-  }, [taquilla, carameleria]);
+  }, [taquilla, carameleria, serieGrafico]);
 
-  // Serie semanal L-D consolidada (Taquilla + Caramelería)
-  const diasConsolidados = useMemo<FacturacionDiaSemanaItem[]>(() => {
+  // Serie semanal L–D según el filtro interactivo
+  const diasActivos = useMemo<FacturacionDiaSemanaItem[]>(() => {
     const taqDias = taquilla?.por_dia_semana ?? [];
+    const barDias = carameleria?.por_dia_semana ?? [];
+    if (serieGrafico === "taquilla") return taqDias;
+    if (serieGrafico === "barra") return barDias;
+
     const barMap = new Map<number, FacturacionDiaSemanaItem>();
-    for (const d of carameleria?.por_dia_semana ?? []) {
-      barMap.set(d.dia_idx, d);
-    }
+    for (const d of barDias) barMap.set(d.dia_idx, d);
+
     const merged = taqDias.map((d) => {
       const b = barMap.get(d.dia_idx);
-      const totUsd = safeNum(d.total_con_iva_usd) + safeNum(b?.total_con_iva_usd);
-      const baseUsd = safeNum(d.base_sin_iva_usd) + safeNum(b?.base_sin_iva_usd);
-      const totBs = safeNum(d.total_con_iva_bs) + safeNum(b?.total_con_iva_bs);
       return {
         ...d,
-        total_con_iva_usd: totUsd,
-        base_sin_iva_usd: baseUsd,
-        total_con_iva_bs: totBs,
+        total_con_iva_usd: safeNum(d.total_con_iva_usd) + safeNum(b?.total_con_iva_usd),
+        base_sin_iva_usd: safeNum(d.base_sin_iva_usd) + safeNum(b?.base_sin_iva_usd),
+        total_con_iva_bs: safeNum(d.total_con_iva_bs) + safeNum(b?.total_con_iva_bs),
         volumen: safeNum(d.volumen),
       };
     });
@@ -379,9 +449,9 @@ export default function ResumenPage() {
       porcentaje: total > 0 ? Number(((safeNum(x.total_con_iva_usd) / total) * 100).toFixed(1)) : 0,
       es_pico: maxV > 0 && safeNum(x.total_con_iva_usd) === maxV,
     }));
-  }, [taquilla, carameleria]);
+  }, [taquilla, carameleria, serieGrafico]);
 
-  // Ranking Top 6 Complejos por facturación combinada
+  // Rankings ordenados
   const rankingComplejos = useMemo(() => {
     const barraMap = new Map<number, number>();
     for (const t of carameleria?.por_tienda ?? []) {
@@ -391,224 +461,114 @@ export default function ResumenPage() {
       .map((t) => {
         const taq = safeNum(t.total_con_iva_usd);
         const bar = barraMap.get(t.cine_id) ?? 0;
-        const tot = taq + bar;
+        const totalUsd = taq + bar;
         return {
           cine_id: t.cine_id,
           nombre: t.sede_nombre,
           ciudad: t.ciudad,
-          totalUsd: tot,
+          totalUsd,
           taquillaUsd: taq,
           barraUsd: bar,
           boletos: safeNum(t.volumen),
           ocupacionPct: safeNum(t.ocupacion_pct),
-          sharePct: facturacionTotalUsd > 0 ? (tot / facturacionTotalUsd) * 100 : 0,
+          sharePct: ventasTotalesUsd > 0 ? (totalUsd / ventasTotalesUsd) * 100 : 0,
         };
       })
       .sort((a, b) => b.totalUsd - a.totalUsd)
-      .slice(0, 6);
-  }, [taquilla, carameleria, facturacionTotalUsd]);
+      .slice(0, 8);
+  }, [taquilla, carameleria, ventasTotalesUsd]);
 
-  // Ranking de Formatos oficiales VE ordenado por RevPAS ($/butaca)
+  const rankingPeliculas = useMemo(
+    () => (cartelera?.decisiones_peliculas ?? []).slice(0, 6),
+    [cartelera],
+  );
+
+  const rankingMermas = useMemo(
+    () =>
+      [...(mermas?.ranking_sedes ?? [])]
+        .sort((a, b) => safeNum(b.variacion_pct) - safeNum(a.variacion_pct))
+        .slice(0, 6),
+    [mermas],
+  );
+
   const rankingFormatos = useMemo(() => {
-    return [...(cartelera?.por_formato ?? [])].sort(
-      (a, b) => safeNum(b.revpas_usd) - safeNum(a.revpas_usd),
+    const list = [...(cartelera?.por_formato ?? [])];
+    return list.sort((a, b) =>
+      ordenFormato === "ocupacion"
+        ? safeNum(b.ocupacion_pct) - safeNum(a.ocupacion_pct)
+        : safeNum(b.recaudacion_usd) - safeNum(a.recaudacion_usd),
     );
-  }, [cartelera]);
+  }, [cartelera, ordenFormato]);
 
-  // Ranking Top 5 Películas por recaudación
-  const rankingPeliculas = useMemo(() => {
-    return (cartelera?.decisiones_peliculas ?? []).slice(0, 5);
-  }, [cartelera]);
-
-  // Ranking Top 5 Sedes con mayor desvío de merma (para foco de auditoría)
-  const rankingMermas = useMemo(() => {
-    return [...(mermas?.ranking_sedes ?? [])]
-      .sort((a, b) => safeNum(b.variacion_pct) - safeNum(a.variacion_pct))
-      .slice(0, 5);
-  }, [mermas]);
-
-  // Insights ejecutivos generados dinámicamente con los datos reales
-  const insights = useMemo<ExecutiveInsight[]>(() => {
-    const list: ExecutiveInsight[] = [];
-
-    const franjaPico = [...(cartelera?.por_franja ?? [])].sort(
-      (a, b) => safeNum(b.ocupacion_pct) - safeNum(a.ocupacion_pct),
-    )[0];
-    const topPel = rankingPeliculas[0];
-    if (topPel || franjaPico) {
-      list.push({
-        id: "comercial",
-        categoria: "Taquilla y cartelera",
-        texto: topPel
-          ? `«${topPel.pelicula_titulo}» lidera la taquilla (${fmtPct(topPel.ocupacion_pct)} ocup.)${
-              franjaPico ? ` · Franja más fuerte: ${franjaPico.franja} (${fmtPct(franjaPico.ocupacion_pct)})` : ""
-            }`
-          : `Franja ${franjaPico?.franja} lidera con ${fmtPct(franjaPico?.ocupacion_pct)} de ocupación`,
-        metrica: topPel ? fmtUsdCompact(topPel.recaudacion_usd) : fmtUsd(franjaPico?.revpas_usd, 2),
-        href: "/cartelera",
-        tone: "primary",
-      });
+  const complejoActivo = useMemo(() => {
+    if (selectedComplejoId !== null) {
+      return rankingComplejos.find((c) => c.cine_id === selectedComplejoId) ?? rankingComplejos[0] ?? null;
     }
+    return rankingComplejos[0] ?? null;
+  }, [rankingComplejos, selectedComplejoId]);
 
-    const fmtTop = rankingFormatos[0];
-    const fmt2d = rankingFormatos.find((f) => f.formato === "2D");
-    if (fmtTop) {
-      const spreadPct =
-        fmt2d && safeNum(fmt2d.revpas_usd) > 0 && fmtTop.formato !== "2D"
-          ? Math.round(
-              ((safeNum(fmtTop.revpas_usd) - safeNum(fmt2d.revpas_usd)) /
-                safeNum(fmt2d.revpas_usd)) *
-                100,
-            )
-          : null;
-      list.push({
-        id: "formatos",
-        categoria: "Rentabilidad VE",
-        texto:
-          spreadPct !== null && spreadPct > 0
-            ? `${fmtTop.formato} genera +${spreadPct}% más RevPAS que 2D (${fmtUsd(fmtTop.revpas_usd, 2)} vs ${fmtUsd(fmt2d?.revpas_usd, 2)} por butaca)`
-            : `${fmtTop.formato} lidera rentabilidad con ${fmtUsd(fmtTop.revpas_usd, 2)} por butaca y ${fmtPct(fmtTop.ocupacion_pct)} ocup.`,
-        metrica: `${fmtUsd(fmtTop.revpas_usd, 2)}/but.`,
-        href: "/cartelera",
-        tone: fmtTop.cumple_meta_revpas === false ? "warning" : "success",
-      });
+  const peliculaActiva = useMemo(() => {
+    if (selectedPelicula !== null) {
+      return rankingPeliculas.find((p) => p.pelicula_titulo === selectedPelicula) ?? rankingPeliculas[0] ?? null;
     }
+    return rankingPeliculas[0] ?? null;
+  }, [rankingPeliculas, selectedPelicula]);
 
-    if (mermas || compras || bajoStock.length > 0) {
-      const crit = safeNum(mermas?.sedes_criticas);
-      const ocsAct = safeNum(compras?.ocs_activas_count);
-      list.push({
-        id: "costos",
-        categoria: "Caramelería y costos",
-        texto: mermas
-          ? `Food Cost en ${fmtPct(foodCostPct)} (${varMermaPct >= 0 ? "+" : ""}${varMermaPct.toFixed(1)}% desvío · ${crit} sedes críticas) · ${bajoStock.length} SKUs bajo stock y ${ocsAct} OCs activas`
-          : `${bajoStock.length} productos bajo stock mínimo y ${ocsAct} órdenes de compra en curso`,
-        metrica: mermas ? fmtUsdCompact(varMermaUsd) : `${bajoStock.length} SKUs`,
-        href: mermas ? "/mermas" : "/productos",
-        tone: crit > 2 || bajoStock.length > 10 ? "danger" : crit > 0 || bajoStock.length > 0 ? "warning" : "success",
-      });
-    }
-
-    if (eventos || checklists || incidencias.length > 0) {
-      const conf = safeNum(eventos?.eventos_confirmados);
-      const pipe = safeNum(eventos?.pipeline_total_con_iva_usd);
-      list.push({
-        id: "operacion",
-        categoria: "Operación y B2B",
-        texto: `${salasOperativas}/${salas.length || 39} salas sin fallas${
-          checklists ? ` · Checklist ${fmtPct(checklistScorePct)}` : ""
-        }${eventos ? ` · Eventos B2B: ${conf} confirmados (${fmtUsdCompact(pipe)} pipeline)` : ""}`,
-        metrica: incidencias.length > 0 ? `${incidencias.length} inc.` : "Estable",
-        href: incidencias.length > 0 ? "/incidencias" : eventos ? "/eventos" : "/checklists",
-        tone: incidencias.length > 0 || bloqueos403 > 0 ? "warning" : "success",
-      });
-    }
-
-    return list.slice(0, 4);
-  }, [
-    cartelera,
-    rankingPeliculas,
-    rankingFormatos,
-    mermas,
-    compras,
-    bajoStock.length,
-    foodCostPct,
-    varMermaPct,
-    varMermaUsd,
-    eventos,
-    checklists,
-    incidencias.length,
-    salasOperativas,
-    salas.length,
-    checklistScorePct,
-    bloqueos403,
-  ]);
-
-  // 4 KPIs de cabecera (directos, numéricos y clicables)
+  // 4 números claros, sin jerga técnica
   const kpiCells: MetricBandCell[] = useMemo(() => {
     const cells: MetricBandCell[] = [];
     if (canFact) {
       cells.push({
-        label: `Ingresos consolidados (${periodoLabel})`,
+        label: "Ventas totales",
         href: "/facturacion",
-        value: cargando && !taquilla ? "—" : fmtUsd(facturacionTotalUsd, 0),
-        subLeft: `SPH Barra ${fmtUsd(sphUsd, 2)} · ${fmtInt(boletosPeriodo)} bol.`,
-        subRight: `${Math.round(pctTaquillaMix)}/${Math.round(pctBarraMix)}%`,
+        value: cargando && !taquilla ? "—" : fmtUsd(ventasTotalesUsd, 0),
+        subLeft: `Taquilla ${fmtUsdCompact(totalTaquillaUsd)} · Barra ${fmtUsdCompact(totalBarraUsd)}`,
         tone: "primary",
       });
     }
+    cells.push({
+      label: "Boletos vendidos",
+      href: "/facturacion",
+      value: cargando && !taquilla && !cartelera ? "—" : fmtInt(boletosPeriodo),
+      subLeft: `Ocupación promedio ${fmtPct(ocupacionPct)}`,
+      tone: ocupacionPct >= 55 ? "success" : "default",
+    });
     if (canCartelera) {
       cells.push({
-        label: "RevPAS y ocupación",
+        label: "Funciones hoy",
         href: "/cartelera",
-        value: cargando && !cartelera ? "—" : fmtUsd(revpasUsd, 2),
-        subLeft: `${fmtPct(ocupacionPct)} ocup. · ${fmtInt(parrillaHoy?.total ?? 0)} func. hoy`,
-        subRight: cartelera?.kpis?.formato_mas_rentable ?? undefined,
-        tone: ocupacionPct >= 55 ? "success" : "default",
-      });
-    }
-    if (canMermas || canProductos) {
-      cells.push({
-        label: "Food Cost y mermas",
-        href: canMermas ? "/mermas" : "/productos",
-        value: mermas ? fmtPct(foodCostPct) : `${fmtInt(bajoStock.length)} alertas`,
-        subLeft: mermas
-          ? `Desvío ${varMermaPct >= 0 ? "+" : ""}${varMermaPct.toFixed(1)}% (${fmtUsdCompact(varMermaUsd)})`
-          : `${bajoStock.length} SKUs bajo stock`,
-        subRight: `${bajoStock.length} bajo stock`,
-        tone:
-          safeNum(mermas?.sedes_criticas) > 2
-            ? "danger"
-            : varMermaPct > 3 || bajoStock.length > 0
-              ? "warning"
-              : "success",
+        value: cargando && !parrillaHoy ? "—" : fmtInt(funcionesHoy),
+        subLeft: peliculaTop ? `Líder: ${peliculaTop}` : "Parrilla del día",
       });
     }
     cells.push({
-      label: "Salud operativa",
-      href: incidencias.length > 0 ? "/incidencias" : "/checklists",
-      value: `${pctSalasOperativas}%`,
-      subLeft: `${salasOperativas}/${salas.length || 39} salas · Checklist ${
-        checklists ? fmtPct(checklistScorePct) : "—"
-      }`,
-      subRight:
+      label: "Salas operativas",
+      href: incidencias.length > 0 ? "/incidencias" : "/sedes",
+      value: `${salasOperativas} de ${salas.length || 39}`,
+      subLeft:
         incidencias.length > 0
-          ? `${incidencias.length} inc.`
-          : totalEventosConfirmadosUsd > 0
-            ? `B2B ${fmtUsdCompact(totalEventosConfirmadosUsd)}`
-            : "OK",
+          ? `${incidencias.length} incidencias abiertas`
+          : "Todas sin fallas",
       tone: incidencias.length > 0 ? "warning" : "success",
     });
     return cells.slice(0, 4);
   }, [
     canFact,
     canCartelera,
-    canMermas,
-    canProductos,
-    periodoLabel,
     cargando,
     taquilla,
     cartelera,
-    facturacionTotalUsd,
-    sphUsd,
-    boletosPeriodo,
-    pctTaquillaMix,
-    pctBarraMix,
-    revpasUsd,
-    ocupacionPct,
     parrillaHoy,
-    mermas,
-    foodCostPct,
-    varMermaPct,
-    varMermaUsd,
-    bajoStock.length,
-    incidencias.length,
-    pctSalasOperativas,
+    ventasTotalesUsd,
+    totalTaquillaUsd,
+    totalBarraUsd,
+    boletosPeriodo,
+    ocupacionPct,
+    funcionesHoy,
+    peliculaTop,
     salasOperativas,
     salas.length,
-    checklists,
-    checklistScorePct,
-    totalEventosConfirmadosUsd,
+    incidencias.length,
   ]);
 
   const maxComplejoUsd = Math.max(...rankingComplejos.map((c) => c.totalUsd), 1);
@@ -616,12 +576,14 @@ export default function ResumenPage() {
     ...rankingPeliculas.map((p) => safeNum(p.recaudacion_usd)),
     1,
   );
-  const maxFormatoRevpas = Math.max(
-    ...rankingFormatos.map((f) => safeNum(f.revpas_usd)),
+  const maxMermaPct = Math.max(
+    ...rankingMermas.map((m) => Math.abs(safeNum(m.variacion_pct))),
     1,
   );
-  const maxMermaVarPct = Math.max(
-    ...rankingMermas.map((m) => safeNum(m.variacion_pct)),
+  const maxFormatoMetric = Math.max(
+    ...rankingFormatos.map((f) =>
+      ordenFormato === "ocupacion" ? safeNum(f.ocupacion_pct) : safeNum(f.recaudacion_usd),
+    ),
     1,
   );
 
@@ -634,21 +596,19 @@ export default function ResumenPage() {
     [rankingComplejos],
   );
 
-  const totalAlertas = incidencias.length + bajoStock.length + bloqueos403;
-
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader
         title="Resumen hoy"
         subtitle={
           sedeActiva
-            ? `Pulso ejecutivo de ${sedeActiva.nombre} (${sedeActiva.ciudad}) · ${periodoLabel}.`
-            : `Inteligencia ejecutiva de ${sedesActivasCount || 20} complejos · ${periodoLabel} (${fechaDesde} → ${fechaHasta}).`
+            ? `${sedeActiva.nombre} (${sedeActiva.ciudad}) · ${periodoLabel}`
+            : `${sedesActivasCount || 20} complejos · ${periodoLabel}`
         }
         actions={
           <>
             <SegmentedTabs<PeriodoResumen>
-              ariaLabel="Período del tablero"
+              ariaLabel="Período del resumen"
               value={periodo}
               onChange={setPeriodo}
               items={[
@@ -661,9 +621,26 @@ export default function ResumenPage() {
               type="button"
               disabled={cargando}
               onClick={() => void cargar()}
-              className="press-tactile inline-flex h-10 items-center rounded-sm border border-subtle bg-surface px-3 text-control font-semibold text-heading transition-all duration-150 hover:border-primary hover:text-primary-ink active:scale-[0.98] disabled:opacity-60"
+              aria-label="Actualizar datos"
+              title="Actualizar datos"
+              className="press-tactile inline-flex h-10 w-10 items-center justify-center rounded-sm border border-subtle bg-surface text-heading transition-colors duration-150 hover:border-primary hover:text-primary-ink disabled:opacity-60"
             >
-              {cargando ? "Actualizando…" : "Actualizar"}
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                className={cargando ? "animate-spin" : ""}
+              >
+                <polyline points="23 4 23 10 17 10" />
+                <polyline points="1 20 1 14 7 14" />
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+              </svg>
             </button>
             <ExportarReporteButtons
               path="/reportes/resumen-ejecutivo"
@@ -673,501 +650,567 @@ export default function ResumenPage() {
               labelExcel="Excel"
               onError={(msg) => setError(msg)}
             />
-            {puedeReportar && (
-              <Link
-                href="/incidencias?nuevo=1"
-                className="press-tactile inline-flex h-10 items-center rounded-sm bg-primary px-3.5 text-control font-semibold text-inverse transition-all duration-150 hover:bg-primary-hover active:scale-[0.98]"
-              >
-                + Incidencia
-              </Link>
-            )}
           </>
         }
       />
 
       {error && <InlineAlertBanner message={error} />}
 
-      {/* 1. Banda KPI Principal (4 cifras dominantes) */}
+      {/* 1. Cuatro cifras directas y fáciles de entender */}
       <MetricSummaryBand
         variant="compact"
-        ariaLabel="KPIs principales de Cines Unidos"
+        ariaLabel="Resumen principal del circuito"
         items={kpiCells}
       />
 
-      {/* 2. Insights Ejecutivos Automáticos (lectura inmediata en 1 línea cada uno) */}
-      {insights.length > 0 && (
+      {/* 2. Escenario Gráfico Principal (8 cols) + Mix & Estado Rápido (4 cols) */}
+      <div className="grid items-stretch gap-6 lg:grid-cols-12">
         <section
-          aria-label="Insights clave del período"
-          className="grid gap-3 md:grid-cols-2"
+          aria-label="Gráfico interactivo de ventas"
+          className="flex flex-col rounded-lg border border-subtle bg-surface lg:col-span-8"
         >
-          {insights.map((ins) => (
-            <Link
-              key={ins.id}
-              href={ins.href}
-              className={`group flex items-center justify-between gap-4 rounded-r-md border border-subtle border-l-4 ${INSIGHT_BORDER[ins.tone]} bg-surface px-4 py-3 transition-colors hover:bg-page/70`}
-            >
-              <div className="min-w-0">
-                <p className="text-small font-semibold text-muted">
-                  {ins.categoria}
-                </p>
-                <p className="mt-0.5 text-control font-medium text-heading group-hover:text-primary-ink">
-                  {ins.texto}
-                </p>
-              </div>
-              <span
-                className={`shrink-0 font-mono text-control font-semibold tabular-nums ${INSIGHT_TEXT[ins.tone]}`}
-              >
-                {ins.metrica}
-              </span>
-            </Link>
-          ))}
-        </section>
-      )}
-
-      {/* 3. Mix de Ingresos (barra proporcional única Taquilla vs Caramelería + B2B) */}
-      {canFact && facturacionTotalUsd > 0 && (
-        <section
-          aria-label="Composición de ingresos"
-          className="rounded-lg border border-subtle bg-surface px-5 py-4"
-        >
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <div className="flex items-baseline gap-3">
-              <h2 className="text-section font-semibold text-heading">
-                Composición de ingresos ({periodoLabel})
-              </h2>
-              <span className="font-mono text-small tabular-nums text-muted">
-                Taquilla {fmtUsd(totalTaquillaUsd, 0)} ({pctTaquillaMix.toFixed(1)}%) · Caramelería{" "}
-                {fmtUsd(totalBarraUsd, 0)} ({pctBarraMix.toFixed(1)}%)
-                {totalEventosConfirmadosUsd > 0
-                  ? ` · Eventos B2B confirmados ${fmtUsd(totalEventosConfirmadosUsd, 0)}`
-                  : ""}
-              </span>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-subtle px-5 py-3.5">
+            <div className="inline-flex items-center gap-1 rounded-sm border border-subtle bg-page p-1">
+              {(
+                [
+                  { id: "hora", label: "Por hora" },
+                  { id: "semana", label: "Día a día (L–D)" },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setVistaGrafico(opt.id)}
+                  className={`rounded-sm px-3 py-1.5 text-small font-semibold transition-colors ${
+                    vistaGrafico === opt.id
+                      ? "bg-surface text-heading ring-1 ring-inset ring-subtle"
+                      : "text-muted hover:text-heading"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
             </div>
-            <Link
-              href="/facturacion"
-              className="text-small font-semibold text-primary-ink hover:underline"
-            >
-              Ver detalle →
-            </Link>
+
+            <div className="inline-flex items-center gap-1">
+              {(
+                [
+                  { id: "todo", label: "Todo" },
+                  { id: "taquilla", label: "Taquilla" },
+                  { id: "barra", label: "Caramelería" },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setSerieGrafico(opt.id)}
+                  className={`rounded-sm border px-2.5 py-1 text-small font-medium transition-colors ${
+                    serieGrafico === opt.id
+                      ? "border-primary bg-primary/10 font-semibold text-primary-ink"
+                      : "border-transparent text-muted hover:bg-page hover:text-heading"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="mt-3 flex h-3 w-full overflow-hidden rounded-sm bg-page">
-            <div
-              style={{ width: `${Math.max(2, pctTaquillaMix)}%`, backgroundColor: "var(--color-primary)" }}
-              title={`Taquilla: ${fmtUsd(totalTaquillaUsd, 0)}`}
-            />
-            <div
-              style={{ width: `${Math.max(2, pctBarraMix)}%`, backgroundColor: "var(--color-secondary)" }}
-              title={`Caramelería: ${fmtUsd(totalBarraUsd, 0)}`}
-            />
-          </div>
-          <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-small text-muted">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-sm bg-primary" aria-hidden="true" />
-              <span>Taquilla ({pctTaquillaMix.toFixed(0)}%)</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-sm bg-secondary" aria-hidden="true" />
-              <span>Caramelería ({pctBarraMix.toFixed(0)}%)</span>
-            </span>
-            <span className="font-mono tabular-nums text-heading">
-              SPH Caramelería: <strong>{fmtUsd(sphUsd, 2)}</strong> / boleto
-            </span>
-            {bitacora && safeNum(bitacora.fallas_electricas_count) > 0 && (
-              <span className="text-warning">
-                ● {bitacora.fallas_electricas_count} eventos eléctricos en bitácora
-              </span>
+
+          <div className="flex-1 p-2">
+            {canFact && horariosActivos.length > 0 ? (
+              vistaGrafico === "hora" ? (
+                <HourlyBillingChart
+                  horarios={horariosActivos}
+                  unidadLabel={serieGrafico === "barra" ? "unidades" : "boletos"}
+                  titulo={
+                    serieGrafico === "taquilla"
+                      ? "Ventas de taquilla por hora"
+                      : serieGrafico === "barra"
+                        ? "Ventas de caramelería por hora"
+                        : "Ventas totales por hora"
+                  }
+                  desgloseTitulo="Complejos con mayor venta"
+                  desgloseItems={desgloseTopSedes}
+                />
+              ) : (
+                <WeekdaySalesStrip
+                  dias={diasActivos}
+                  unidadLabel={serieGrafico === "barra" ? "unidades" : "boletos"}
+                  titulo={
+                    serieGrafico === "taquilla"
+                      ? "Taquilla de lunes a domingo"
+                      : serieGrafico === "barra"
+                        ? "Caramelería de lunes a domingo"
+                        : "Ventas de lunes a domingo"
+                  }
+                />
+              )
+            ) : (
+              <div className="flex h-64 items-center justify-center text-body text-muted">
+                {cargando ? "Cargando gráfico de ventas…" : "Sin ventas registradas en este período"}
+              </div>
             )}
           </div>
         </section>
-      )}
 
-      {/* 4. Gráficos Principales: Curva Horaria (7 cols) + Mosaico Semanal L-D (5 cols) */}
-      {canFact && horariosConsolidados.length > 0 && (
-        <div className="grid gap-5 lg:grid-cols-12">
-          <div className="lg:col-span-7">
-            <HourlyBillingChart
-              horarios={horariosConsolidados}
-              unidadLabel="boletos"
-              titulo="Curva de facturación por hora (VET · Taquilla + Barra)"
-              desgloseTitulo="Participación top complejos"
-              desgloseItems={desgloseTopSedes}
-            />
-          </div>
-          <div className="lg:col-span-5">
-            <WeekdaySalesStrip
-              dias={diasConsolidados}
-              unidadLabel="boletos"
-              titulo="Ritmo semanal de ventas (L–D)"
-            />
-          </div>
-        </div>
-      )}
-
-      {/* 5. Rankings Visuales con Barras Proporcionales (3 pilares ejecutivos) */}
-      <div className="grid gap-5 lg:grid-cols-12">
-        {/* Ranking 1: Top Complejos (4 cols) */}
         <section
-          aria-label="Ranking Top Complejos"
-          className="rounded-lg border border-subtle bg-surface p-5 lg:col-span-4"
+          aria-label="Composición de ingresos y pulso diario"
+          className="flex flex-col justify-between gap-5 rounded-lg border border-subtle bg-surface p-5 lg:col-span-4"
         >
-          <div className="flex items-baseline justify-between gap-2 border-b border-subtle pb-3">
-            <div>
-              <h2 className="text-section font-semibold text-heading">Top complejos</h2>
-              <p className="text-small text-muted">Facturación combinada y ocupación</p>
+          <div>
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 className="text-section font-semibold text-heading">De dónde vienen las ventas</h2>
+              <Link
+                href="/facturacion"
+                className="text-small font-semibold text-primary-ink hover:underline"
+              >
+                Detalle
+              </Link>
             </div>
-            <Link href="/facturacion" className="text-small font-semibold text-primary-ink hover:underline">
-              Ver 20
-            </Link>
+            <div className="mt-4">
+              <MixIngresosDonut taquillaUsd={totalTaquillaUsd} barraUsd={totalBarraUsd} />
+            </div>
           </div>
-          {rankingComplejos.length === 0 ? (
-            <p className="py-8 text-small text-muted">Sin ventas registradas en este período.</p>
-          ) : (
-            <ol className="mt-3 space-y-3">
-              {rankingComplejos.map((c, idx) => {
-                const ratio = Math.max(0.05, c.totalUsd / maxComplejoUsd);
-                return (
-                  <li key={c.cine_id}>
-                    <div className="flex items-baseline justify-between gap-2">
-                      <div className="flex min-w-0 items-baseline gap-2">
-                        <span className="font-mono text-small font-semibold text-muted">
-                          {String(idx + 1).padStart(2, "0")}
-                        </span>
-                        <span className="truncate font-semibold text-heading">{c.nombre}</span>
-                      </div>
-                      <span className="shrink-0 font-mono text-control font-semibold tabular-nums text-heading">
-                        {fmtUsdCompact(c.totalUsd)}
-                      </span>
-                    </div>
-                    <div className="mt-1.5 flex items-center gap-2">
-                      <div className="h-1.5 flex-1 overflow-hidden rounded-sm bg-page">
-                        <div
-                          style={{
-                            transform: `scaleX(${ratio})`,
-                            backgroundColor: idx === 0 ? "var(--color-primary)" : "var(--text-heading)",
-                          }}
-                          className="h-full w-full origin-left"
-                        />
-                      </div>
-                      <span className="w-12 shrink-0 text-right font-mono text-[11px] tabular-nums text-muted">
-                        {fmtPct(c.ocupacionPct, 0)}
-                      </span>
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
-          )}
-        </section>
 
-        {/* Ranking 2: Top Películas en Cartelera (4 cols) */}
-        <section
-          aria-label="Ranking Top Películas"
-          className="rounded-lg border border-subtle bg-surface p-5 lg:col-span-4"
-        >
-          <div className="flex items-baseline justify-between gap-2 border-b border-subtle pb-3">
-            <div>
-              <h2 className="text-section font-semibold text-heading">Top películas</h2>
-              <p className="text-small text-muted">Taquilla USD, ocupación y acción</p>
-            </div>
-            <Link href="/cartelera" className="text-small font-semibold text-primary-ink hover:underline">
-              Cartelera
-            </Link>
-          </div>
-          {rankingPeliculas.length === 0 ? (
-            <p className="py-8 text-small text-muted">Sin funciones en este período.</p>
-          ) : (
-            <ol className="mt-3 space-y-3">
-              {rankingPeliculas.map((p, idx) => {
-                const rec = safeNum(p.recaudacion_usd);
-                const ratio = Math.max(0.05, rec / maxPeliculaUsd);
-                const recColor =
-                  p.recomendacion === "mantener_ampliar"
-                    ? "text-success"
-                    : p.recomendacion === "reducir_retirar"
-                      ? "text-danger"
-                      : "text-warning";
-                const recIcon =
-                  p.recomendacion === "mantener_ampliar"
-                    ? "▲"
-                    : p.recomendacion === "reducir_retirar"
-                      ? "▼"
-                      : "◆";
-                return (
-                  <li key={`${p.pelicula_titulo}-${idx}`}>
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="truncate font-semibold text-heading" title={p.pelicula_titulo}>
-                        {p.pelicula_titulo}
-                      </span>
-                      <span className="shrink-0 font-mono text-control font-semibold tabular-nums text-heading">
-                        {fmtUsdCompact(rec)}
-                      </span>
-                    </div>
-                    <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-muted">
-                      <span className="truncate">
-                        {p.formatos.slice(0, 2).join(" · ")} · {fmtInt(p.funciones)} func.
-                      </span>
-                      <span className={`shrink-0 font-mono font-semibold tabular-nums ${recColor}`}>
-                        {recIcon} {fmtPct(p.ocupacion_pct)}
-                      </span>
-                    </div>
-                    <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-sm bg-page">
-                      <div
-                        style={{
-                          transform: `scaleX(${ratio})`,
-                          backgroundColor: idx === 0 ? "var(--color-primary)" : "var(--color-secondary)",
-                        }}
-                        className="h-full w-full origin-left"
-                      />
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
-          )}
-        </section>
+          <div className="border-t border-subtle pt-4">
+            <p className="text-small font-semibold text-heading">Pulso operativo rápido</p>
+            <ul className="mt-2 divide-y divide-subtle">
+              <li className="py-2.5">
+                <Link
+                  href="/incidencias"
+                  className="flex items-center justify-between gap-2 text-control transition-colors hover:text-primary-ink"
+                >
+                  <span className="text-body">Incidencias abiertas</span>
+                  <span
+                    className={`font-mono font-semibold tabular-nums ${
+                      incidencias.length > 0 ? "text-danger" : "text-success"
+                    }`}
+                  >
+                    {incidencias.length === 0 ? "Sin fallas" : incidencias.length}
+                  </span>
+                </Link>
+              </li>
 
-        {/* Ranking 3: Rentabilidad por Formato Oficial VE (4 cols) */}
-        <section
-          aria-label="Ranking de formatos oficiales VE por RevPAS"
-          className="rounded-lg border border-subtle bg-surface p-5 lg:col-span-4"
-        >
-          <div className="flex items-baseline justify-between gap-2 border-b border-subtle pb-3">
-            <div>
-              <h2 className="text-section font-semibold text-heading">Formatos VE · RevPAS</h2>
-              <p className="text-small text-muted">USD por butaca ofrecida vs meta</p>
-            </div>
-            <Link href="/cartelera" className="text-small font-semibold text-primary-ink hover:underline">
-              Metas
-            </Link>
+              <li className="py-2.5">
+                <Link
+                  href="/productos?bajo_stock=1"
+                  className="flex items-center justify-between gap-2 text-control transition-colors hover:text-primary-ink"
+                >
+                  <span className="text-body">Productos por reponer</span>
+                  <span
+                    className={`font-mono font-semibold tabular-nums ${
+                      bajoStock.length > 0 ? "text-warning" : "text-success"
+                    }`}
+                  >
+                    {bajoStock.length === 0 ? "Al día" : bajoStock.length}
+                  </span>
+                </Link>
+              </li>
+
+              {canChecklists && (
+                <li className="py-2.5">
+                  <Link
+                    href="/checklists"
+                    className="flex items-center justify-between gap-2 text-control transition-colors hover:text-primary-ink"
+                  >
+                    <span className="text-body">Checklists completados</span>
+                    <span className="font-mono font-semibold tabular-nums text-heading">
+                      {checklists ? fmtPct(checklistPct, 0) : "—"}
+                    </span>
+                  </Link>
+                </li>
+              )}
+
+              {canEventos && (
+                <li className="py-2.5 last:pb-0">
+                  <Link
+                    href="/eventos"
+                    className="flex items-center justify-between gap-2 text-control transition-colors hover:text-primary-ink"
+                  >
+                    <span className="text-body">Eventos B2B confirmados</span>
+                    <span className="font-mono font-semibold tabular-nums text-heading">
+                      {eventosConfirmados} · {fmtUsdCompact(eventosConfirmadosUsd)}
+                    </span>
+                  </Link>
+                </li>
+              )}
+            </ul>
           </div>
-          {rankingFormatos.length === 0 ? (
-            <p className="py-8 text-small text-muted">Sin datos de formatos en el período.</p>
-          ) : (
-            <ol className="mt-3 space-y-3">
-              {rankingFormatos.map((fmt) => {
-                const rev = safeNum(fmt.revpas_usd);
-                const ratio = Math.max(0.05, rev / maxFormatoRevpas);
-                return (
-                  <li key={fmt.formato}>
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={`inline-flex rounded-sm border px-2 py-0.5 text-[11px] ${formatoBadgeClass(fmt.formato)}`}
-                        >
-                          {fmt.formato}
-                        </span>
-                        <span className="font-mono text-[11px] tabular-nums text-muted">
-                          {fmtPct(fmt.ocupacion_pct, 0)}
-                        </span>
-                      </div>
-                      <div className="flex items-baseline gap-1.5 font-mono tabular-nums">
-                        <span className="text-control font-semibold text-primary-ink">
-                          {fmtUsd(rev, 2)}
-                        </span>
-                        {fmt.cumple_meta_revpas === true && (
-                          <span className="text-[11px] font-semibold text-success" title="Sobre meta">
-                            ▲
-                          </span>
-                        )}
-                        {fmt.cumple_meta_revpas === false && (
-                          <span className="text-[11px] font-semibold text-warning" title="Bajo meta">
-                            ◆
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                    <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-sm bg-page">
-                      <div
-                        style={{
-                          transform: `scaleX(${ratio})`,
-                          backgroundColor:
-                            fmt.cumple_meta_revpas === false
-                              ? "var(--color-warning)"
-                              : "var(--color-primary)",
-                        }}
-                        className="h-full w-full origin-left"
-                      />
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
-          )}
         </section>
       </div>
 
-      {/* 6. Franja Final: Foco de Mermas por Sede (6 cols) + Alertas Prioritarias (6 cols) */}
-      <div className="grid gap-5 lg:grid-cols-12">
-        {canMermas && (
-          <section
-            aria-label="Sedes con mayor variación de merma"
-            className="rounded-lg border border-subtle bg-surface p-5 lg:col-span-6"
-          >
-            <div className="flex items-baseline justify-between gap-2 border-b border-subtle pb-3">
-              <div>
-                <h2 className="text-section font-semibold text-heading">
-                  Foco de mermas y costos (Top 5 desvío)
-                </h2>
-                <p className="text-small text-muted">
-                  Complejos con mayor variación teórico vs. real en barra
-                </p>
-              </div>
-              <Link href="/mermas" className="text-small font-semibold text-primary-ink hover:underline">
-                Auditar mermas →
-              </Link>
+      {/* 3. Rankings Interactivos (7 cols) + Ranking de Formatos VE (5 cols) */}
+      <div className="grid items-start gap-6 lg:grid-cols-12">
+        <section
+          aria-label="Rankings interactivos del circuito"
+          className="overflow-hidden rounded-lg border border-subtle bg-surface lg:col-span-7"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-subtle px-5 py-4">
+            <div>
+              <h2 className="text-section font-semibold text-heading">Rankings</h2>
+              <p className="mt-0.5 text-small text-muted">
+                Pasa el cursor o selecciona una fila para ver el desglose
+              </p>
             </div>
-            {rankingMermas.length === 0 ? (
-              <p className="py-6 text-small text-success">
-                ✓ Todas las sedes dentro de tolerancia de merma.
+            <div className="inline-flex items-center gap-1 rounded-sm border border-subtle bg-page p-1">
+              {(
+                [
+                  { id: "complejos", label: "Complejos" },
+                  { id: "peliculas", label: "Películas" },
+                  ...(canMermas ? ([{ id: "mermas", label: "Mermas" }] as const) : []),
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setTabRanking(opt.id)}
+                  className={`rounded-sm px-3 py-1.5 text-small font-semibold transition-colors ${
+                    tabRanking === opt.id
+                      ? "bg-surface text-heading ring-1 ring-inset ring-subtle"
+                      : "text-muted hover:text-heading"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="p-5">
+            {tabRanking === "complejos" && (
+              <>
+                {rankingComplejos.length === 0 ? (
+                  <p className="py-8 text-center text-body text-muted">
+                    Sin ventas de complejos en este período
+                  </p>
+                ) : (
+                  <ol className="space-y-2">
+                    {rankingComplejos.map((c, idx) => {
+                      const ratio = Math.max(0.05, c.totalUsd / maxComplejoUsd);
+                      const isActive = complejoActivo?.cine_id === c.cine_id;
+                      return (
+                        <li key={c.cine_id}>
+                          <button
+                            type="button"
+                            onMouseEnter={() => setSelectedComplejoId(c.cine_id)}
+                            onFocus={() => setSelectedComplejoId(c.cine_id)}
+                            onClick={() => setSelectedComplejoId(c.cine_id)}
+                            className={`w-full rounded-sm px-3 py-2 text-left transition-colors ${
+                              isActive ? "bg-page" : "hover:bg-page/60"
+                            }`}
+                          >
+                            <div className="flex items-baseline justify-between gap-3">
+                              <div className="flex min-w-0 items-baseline gap-2.5">
+                                <span className="w-5 font-mono text-small font-semibold text-muted">
+                                  {idx + 1}
+                                </span>
+                                <span className="truncate font-semibold text-heading">
+                                  {c.nombre}
+                                </span>
+                                <span className="hidden truncate text-small text-muted sm:inline">
+                                  {c.ciudad}
+                                </span>
+                              </div>
+                              <div className="flex shrink-0 items-baseline gap-3 font-mono tabular-nums">
+                                <span className="text-small text-muted">
+                                  {fmtPct(c.ocupacionPct, 0)} ocup.
+                                </span>
+                                <span className="text-control font-semibold text-heading">
+                                  {fmtUsdCompact(c.totalUsd)}
+                                </span>
+                              </div>
+                            </div>
+                            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-sm bg-page">
+                              <div
+                                style={{
+                                  transform: `scaleX(${ratio})`,
+                                  backgroundColor:
+                                    idx === 0 || isActive
+                                      ? "var(--color-primary)"
+                                      : "var(--text-heading)",
+                                }}
+                                className="h-full w-full origin-left transition-transform duration-200 ease-out"
+                              />
+                            </div>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                )}
+
+                {complejoActivo && (
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-subtle pt-4 text-small">
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+                      <span className="font-semibold text-heading">{complejoActivo.nombre}</span>
+                      <span className="font-mono tabular-nums text-body">
+                        Taquilla {fmtUsdCompact(complejoActivo.taquillaUsd)}
+                      </span>
+                      <span className="font-mono tabular-nums text-body">
+                        Caramelería {fmtUsdCompact(complejoActivo.barraUsd)}
+                      </span>
+                      <span className="font-mono tabular-nums text-muted">
+                        {fmtInt(complejoActivo.boletos)} boletos
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <Link
+                        href={`/productos?cine_id=${complejoActivo.cine_id}`}
+                        className="font-semibold text-heading hover:text-primary-ink"
+                      >
+                        Stock
+                      </Link>
+                      <Link
+                        href={`/turnos?cine_id=${complejoActivo.cine_id}`}
+                        className="font-semibold text-primary-ink hover:underline"
+                      >
+                        Turnos
+                      </Link>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+
+            {tabRanking === "peliculas" && (
+              <>
+                {rankingPeliculas.length === 0 ? (
+                  <p className="py-8 text-center text-body text-muted">
+                    Sin funciones registradas en este período
+                  </p>
+                ) : (
+                  <ol className="space-y-2">
+                    {rankingPeliculas.map((p, idx) => {
+                      const rec = safeNum(p.recaudacion_usd);
+                      const ratio = Math.max(0.05, rec / maxPeliculaUsd);
+                      const isActive = peliculaActiva?.pelicula_titulo === p.pelicula_titulo;
+                      return (
+                        <li key={`${p.pelicula_titulo}-${idx}`}>
+                          <button
+                            type="button"
+                            onMouseEnter={() => setSelectedPelicula(p.pelicula_titulo)}
+                            onFocus={() => setSelectedPelicula(p.pelicula_titulo)}
+                            onClick={() => setSelectedPelicula(p.pelicula_titulo)}
+                            className={`w-full rounded-sm px-3 py-2 text-left transition-colors ${
+                              isActive ? "bg-page" : "hover:bg-page/60"
+                            }`}
+                          >
+                            <div className="flex items-baseline justify-between gap-3">
+                              <div className="flex min-w-0 items-baseline gap-2.5">
+                                <span className="w-5 font-mono text-small font-semibold text-muted">
+                                  {idx + 1}
+                                </span>
+                                <span className="truncate font-semibold text-heading">
+                                  {p.pelicula_titulo}
+                                </span>
+                              </div>
+                              <div className="flex shrink-0 items-baseline gap-3 font-mono tabular-nums">
+                                <span className="text-small text-muted">
+                                  {fmtPct(p.ocupacion_pct, 0)} ocup.
+                                </span>
+                                <span className="text-control font-semibold text-heading">
+                                  {fmtUsdCompact(rec)}
+                                </span>
+                              </div>
+                            </div>
+                            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-sm bg-page">
+                              <div
+                                style={{
+                                  transform: `scaleX(${ratio})`,
+                                  backgroundColor:
+                                    idx === 0 || isActive
+                                      ? "var(--color-primary)"
+                                      : "var(--color-secondary)",
+                                }}
+                                className="h-full w-full origin-left transition-transform duration-200 ease-out"
+                              />
+                            </div>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                )}
+
+                {peliculaActiva && (
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-subtle pt-4 text-small">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                      <span className="font-semibold text-heading">
+                        {peliculaActiva.pelicula_titulo}
+                      </span>
+                      <span className="text-muted">
+                        {peliculaActiva.formatos.join(" · ")}
+                      </span>
+                      <span className="font-mono tabular-nums text-body">
+                        {fmtInt(peliculaActiva.boletos_vendidos)} boletos ·{" "}
+                        {fmtInt(peliculaActiva.funciones)} funciones
+                      </span>
+                    </div>
+                    <Link
+                      href="/cartelera"
+                      className="font-semibold text-primary-ink hover:underline"
+                    >
+                      Ver cartelera
+                    </Link>
+                  </div>
+                )}
+              </>
+            )}
+
+            {tabRanking === "mermas" && (
+              <>
+                {rankingMermas.length === 0 ? (
+                  <p className="py-8 text-center text-body text-success">
+                    Todos los complejos están dentro de la tolerancia de merma
+                  </p>
+                ) : (
+                  <ol className="space-y-3">
+                    {rankingMermas.map((m, idx) => {
+                      const pct = safeNum(m.variacion_pct);
+                      const ratio = Math.max(0.06, Math.abs(pct) / maxMermaPct);
+                      const barColor =
+                        m.estado_semaforo === "critico"
+                          ? "var(--color-danger)"
+                          : m.estado_semaforo === "alerta"
+                            ? "var(--color-warning)"
+                            : "var(--color-success)";
+                      const pctColor =
+                        m.estado_semaforo === "critico"
+                          ? "text-danger"
+                          : m.estado_semaforo === "alerta"
+                            ? "text-warning"
+                            : "text-success";
+                      return (
+                        <li key={m.cine_id} className="px-2">
+                          <div className="flex items-baseline justify-between gap-3">
+                            <div className="flex min-w-0 items-baseline gap-2.5">
+                              <span className="w-5 font-mono text-small font-semibold text-muted">
+                                {idx + 1}
+                              </span>
+                              <span className="truncate font-semibold text-heading">
+                                {m.sede_nombre}
+                              </span>
+                              <span className="text-small text-muted">{m.ciudad}</span>
+                            </div>
+                            <span className={`shrink-0 font-mono text-small font-semibold tabular-nums ${pctColor}`}>
+                              {pct >= 0 ? "+" : ""}
+                              {pct.toFixed(1)}% · {fmtUsd(m.variacion_usd, 0)}
+                            </span>
+                          </div>
+                          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-sm bg-page">
+                            <div
+                              style={{ transform: `scaleX(${ratio})`, backgroundColor: barColor }}
+                              className="h-full w-full origin-left"
+                            />
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                )}
+
+                <div className="mt-4 flex justify-end border-t border-subtle pt-4 text-small">
+                  <Link href="/mermas" className="font-semibold text-primary-ink hover:underline">
+                    Abrir Mermas y Costos
+                  </Link>
+                </div>
+              </>
+            )}
+          </div>
+        </section>
+
+        {/* Ranking de Formatos Oficiales VE (interactivo Ingresos vs Ocupación) */}
+        <section
+          aria-label="Rendimiento por formato oficial Cines Unidos Venezuela"
+          className="overflow-hidden rounded-lg border border-subtle bg-surface lg:col-span-5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-subtle px-5 py-4">
+            <div>
+              <h2 className="text-section font-semibold text-heading">Formatos de sala</h2>
+              <p className="mt-0.5 text-small text-muted">
+                Desempeño por tipo de sala oficial
+              </p>
+            </div>
+            <div className="inline-flex items-center gap-1 rounded-sm border border-subtle bg-page p-1">
+              {(
+                [
+                  { id: "ingresos", label: "Ventas" },
+                  { id: "ocupacion", label: "Ocupación" },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setOrdenFormato(opt.id)}
+                  className={`rounded-sm px-2.5 py-1 text-small font-semibold transition-colors ${
+                    ordenFormato === opt.id
+                      ? "bg-surface text-heading ring-1 ring-inset ring-subtle"
+                      : "text-muted hover:text-heading"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="p-5">
+            {rankingFormatos.length === 0 ? (
+              <p className="py-8 text-center text-body text-muted">
+                Sin funciones registradas en este período
               </p>
             ) : (
-              <ul className="mt-3 space-y-3">
-                {rankingMermas.map((m) => {
-                  const pct = safeNum(m.variacion_pct);
-                  const ratio = Math.max(0.06, Math.min(1, Math.abs(pct) / maxMermaVarPct));
-                  const colorBar =
-                    m.estado_semaforo === "critico"
-                      ? "var(--color-danger)"
-                      : m.estado_semaforo === "alerta"
-                        ? "var(--color-warning)"
-                        : "var(--color-success)";
-                  const textTone =
-                    m.estado_semaforo === "critico"
-                      ? "text-danger"
-                      : m.estado_semaforo === "alerta"
-                        ? "text-warning"
-                        : "text-success";
+              <ol className="space-y-4">
+                {rankingFormatos.map((fmt, idx) => {
+                  const val =
+                    ordenFormato === "ocupacion"
+                      ? safeNum(fmt.ocupacion_pct)
+                      : safeNum(fmt.recaudacion_usd);
+                  const ratio = Math.max(0.06, val / maxFormatoMetric);
                   return (
-                    <li key={m.cine_id}>
+                    <li key={fmt.formato}>
                       <div className="flex items-baseline justify-between gap-2">
-                        <span className="truncate font-semibold text-heading">
-                          {m.sede_nombre}{" "}
-                          <span className="font-normal text-muted">· {m.ciudad}</span>
-                        </span>
-                        <span className={`shrink-0 font-mono text-small font-semibold tabular-nums ${textTone}`}>
-                          {pct >= 0 ? "+" : ""}
-                          {pct.toFixed(2)}% ({fmtUsd(m.variacion_usd, 0)})
+                        <span className="font-semibold text-heading">{fmt.formato}</span>
+                        <span className="font-mono text-control font-semibold tabular-nums text-heading">
+                          {ordenFormato === "ocupacion"
+                            ? fmtPct(fmt.ocupacion_pct)
+                            : fmtUsdCompact(fmt.recaudacion_usd)}
                         </span>
                       </div>
-                      <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-sm bg-page">
+                      <div className="mt-1 flex items-center justify-between gap-2 text-small text-muted">
+                        <span className="font-mono tabular-nums">
+                          {fmtInt(fmt.funciones)} funciones · boleto prom.{" "}
+                          {fmtUsd(fmt.ticket_promedio_usd, 2)}
+                        </span>
+                        <span className="font-mono tabular-nums">
+                          {ordenFormato === "ocupacion"
+                            ? fmtUsdCompact(fmt.recaudacion_usd)
+                            : `${fmtPct(fmt.ocupacion_pct, 0)} ocup.`}
+                        </span>
+                      </div>
+                      <div className="mt-2 h-2 w-full overflow-hidden rounded-sm bg-page">
                         <div
-                          style={{ transform: `scaleX(${ratio})`, backgroundColor: colorBar }}
-                          className="h-full w-full origin-left"
+                          style={{
+                            transform: `scaleX(${ratio})`,
+                            backgroundColor:
+                              idx === 0 ? "var(--color-primary)" : "var(--color-secondary)",
+                          }}
+                          className="h-full w-full origin-left transition-transform duration-200 ease-out"
                         />
                       </div>
                     </li>
                   );
                 })}
-              </ul>
+              </ol>
             )}
-          </section>
-        )}
 
-        <section
-          aria-label="Alertas prioritarias del circuito"
-          className={`rounded-lg border border-subtle bg-surface p-5 ${canMermas ? "lg:col-span-6" : "lg:col-span-12"}`}
-        >
-          <div className="flex items-baseline justify-between gap-2 border-b border-subtle pb-3">
-            <div>
-              <h2 className="text-section font-semibold text-heading">Atención inmediata</h2>
-              <p className="text-small text-muted">
-                {totalAlertas === 0
-                  ? "Sin alertas críticas abiertas"
-                  : `${incidencias.length} incidencias · ${bajoStock.length} bajo stock${
-                      bloqueos403 > 0 ? ` · ${bloqueos403} bloqueos 403` : ""
-                    }`}
-              </p>
-            </div>
-            <div className="flex items-center gap-3 text-small">
-              {canCompras && compras && safeNum(compras.ocs_activas_count) > 0 && (
-                <Link href="/compras" className="font-semibold text-heading hover:text-primary-ink">
-                  {compras.ocs_activas_count} OCs
-                </Link>
-              )}
-              <Link href="/incidencias" className="font-semibold text-primary-ink hover:underline">
-                Ver incidencias
+            <div className="mt-5 flex items-center justify-between border-t border-subtle pt-4 text-small">
+              <span className="text-muted">Formatos oficiales Cines Unidos VE</span>
+              <Link href="/cartelera" className="font-semibold text-primary-ink hover:underline">
+                Ver cartelera
               </Link>
             </div>
           </div>
-
-          {totalAlertas === 0 ? (
-            <p className="py-6 text-small text-success">
-              ✓ Circuito estable: sin incidencias abiertas, quiebres de inventario ni alertas de seguridad.
-            </p>
-          ) : (
-            <ul className="mt-2 divide-y divide-subtle">
-              {incidencias.slice(0, 3).map((inc) => (
-                <li key={`inc-${inc.id}`} className="flex items-center justify-between gap-3 py-2.5">
-                  <div className="min-w-0">
-                    <p className="truncate text-control font-semibold text-heading">
-                      <span className="mr-1.5 text-danger" aria-hidden="true">
-                        ▲
-                      </span>
-                      {salaEtiquetaPorId.get(inc.sala_id) ?? `Sala #${inc.sala_id}`}
-                    </p>
-                    <p className="truncate text-small text-muted" title={inc.descripcion}>
-                      {inc.descripcion}
-                    </p>
-                  </div>
-                  <Link
-                    href={`/incidencias/${inc.id}`}
-                    className="shrink-0 rounded-sm border border-subtle bg-page px-2.5 py-1 text-small font-semibold text-heading hover:border-primary hover:text-primary-ink"
-                  >
-                    Ver
-                  </Link>
-                </li>
-              ))}
-
-              {bajoStock.slice(0, 2).map((prod) => (
-                <li key={`stk-${prod.id}`} className="flex items-center justify-between gap-3 py-2.5">
-                  <div className="min-w-0">
-                    <p className="truncate text-control font-semibold text-heading">
-                      <span className="mr-1.5 text-warning" aria-hidden="true">
-                        ◆
-                      </span>
-                      {prod.nombre}
-                    </p>
-                    <p className="font-mono text-small tabular-nums text-muted">
-                      {prod.cine_id ? `${sedePorId.get(prod.cine_id) ?? "Sede"} · ` : ""}
-                      Stock {prod.stock_actual} / Mín. {prod.stock_minimo}
-                    </p>
-                  </div>
-                  <Link
-                    href={
-                      prod.cine_id
-                        ? `/productos?cine_id=${prod.cine_id}&bajo_stock=1&q=${encodeURIComponent(prod.nombre)}`
-                        : `/productos?bajo_stock=1&q=${encodeURIComponent(prod.nombre)}`
-                    }
-                    className="shrink-0 rounded-sm border border-subtle bg-page px-2.5 py-1 text-small font-semibold text-heading hover:border-primary hover:text-primary-ink"
-                  >
-                    Reponer
-                  </Link>
-                </li>
-              ))}
-
-              {canAuditoria && bloqueos403 > 0 && (
-                <li className="flex items-center justify-between gap-3 py-2.5">
-                  <div className="min-w-0">
-                    <p className="truncate text-control font-semibold text-heading">
-                      <span className="mr-1.5 text-danger" aria-hidden="true">
-                        ✕
-                      </span>
-                      {bloqueos403} accesos bloqueados (403)
-                    </p>
-                    <p className="text-small text-muted">
-                      Revisar detalle e IP en Auditoría del Sistema
-                    </p>
-                  </div>
-                  <Link
-                    href="/auditoria"
-                    className="shrink-0 rounded-sm border border-subtle bg-page px-2.5 py-1 text-small font-semibold text-heading hover:border-primary hover:text-primary-ink"
-                  >
-                    Auditar
-                  </Link>
-                </li>
-              )}
-            </ul>
-          )}
         </section>
       </div>
     </div>
