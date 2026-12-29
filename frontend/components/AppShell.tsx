@@ -32,8 +32,10 @@ function getBreadcrumbModule(pathname: string): string {
   if (pathname.startsWith("/mermas")) return "Mermas y Costos";
   if (pathname.startsWith("/compras")) return "Órdenes de Compra";
   if (pathname.startsWith("/facturacion")) return "Facturación";
+  if (pathname.startsWith("/cartelera")) return "Cartelera y Formatos";
   if (pathname.startsWith("/eventos")) return "Eventos y Salas B2B";
   if (pathname.startsWith("/usuarios")) return "Usuarios y permisos";
+  if (pathname.startsWith("/auditoria")) return "Auditoría del Sistema";
   if (pathname.startsWith("/configuracion")) return "Configuración";
   return "Operaciones";
 }

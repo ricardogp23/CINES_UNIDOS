@@ -12,6 +12,7 @@ export const MODULO_LABEL: Record<string, string> = {
   ordenes: "Órdenes de trabajo",
   preventivo: "Preventivo y Horómetros",
   facturacion: "Facturación",
+  cartelera: "Cartelera y Formatos",
   eventos: "Eventos y Salas B2B",
   productos: "Caramelería",
   movimientos: "Movimientos y Tránsito",
@@ -21,6 +22,7 @@ export const MODULO_LABEL: Record<string, string> = {
   empleados: "Empleados y Disponibilidad",
   ingesta_pos: "Integración POS",
   usuarios: "Usuarios y Permisos",
+  auditoria: "Auditoría (Audit Log)",
   configuracion: "Configuración Maestra",
 };
 
@@ -96,6 +98,7 @@ const TODOS_PERMISOS: Record<string, readonly string[]> = {
   ordenes: ["ver", "generar_preventivas", "asignar_tecnico", "cambiar_estado", "completar"],
   preventivo: ["ver", "registrar_horometro", "crear_equipo", "exportar"],
   facturacion: ["ver", "exportar"],
+  cartelera: ["ver", "programar", "exportar"],
   eventos: ["ver", "crear", "editar", "aprobar", "exportar"],
   productos: ["ver", "crear", "editar", "exportar"],
   movimientos: ["ver", "crear", "aprobar", "reversar", "conteo_fisico", "exportar"],
@@ -105,6 +108,7 @@ const TODOS_PERMISOS: Record<string, readonly string[]> = {
   empleados: ["ver", "crear", "editar", "desactivar", "ver_disponibilidad"],
   ingesta_pos: ["ingestar", "sync"],
   usuarios: ["ver", "admin"],
+  auditoria: ["ver", "exportar"],
   configuracion: ["ver", "admin"],
 };
 
@@ -126,6 +130,7 @@ export const PERMISOS_BASE_ROL: Record<Rol, Record<string, readonly string[]>> =
     ordenes: ["ver", "asignar_tecnico", "cambiar_estado", "completar"],
     preventivo: ["ver"],
     facturacion: ["ver", "exportar"],
+    cartelera: ["ver", "programar", "exportar"],
     eventos: ["ver", "crear", "editar", "exportar"],
     productos: ["ver", "crear", "editar", "exportar"],
     movimientos: ["ver", "crear", "conteo_fisico", "exportar"],
@@ -148,6 +153,7 @@ export const PERMISOS_BASE_ROL: Record<Rol, Record<string, readonly string[]>> =
     ordenes: ["ver", "generar_preventivas", "asignar_tecnico", "cambiar_estado", "completar"],
     preventivo: [],
     facturacion: [],
+    cartelera: ["ver"],
     eventos: ["ver"],
     productos: ["ver"],
     movimientos: ["ver", "crear"],
@@ -214,6 +220,7 @@ export const PERMISOS_BASE_ROL: Record<Rol, Record<string, readonly string[]>> =
     ordenes: ["ver"],
     preventivo: ["ver"],
     facturacion: ["ver", "exportar"],
+    cartelera: ["ver", "exportar"],
     eventos: ["ver", "exportar"],
     productos: ["ver", "exportar"],
     movimientos: ["ver", "exportar"],
@@ -223,6 +230,7 @@ export const PERMISOS_BASE_ROL: Record<Rol, Record<string, readonly string[]>> =
     empleados: ["ver"],
     ingesta_pos: [],
     usuarios: [],
+    auditoria: ["ver", "exportar"],
     configuracion: [],
   },
   comercial_b2b: {
@@ -236,6 +244,7 @@ export const PERMISOS_BASE_ROL: Record<Rol, Record<string, readonly string[]>> =
     ordenes: [],
     preventivo: [],
     facturacion: ["ver"],
+    cartelera: ["ver"],
     eventos: ["ver", "crear", "editar", "aprobar", "exportar"],
     productos: [],
     movimientos: [],

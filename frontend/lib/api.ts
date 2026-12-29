@@ -7,9 +7,11 @@ import type {
   AlmacenOrigenBOM,
   AprovisionarAlmacenesResultado,
   AuditoriaTransitoERP,
+  AuditLogListResponse,
   BitacoraEvento,
   BitacoraResumen,
   CanalNPS,
+  CarteleraRentabilidadResponse,
   CatalogoPermisos,
   CategoriaBitacora,
   CategoriaCircular,
@@ -53,6 +55,7 @@ import type {
   FiltrosProductosParams,
   FiltrosTurnosParams,
   FiltrosUsuariosParams,
+  FuncionProgramadaRead,
   FuncionVista,
   GenerarPreventivasResponse,
   HorometroEquipo,
@@ -87,6 +90,8 @@ import type {
   PrioridadCircular,
   PrioridadIncidencia,
   ProcesarPOSErpResultado,
+  ProgramacionCarteleraResponse,
+  ProgramarFuncionPayload,
   Producto,
   ProductoConsolidadoResponse,
   ProductoCreatePayload,
@@ -1772,5 +1777,125 @@ export const api = {
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
+  },
+
+  // --- Módulo Programación de Cartelera y Rentabilidad por Formato ---
+  obtenerRentabilidadCartelera(params: {
+    fechaDesde?: string;
+    fechaHasta?: string;
+    cineId?: number | null;
+    formato?: string;
+    umbralOcupacionBaja?: number;
+  } = {}): Promise<CarteleraRentabilidadResponse> {
+    const qs = new URLSearchParams();
+    if (params.fechaDesde) qs.set("fecha_desde", params.fechaDesde);
+    if (params.fechaHasta) qs.set("fecha_hasta", params.fechaHasta);
+    if (params.cineId) qs.set("cine_id", String(params.cineId));
+    if (params.formato) qs.set("formato", params.formato);
+    if (params.umbralOcupacionBaja !== undefined) {
+      qs.set("umbral_ocupacion_baja", String(params.umbralOcupacionBaja));
+    }
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return request<CarteleraRentabilidadResponse>(`/cartelera/rentabilidad${suffix}`);
+  },
+
+  obtenerProgramacionCartelera(params: {
+    fecha?: string;
+    cineId?: number | null;
+    formato?: string;
+    pelicula?: string;
+    limit?: number;
+  } = {}): Promise<ProgramacionCarteleraResponse> {
+    const qs = new URLSearchParams();
+    if (params.fecha) qs.set("fecha", params.fecha);
+    if (params.cineId) qs.set("cine_id", String(params.cineId));
+    if (params.formato) qs.set("formato", params.formato);
+    if (params.pelicula) qs.set("pelicula", params.pelicula);
+    if (params.limit) qs.set("limit", String(params.limit));
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return request<ProgramacionCarteleraResponse>(`/cartelera/programacion${suffix}`);
+  },
+
+  programarFuncionCartelera(payload: ProgramarFuncionPayload): Promise<FuncionProgramadaRead> {
+    return request<FuncionProgramadaRead>("/cartelera/funciones", {
+      method: "POST",
+      body: payload,
+    });
+  },
+
+  cambiarEstadoFuncionCartelera(
+    funcionId: number,
+    estado: "programada" | "cancelada",
+  ): Promise<FuncionProgramadaRead> {
+    return request<FuncionProgramadaRead>(`/cartelera/funciones/${funcionId}/estado`, {
+      method: "PATCH",
+      body: { estado },
+    });
+  },
+
+  descargarExcelCartelera(params: {
+    fechaDesde?: string;
+    fechaHasta?: string;
+    cineId?: number | null;
+    formato?: string;
+  } = {}): Promise<void> {
+    return api.descargarArchivoModulo(
+      "/cartelera/export/excel",
+      {
+        fecha_desde: params.fechaDesde,
+        fecha_hasta: params.fechaHasta,
+        cine_id: params.cineId ?? undefined,
+        formato: params.formato,
+      },
+      "cartelera_rentabilidad.xlsx",
+    );
+  },
+
+  // --- Módulo Auditoría del Sistema (Audit Log) ---
+  listarAuditoria(params: {
+    modulo?: string;
+    severidad?: string;
+    usuarioId?: number;
+    cineId?: number | null;
+    fechaDesde?: string;
+    fechaHasta?: string;
+    q?: string;
+    limit?: number;
+    offset?: number;
+  } = {}): Promise<AuditLogListResponse> {
+    const qs = new URLSearchParams();
+    if (params.modulo) qs.set("modulo", params.modulo);
+    if (params.severidad) qs.set("severidad", params.severidad);
+    if (params.usuarioId) qs.set("usuario_id", String(params.usuarioId));
+    if (params.cineId) qs.set("cine_id", String(params.cineId));
+    if (params.fechaDesde) qs.set("fecha_desde", params.fechaDesde);
+    if (params.fechaHasta) qs.set("fecha_hasta", params.fechaHasta);
+    if (params.q) qs.set("q", params.q);
+    if (params.limit !== undefined) qs.set("limit", String(params.limit));
+    if (params.offset !== undefined) qs.set("offset", String(params.offset));
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return request<AuditLogListResponse>(`/auditoria${suffix}`);
+  },
+
+  descargarExcelAuditoria(params: {
+    modulo?: string;
+    severidad?: string;
+    cineId?: number | null;
+    fechaDesde?: string;
+    fechaHasta?: string;
+    q?: string;
+  } = {}): Promise<void> {
+    return api.descargarArchivoModulo(
+      "/auditoria/export/excel",
+      {
+        modulo: params.modulo,
+        severidad: params.severidad,
+        cine_id: params.cineId ?? undefined,
+        fecha_desde: params.fechaDesde,
+        fecha_hasta: params.fechaHasta,
+        q: params.q,
+      },
+      "auditoria_cines_unidos.xlsx",
+    );
   },
 };

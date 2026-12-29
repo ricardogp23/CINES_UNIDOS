@@ -406,3 +406,30 @@ export type {
   TipoReclamo,
   Traslado303Resultado,
 } from "./fases23";
+
+export {
+  FORMATOS_OFICIALES_VE,
+  IDIOMAS_OFICIALES,
+} from "./cartelera";
+export type {
+  CarteleraKpis,
+  CarteleraRentabilidadResponse,
+  DecisionPeliculaItem,
+  FormatoOficialVE,
+  FuncionProgramadaRead,
+  IdiomaOficial,
+  ProgramacionCarteleraResponse,
+  ProgramarFuncionPayload,
+  RecomendacionCartelera,
+  RentabilidadFormatoItem,
+  RentabilidadFranjaItem,
+  RentabilidadSedeItem,
+} from "./cartelera";
+
+export type {
+  AuditLogItem,
+  AuditLogListResponse,
+  AuditLogModuloCount,
+  AuditLogResumen,
+  AuditSeveridad,
+} from "./auditoria";

@@ -1,3 +1,4 @@
+from app.models.auditoria import AuditLogSistema
 from app.models.bitacora import (
     BitacoraElectricaSeguridad,
     CircularAcuse,
@@ -61,6 +62,7 @@ from app.models.reclamos import EncuestaNPS, ReclamoCortesia
 __all__ = [
     "Activo",
     "Almacen",
+    "AuditLogSistema",
     "BitacoraElectricaSeguridad",
     "CategoriaProducto",
     "ChecklistAuditoria",

@@ -184,6 +184,20 @@ const NAV_GROUPS: readonly NavGroup[] = [
         ),
       },
       {
+        href: "/cartelera",
+        label: "Cartelera y Formatos",
+        hint: "Programación, RevPAS y rentabilidad por formato",
+        permission: ["cartelera", "ver"],
+        icon: (
+          <svg {...iconProps}>
+            <rect x="2" y="4" width="20" height="16" rx="2" />
+            <path d="M7 4v16" />
+            <path d="M17 4v16" />
+            <path d="M2 12h20" />
+          </svg>
+        ),
+      },
+      {
         href: "/eventos",
         label: "Eventos y Salas B2B",
         hint: "Alquiler de salas, cotizador, anticipos y orden sede",
@@ -294,6 +308,18 @@ const NAV_GROUPS: readonly NavGroup[] = [
             <circle cx="9" cy="7" r="4" />
             <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
             <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+        ),
+      },
+      {
+        href: "/auditoria",
+        label: "Auditoría",
+        hint: "Bitácora inmutable de acciones y seguridad",
+        permission: ["auditoria", "ver"],
+        icon: (
+          <svg {...iconProps}>
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+            <path d="m9 12 2 2 4-4" />
           </svg>
         ),
       },
