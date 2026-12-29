@@ -79,143 +79,255 @@ function fmtPct(val: unknown, digits = 1): string {
 }
 
 /* ============================================================================
- * Donut Interactivo SVG: Mix Taquilla vs. Caramelería
- * - Hover o clic sobre cada segmento actualiza la cifra central al instante.
+ * 1. Donut Interactivo SVG: Mix Taquilla vs. Caramelería
+ *    - Apilado verticalmente dentro de su columna (cero desborde horizontal).
+ *    - Animación de trazado suave (520ms exp ease-out) al cargar o cambiar período.
+ *    - Clic sincroniza el filtro de serie del gráfico principal.
  * ============================================================================ */
 function MixIngresosDonut({
   taquillaUsd,
   barraUsd,
+  serieActiva,
+  onSelectSerie,
 }: {
   taquillaUsd: number;
   barraUsd: number;
+  serieActiva: SerieGrafico;
+  onSelectSerie: (next: SerieGrafico) => void;
 }) {
-  const [activo, setActivo] = useState<"todo" | "taquilla" | "barra">("todo");
+  const [hovered, setHovered] = useState<SerieGrafico | null>(null);
+  const [drawn, setDrawn] = useState(false);
+
   const total = taquillaUsd + barraUsd;
   const pctTaq = total > 0 ? (taquillaUsd / total) * 100 : 0;
   const pctBar = total > 0 ? (barraUsd / total) * 100 : 0;
 
-  const r = 52;
-  const c = 2 * Math.PI * r;
-  const dashTaq = total > 0 ? (pctTaq / 100) * c : 0;
-  const dashBar = total > 0 ? (pctBar / 100) * c : 0;
+  useEffect(() => {
+    setDrawn(false);
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => setDrawn(true));
+    });
+    return () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+    };
+  }, [taquillaUsd, barraUsd]);
 
-  const centerTitle =
-    activo === "taquilla"
-      ? "Taquilla"
-      : activo === "barra"
-        ? "Caramelería"
-        : "Total";
+  const foco: SerieGrafico = hovered ?? serieActiva;
+
+  // Geometría amplia con margen interno generoso para que la cifra central respire
+  const size = 180;
+  const cx = 90;
+  const cy = 90;
+  const r = 68;
+  const circ = 2 * Math.PI * r;
+  const gap = total > 0 && pctTaq > 2 && pctBar > 2 ? 4 : 0;
+  const lenTaq = drawn && total > 0 ? Math.max(0, (pctTaq / 100) * circ - gap) : 0;
+  const lenBar = drawn && total > 0 ? Math.max(0, (pctBar / 100) * circ - gap) : 0;
+  const offsetBar = -((pctTaq / 100) * circ);
+
+  const centerLabel =
+    foco === "taquilla" ? "Taquilla" : foco === "barra" ? "Caramelería" : "Ventas totales";
   const centerValue =
-    activo === "taquilla"
+    foco === "taquilla"
       ? fmtUsdCompact(taquillaUsd)
-      : activo === "barra"
+      : foco === "barra"
         ? fmtUsdCompact(barraUsd)
         : fmtUsdCompact(total);
   const centerSub =
-    activo === "taquilla"
+    foco === "taquilla"
       ? `${pctTaq.toFixed(0)}% del total`
-      : activo === "barra"
+      : foco === "barra"
         ? `${pctBar.toFixed(0)}% del total`
-        : "Taquilla + Barra";
+        : "Clic para filtrar";
+
+  function toggle(seg: "taquilla" | "barra") {
+    onSelectSerie(serieActiva === seg ? "todo" : seg);
+  }
 
   return (
-    <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="relative flex h-36 w-36 shrink-0 items-center justify-center">
-        <svg viewBox="0 0 132 132" className="h-36 w-36 -rotate-90" aria-hidden="true">
+    <div className="flex flex-col items-center">
+      <div className="relative flex h-44 w-44 items-center justify-center">
+        <svg
+          viewBox={`0 0 ${size} ${size}`}
+          className="h-44 w-44 -rotate-90 overflow-visible"
+          role="img"
+          aria-label={`Distribución de ventas: Taquilla ${pctTaq.toFixed(0)}%, Caramelería ${pctBar.toFixed(0)}%`}
+        >
           <circle
-            cx="66"
-            cy="66"
+            cx={cx}
+            cy={cy}
             r={r}
             fill="none"
             stroke="var(--border-subtle)"
             strokeWidth="14"
+            opacity={0.45}
           />
           {total > 0 && (
             <>
               <circle
-                cx="66"
-                cy="66"
+                cx={cx}
+                cy={cy}
                 r={r}
                 fill="none"
                 stroke="var(--color-primary)"
-                strokeWidth={activo === "taquilla" ? 17 : 14}
-                strokeDasharray={`${dashTaq} ${c}`}
+                strokeWidth={foco === "taquilla" ? 18 : 14}
+                strokeDasharray={`${lenTaq} ${circ}`}
                 strokeDashoffset={0}
-                className="cursor-pointer transition-[stroke-width,opacity] duration-150"
-                opacity={activo === "barra" ? 0.35 : 1}
-                onMouseEnter={() => setActivo("taquilla")}
-                onMouseLeave={() => setActivo("todo")}
-                onClick={() => setActivo((prev) => (prev === "taquilla" ? "todo" : "taquilla"))}
+                opacity={foco === "barra" ? 0.28 : 1}
+                className="cursor-pointer transition-[stroke-dasharray,stroke-width,opacity] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
+                onMouseEnter={() => setHovered("taquilla")}
+                onMouseLeave={() => setHovered(null)}
+                onClick={() => toggle("taquilla")}
               />
               <circle
-                cx="66"
-                cy="66"
+                cx={cx}
+                cy={cy}
                 r={r}
                 fill="none"
                 stroke="var(--color-secondary)"
-                strokeWidth={activo === "barra" ? 17 : 14}
-                strokeDasharray={`${dashBar} ${c}`}
-                strokeDashoffset={-dashTaq}
-                className="cursor-pointer transition-[stroke-width,opacity] duration-150"
-                opacity={activo === "taquilla" ? 0.35 : 1}
-                onMouseEnter={() => setActivo("barra")}
-                onMouseLeave={() => setActivo("todo")}
-                onClick={() => setActivo((prev) => (prev === "barra" ? "todo" : "barra"))}
+                strokeWidth={foco === "barra" ? 18 : 14}
+                strokeDasharray={`${lenBar} ${circ}`}
+                strokeDashoffset={offsetBar}
+                opacity={foco === "taquilla" ? 0.28 : 1}
+                className="cursor-pointer transition-[stroke-dasharray,stroke-width,opacity] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
+                onMouseEnter={() => setHovered("barra")}
+                onMouseLeave={() => setHovered(null)}
+                onClick={() => toggle("barra")}
               />
             </>
           )}
         </svg>
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-          <span className="text-[11px] font-medium text-muted">{centerTitle}</span>
-          <span className="mt-0.5 font-mono text-lg font-semibold leading-none tabular-nums text-heading">
+
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
+          <span className="text-[11px] font-medium text-muted">{centerLabel}</span>
+          <span className="mt-1 font-mono text-xl font-semibold leading-none tabular-nums text-heading">
             {centerValue}
           </span>
           <span className="mt-1 text-[11px] text-muted">{centerSub}</span>
         </div>
       </div>
 
-      <div className="w-full flex-1 space-y-2">
+      {/* Leyenda vertical compacta con ancho 100% contenido — nunca se desborda */}
+      <div className="mt-4 w-full space-y-1.5">
         <button
           type="button"
-          onMouseEnter={() => setActivo("taquilla")}
-          onMouseLeave={() => setActivo("todo")}
-          onClick={() => setActivo((prev) => (prev === "taquilla" ? "todo" : "taquilla"))}
-          className={`flex w-full items-center justify-between gap-2 rounded-sm px-3 py-2 text-left transition-colors ${
-            activo === "taquilla" ? "bg-page" : "hover:bg-page/60"
+          aria-pressed={serieActiva === "taquilla"}
+          onMouseEnter={() => setHovered("taquilla")}
+          onMouseLeave={() => setHovered(null)}
+          onClick={() => toggle("taquilla")}
+          className={`flex w-full min-w-0 items-center justify-between gap-2 rounded-sm border px-3 py-2 text-left transition-colors duration-150 ${
+            serieActiva === "taquilla"
+              ? "border-primary/40 bg-page"
+              : "border-transparent hover:bg-page/70"
           }`}
         >
-          <span className="flex items-center gap-2 text-control font-medium text-heading">
-            <span className="h-2.5 w-2.5 rounded-sm bg-primary" aria-hidden="true" />
-            <span>Taquilla</span>
+          <span className="flex min-w-0 items-center gap-2 text-control font-medium text-heading">
+            <span className="h-2.5 w-2.5 shrink-0 rounded-sm bg-primary" aria-hidden="true" />
+            <span className="truncate">Taquilla</span>
           </span>
-          <span className="font-mono text-control font-semibold tabular-nums text-heading">
-            {fmtUsdCompact(taquillaUsd)}
-            <span className="ml-1.5 text-small font-normal text-muted">
-              {pctTaq.toFixed(0)}%
+          <span className="flex shrink-0 items-baseline gap-2 font-mono tabular-nums">
+            <span className="text-control font-semibold text-heading">
+              {fmtUsdCompact(taquillaUsd)}
             </span>
+            <span className="w-9 text-right text-small text-muted">{pctTaq.toFixed(0)}%</span>
           </span>
         </button>
 
         <button
           type="button"
-          onMouseEnter={() => setActivo("barra")}
-          onMouseLeave={() => setActivo("todo")}
-          onClick={() => setActivo((prev) => (prev === "barra" ? "todo" : "barra"))}
-          className={`flex w-full items-center justify-between gap-2 rounded-sm px-3 py-2 text-left transition-colors ${
-            activo === "barra" ? "bg-page" : "hover:bg-page/60"
+          aria-pressed={serieActiva === "barra"}
+          onMouseEnter={() => setHovered("barra")}
+          onMouseLeave={() => setHovered(null)}
+          onClick={() => toggle("barra")}
+          className={`flex w-full min-w-0 items-center justify-between gap-2 rounded-sm border px-3 py-2 text-left transition-colors duration-150 ${
+            serieActiva === "barra"
+              ? "border-secondary/40 bg-page"
+              : "border-transparent hover:bg-page/70"
           }`}
         >
-          <span className="flex items-center gap-2 text-control font-medium text-heading">
-            <span className="h-2.5 w-2.5 rounded-sm bg-secondary" aria-hidden="true" />
-            <span>Caramelería</span>
+          <span className="flex min-w-0 items-center gap-2 text-control font-medium text-heading">
+            <span className="h-2.5 w-2.5 shrink-0 rounded-sm bg-secondary" aria-hidden="true" />
+            <span className="truncate">Caramelería</span>
           </span>
-          <span className="font-mono text-control font-semibold tabular-nums text-heading">
-            {fmtUsdCompact(barraUsd)}
-            <span className="ml-1.5 text-small font-normal text-muted">
-              {pctBar.toFixed(0)}%
+          <span className="flex shrink-0 items-baseline gap-2 font-mono tabular-nums">
+            <span className="text-control font-semibold text-heading">
+              {fmtUsdCompact(barraUsd)}
             </span>
+            <span className="w-9 text-right text-small text-muted">{pctBar.toFixed(0)}%</span>
           </span>
         </button>
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================================
+ * 2. Visor Cinematográfico de Butacas en Vivo (exclusivo de Resumen hoy)
+ *    - Representa una sala real (pantalla curva arriba + 40 butacas en 4 filas).
+ *    - Reacciona en vivo al pasar el cursor por cualquier formato, complejo o película.
+ * ============================================================================ */
+function CinemaSeatOccupationPreview({
+  titulo,
+  ocupacionPct,
+  detalle,
+}: {
+  titulo: string;
+  ocupacionPct: number;
+  detalle: string;
+}) {
+  const clamped = Math.max(0, Math.min(100, safeNum(ocupacionPct)));
+  const totalSeats = 40;
+  const filledSeats = Math.round((clamped / 100) * totalSeats);
+
+  return (
+    <div className="rounded-md border border-subtle bg-page px-4 py-3.5">
+      <div className="flex items-baseline justify-between gap-2">
+        <div className="min-w-0">
+          <p className="truncate text-small font-semibold text-heading" title={titulo}>
+            {titulo}
+          </p>
+          <p className="truncate text-[11px] text-muted">{detalle}</p>
+        </div>
+        <span className="shrink-0 font-mono text-lg font-semibold leading-none tabular-nums text-primary-ink">
+          {clamped.toFixed(0)}%
+        </span>
+      </div>
+
+      {/* Pantalla curva de cine + 4 filas × 10 butacas */}
+      <div className="mt-3">
+        <svg viewBox="0 0 220 14" className="mx-auto h-3.5 w-full max-w-[240px]" aria-hidden="true">
+          <path
+            d="M 10 11 Q 110 1 210 11"
+            fill="none"
+            stroke="var(--text-muted)"
+            strokeWidth="2"
+            strokeLinecap="round"
+            opacity="0.55"
+          />
+        </svg>
+
+        <div
+          className="mx-auto mt-1 grid max-w-[240px] grid-cols-10 gap-1.5"
+          role="img"
+          aria-label={`Mapa visual de ocupación: ${clamped.toFixed(0)}% de butacas ocupadas`}
+        >
+          {Array.from({ length: totalSeats }).map((_, idx) => {
+            const occupied = idx < filledSeats;
+            return (
+              <span
+                key={idx}
+                style={{
+                  transitionDelay: `${(idx % 10) * 14 + Math.floor(idx / 10) * 20}ms`,
+                  backgroundColor: occupied ? "var(--color-primary)" : "var(--border-subtle)",
+                  opacity: occupied ? 1 : 0.45,
+                }}
+                className="block h-2.5 w-full rounded-t-[3px] rounded-b-[1px] transition-[background-color,opacity,transform] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
+              />
+            );
+          })}
+        </div>
       </div>
     </div>
   );
@@ -233,6 +345,8 @@ export default function ResumenPage() {
   const [ordenFormato, setOrdenFormato] = useState<OrdenFormato>("ingresos");
   const [selectedComplejoId, setSelectedComplejoId] = useState<number | null>(null);
   const [selectedPelicula, setSelectedPelicula] = useState<string | null>(null);
+  const [hoveredFormato, setHoveredFormato] = useState<string | null>(null);
+  const [barsEntered, setBarsEntered] = useState(false);
 
   const { fechaDesde, fechaHasta, periodoLabel } = useMemo(() => {
     if (periodo === "hoy") {
@@ -352,6 +466,19 @@ export default function ResumenPage() {
   useEffect(() => {
     void cargar();
   }, [cargar]);
+
+  // Animación GPU controlada al cambiar de pestaña de ranking o orden de formato
+  useEffect(() => {
+    setBarsEntered(false);
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => setBarsEntered(true));
+    });
+    return () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+    };
+  }, [tabRanking, ordenFormato, periodo, sedeActivaId]);
 
   const sedesActivasCount = useMemo(() => sedes.filter((s) => s.activo).length, [sedes]);
   const salasAfectadas = useMemo(() => new Set(incidencias.map((i) => i.sala_id)).size, [incidencias]);
@@ -514,7 +641,26 @@ export default function ResumenPage() {
     return rankingPeliculas[0] ?? null;
   }, [rankingPeliculas, selectedPelicula]);
 
-  // 4 números claros, sin jerga técnica
+  // Visor cinematográfico de butacas sincronizado al formato en hover o al promedio global
+  const seatPreview = useMemo(() => {
+    if (hoveredFormato) {
+      const f = rankingFormatos.find((x) => x.formato === hoveredFormato);
+      if (f) {
+        return {
+          titulo: `Sala ${f.formato}`,
+          ocupacionPct: safeNum(f.ocupacion_pct),
+          detalle: `${fmtInt(f.boletos_vendidos)} boletos · ${fmtInt(f.funciones)} funciones`,
+        };
+      }
+    }
+    return {
+      titulo: sedeActiva ? `Ocupación en ${sedeActiva.nombre}` : "Ocupación promedio en salas",
+      ocupacionPct,
+      detalle: `${fmtInt(boletosPeriodo)} boletos vendidos (${periodoLabel})`,
+    };
+  }, [hoveredFormato, rankingFormatos, sedeActiva, ocupacionPct, boletosPeriodo, periodoLabel]);
+
+  // 4 números claros y entendibles
   const kpiCells: MetricBandCell[] = useMemo(() => {
     const cells: MetricBandCell[] = [];
     if (canFact) {
@@ -623,7 +769,7 @@ export default function ResumenPage() {
               onClick={() => void cargar()}
               aria-label="Actualizar datos"
               title="Actualizar datos"
-              className="press-tactile inline-flex h-10 w-10 items-center justify-center rounded-sm border border-subtle bg-surface text-heading transition-colors duration-150 hover:border-primary hover:text-primary-ink disabled:opacity-60"
+              className="press-tactile inline-flex h-10 w-10 items-center justify-center rounded-sm border border-subtle bg-surface text-heading transition-colors duration-150 hover:border-primary hover:text-primary-ink active:scale-[0.98] disabled:opacity-60"
             >
               <svg
                 width="16"
@@ -635,7 +781,7 @@ export default function ResumenPage() {
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 aria-hidden="true"
-                className={cargando ? "animate-spin" : ""}
+                className={cargando ? "animate-spin motion-reduce:animate-none" : ""}
               >
                 <polyline points="23 4 23 10 17 10" />
                 <polyline points="1 20 1 14 7 14" />
@@ -656,15 +802,15 @@ export default function ResumenPage() {
 
       {error && <InlineAlertBanner message={error} />}
 
-      {/* 1. Cuatro cifras directas y fáciles de entender */}
+      {/* 1. Cuatro cifras directas */}
       <MetricSummaryBand
         variant="compact"
         ariaLabel="Resumen principal del circuito"
         items={kpiCells}
       />
 
-      {/* 2. Escenario Gráfico Principal (8 cols) + Mix & Estado Rápido (4 cols) */}
-      <div className="grid items-stretch gap-6 lg:grid-cols-12">
+      {/* 2. Escenario Gráfico Principal (8 cols) + Donut Sincronizado & Pulso (4 cols) */}
+      <div className="grid items-start gap-6 lg:grid-cols-12">
         <section
           aria-label="Gráfico interactivo de ventas"
           className="flex flex-col rounded-lg border border-subtle bg-surface lg:col-span-8"
@@ -681,7 +827,7 @@ export default function ResumenPage() {
                   key={opt.id}
                   type="button"
                   onClick={() => setVistaGrafico(opt.id)}
-                  className={`rounded-sm px-3 py-1.5 text-small font-semibold transition-colors ${
+                  className={`rounded-sm px-3 py-1.5 text-small font-semibold transition-colors duration-150 ${
                     vistaGrafico === opt.id
                       ? "bg-surface text-heading ring-1 ring-inset ring-subtle"
                       : "text-muted hover:text-heading"
@@ -704,7 +850,7 @@ export default function ResumenPage() {
                   key={opt.id}
                   type="button"
                   onClick={() => setSerieGrafico(opt.id)}
-                  className={`rounded-sm border px-2.5 py-1 text-small font-medium transition-colors ${
+                  className={`rounded-sm border px-2.5 py-1 text-small font-medium transition-colors duration-150 ${
                     serieGrafico === opt.id
                       ? "border-primary bg-primary/10 font-semibold text-primary-ink"
                       : "border-transparent text-muted hover:bg-page hover:text-heading"
@@ -716,7 +862,7 @@ export default function ResumenPage() {
             </div>
           </div>
 
-          <div className="flex-1 p-2">
+          <div className="p-2">
             {canFact && horariosActivos.length > 0 ? (
               vistaGrafico === "hora" ? (
                 <HourlyBillingChart
@@ -753,22 +899,28 @@ export default function ResumenPage() {
           </div>
         </section>
 
+        {/* Columna derecha: Donut centrado (sin desborde) + Pulso operativo compacto */}
         <section
           aria-label="Composición de ingresos y pulso diario"
-          className="flex flex-col justify-between gap-5 rounded-lg border border-subtle bg-surface p-5 lg:col-span-4"
+          className="space-y-5 overflow-hidden rounded-lg border border-subtle bg-surface p-5 lg:col-span-4"
         >
           <div>
             <div className="flex items-baseline justify-between gap-2">
               <h2 className="text-section font-semibold text-heading">De dónde vienen las ventas</h2>
               <Link
                 href="/facturacion"
-                className="text-small font-semibold text-primary-ink hover:underline"
+                className="shrink-0 text-small font-semibold text-primary-ink hover:underline"
               >
                 Detalle
               </Link>
             </div>
             <div className="mt-4">
-              <MixIngresosDonut taquillaUsd={totalTaquillaUsd} barraUsd={totalBarraUsd} />
+              <MixIngresosDonut
+                taquillaUsd={totalTaquillaUsd}
+                barraUsd={totalBarraUsd}
+                serieActiva={serieGrafico}
+                onSelectSerie={setSerieGrafico}
+              />
             </div>
           </div>
 
@@ -780,9 +932,9 @@ export default function ResumenPage() {
                   href="/incidencias"
                   className="flex items-center justify-between gap-2 text-control transition-colors hover:text-primary-ink"
                 >
-                  <span className="text-body">Incidencias abiertas</span>
+                  <span className="truncate text-body">Incidencias abiertas</span>
                   <span
-                    className={`font-mono font-semibold tabular-nums ${
+                    className={`shrink-0 font-mono font-semibold tabular-nums ${
                       incidencias.length > 0 ? "text-danger" : "text-success"
                     }`}
                   >
@@ -796,9 +948,9 @@ export default function ResumenPage() {
                   href="/productos?bajo_stock=1"
                   className="flex items-center justify-between gap-2 text-control transition-colors hover:text-primary-ink"
                 >
-                  <span className="text-body">Productos por reponer</span>
+                  <span className="truncate text-body">Productos por reponer</span>
                   <span
-                    className={`font-mono font-semibold tabular-nums ${
+                    className={`shrink-0 font-mono font-semibold tabular-nums ${
                       bajoStock.length > 0 ? "text-warning" : "text-success"
                     }`}
                   >
@@ -813,8 +965,8 @@ export default function ResumenPage() {
                     href="/checklists"
                     className="flex items-center justify-between gap-2 text-control transition-colors hover:text-primary-ink"
                   >
-                    <span className="text-body">Checklists completados</span>
-                    <span className="font-mono font-semibold tabular-nums text-heading">
+                    <span className="truncate text-body">Checklists completados</span>
+                    <span className="shrink-0 font-mono font-semibold tabular-nums text-heading">
                       {checklists ? fmtPct(checklistPct, 0) : "—"}
                     </span>
                   </Link>
@@ -827,8 +979,8 @@ export default function ResumenPage() {
                     href="/eventos"
                     className="flex items-center justify-between gap-2 text-control transition-colors hover:text-primary-ink"
                   >
-                    <span className="text-body">Eventos B2B confirmados</span>
-                    <span className="font-mono font-semibold tabular-nums text-heading">
+                    <span className="truncate text-body">Eventos B2B confirmados</span>
+                    <span className="shrink-0 font-mono font-semibold tabular-nums text-heading">
                       {eventosConfirmados} · {fmtUsdCompact(eventosConfirmadosUsd)}
                     </span>
                   </Link>
@@ -839,7 +991,7 @@ export default function ResumenPage() {
         </section>
       </div>
 
-      {/* 3. Rankings Interactivos (7 cols) + Ranking de Formatos VE (5 cols) */}
+      {/* 3. Rankings Interactivos (7 cols) + Visor Cinematográfico & Formatos VE (5 cols) */}
       <div className="grid items-start gap-6 lg:grid-cols-12">
         <section
           aria-label="Rankings interactivos del circuito"
@@ -849,7 +1001,7 @@ export default function ResumenPage() {
             <div>
               <h2 className="text-section font-semibold text-heading">Rankings</h2>
               <p className="mt-0.5 text-small text-muted">
-                Pasa el cursor o selecciona una fila para ver el desglose
+                Selecciona una fila para explorar su desglose
               </p>
             </div>
             <div className="inline-flex items-center gap-1 rounded-sm border border-subtle bg-page p-1">
@@ -864,7 +1016,7 @@ export default function ResumenPage() {
                   key={opt.id}
                   type="button"
                   onClick={() => setTabRanking(opt.id)}
-                  className={`rounded-sm px-3 py-1.5 text-small font-semibold transition-colors ${
+                  className={`rounded-sm px-3 py-1.5 text-small font-semibold transition-colors duration-150 ${
                     tabRanking === opt.id
                       ? "bg-surface text-heading ring-1 ring-inset ring-subtle"
                       : "text-muted hover:text-heading"
@@ -884,7 +1036,7 @@ export default function ResumenPage() {
                     Sin ventas de complejos en este período
                   </p>
                 ) : (
-                  <ol className="space-y-2">
+                  <ol className="space-y-1.5">
                     {rankingComplejos.map((c, idx) => {
                       const ratio = Math.max(0.05, c.totalUsd / maxComplejoUsd);
                       const isActive = complejoActivo?.cine_id === c.cine_id;
@@ -895,7 +1047,7 @@ export default function ResumenPage() {
                             onMouseEnter={() => setSelectedComplejoId(c.cine_id)}
                             onFocus={() => setSelectedComplejoId(c.cine_id)}
                             onClick={() => setSelectedComplejoId(c.cine_id)}
-                            className={`w-full rounded-sm px-3 py-2 text-left transition-colors ${
+                            className={`w-full rounded-sm px-3 py-2 text-left transition-colors duration-150 ${
                               isActive ? "bg-page" : "hover:bg-page/60"
                             }`}
                           >
@@ -923,13 +1075,14 @@ export default function ResumenPage() {
                             <div className="mt-2 h-1.5 w-full overflow-hidden rounded-sm bg-page">
                               <div
                                 style={{
-                                  transform: `scaleX(${ratio})`,
+                                  transform: `scaleX(${barsEntered ? ratio : 0.02})`,
+                                  transitionDelay: `${Math.min(idx * 35, 220)}ms`,
                                   backgroundColor:
                                     idx === 0 || isActive
                                       ? "var(--color-primary)"
                                       : "var(--text-heading)",
                                 }}
-                                className="h-full w-full origin-left transition-transform duration-200 ease-out"
+                                className="h-full w-full origin-left transition-[transform,background-color] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
                               />
                             </div>
                           </button>
@@ -979,7 +1132,7 @@ export default function ResumenPage() {
                     Sin funciones registradas en este período
                   </p>
                 ) : (
-                  <ol className="space-y-2">
+                  <ol className="space-y-1.5">
                     {rankingPeliculas.map((p, idx) => {
                       const rec = safeNum(p.recaudacion_usd);
                       const ratio = Math.max(0.05, rec / maxPeliculaUsd);
@@ -991,7 +1144,7 @@ export default function ResumenPage() {
                             onMouseEnter={() => setSelectedPelicula(p.pelicula_titulo)}
                             onFocus={() => setSelectedPelicula(p.pelicula_titulo)}
                             onClick={() => setSelectedPelicula(p.pelicula_titulo)}
-                            className={`w-full rounded-sm px-3 py-2 text-left transition-colors ${
+                            className={`w-full rounded-sm px-3 py-2 text-left transition-colors duration-150 ${
                               isActive ? "bg-page" : "hover:bg-page/60"
                             }`}
                           >
@@ -1016,13 +1169,14 @@ export default function ResumenPage() {
                             <div className="mt-2 h-1.5 w-full overflow-hidden rounded-sm bg-page">
                               <div
                                 style={{
-                                  transform: `scaleX(${ratio})`,
+                                  transform: `scaleX(${barsEntered ? ratio : 0.02})`,
+                                  transitionDelay: `${Math.min(idx * 35, 220)}ms`,
                                   backgroundColor:
                                     idx === 0 || isActive
                                       ? "var(--color-primary)"
                                       : "var(--color-secondary)",
                                 }}
-                                className="h-full w-full origin-left transition-transform duration-200 ease-out"
+                                className="h-full w-full origin-left transition-[transform,background-color] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
                               />
                             </div>
                           </button>
@@ -1099,8 +1253,12 @@ export default function ResumenPage() {
                           </div>
                           <div className="mt-2 h-1.5 w-full overflow-hidden rounded-sm bg-page">
                             <div
-                              style={{ transform: `scaleX(${ratio})`, backgroundColor: barColor }}
-                              className="h-full w-full origin-left"
+                              style={{
+                                transform: `scaleX(${barsEntered ? ratio : 0.02})`,
+                                transitionDelay: `${Math.min(idx * 35, 220)}ms`,
+                                backgroundColor: barColor,
+                              }}
+                              className="h-full w-full origin-left transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
                             />
                           </div>
                         </li>
@@ -1119,7 +1277,7 @@ export default function ResumenPage() {
           </div>
         </section>
 
-        {/* Ranking de Formatos Oficiales VE (interactivo Ingresos vs Ocupación) */}
+        {/* Formatos Oficiales VE + Visor Cinematográfico Interactivo de Butacas */}
         <section
           aria-label="Rendimiento por formato oficial Cines Unidos Venezuela"
           className="overflow-hidden rounded-lg border border-subtle bg-surface lg:col-span-5"
@@ -1128,7 +1286,7 @@ export default function ResumenPage() {
             <div>
               <h2 className="text-section font-semibold text-heading">Formatos de sala</h2>
               <p className="mt-0.5 text-small text-muted">
-                Desempeño por tipo de sala oficial
+                Pasa el cursor para ver la sala llena
               </p>
             </div>
             <div className="inline-flex items-center gap-1 rounded-sm border border-subtle bg-page p-1">
@@ -1142,7 +1300,7 @@ export default function ResumenPage() {
                   key={opt.id}
                   type="button"
                   onClick={() => setOrdenFormato(opt.id)}
-                  className={`rounded-sm px-2.5 py-1 text-small font-semibold transition-colors ${
+                  className={`rounded-sm px-2.5 py-1 text-small font-semibold transition-colors duration-150 ${
                     ordenFormato === opt.id
                       ? "bg-surface text-heading ring-1 ring-inset ring-subtle"
                       : "text-muted hover:text-heading"
@@ -1154,57 +1312,80 @@ export default function ResumenPage() {
             </div>
           </div>
 
-          <div className="p-5">
+          <div className="space-y-4 p-5">
+            {/* Mapa interactivo de butacas cinematográfico */}
+            <CinemaSeatOccupationPreview
+              titulo={seatPreview.titulo}
+              ocupacionPct={seatPreview.ocupacionPct}
+              detalle={seatPreview.detalle}
+            />
+
             {rankingFormatos.length === 0 ? (
-              <p className="py-8 text-center text-body text-muted">
+              <p className="py-6 text-center text-body text-muted">
                 Sin funciones registradas en este período
               </p>
             ) : (
-              <ol className="space-y-4">
+              <ol className="space-y-1.5">
                 {rankingFormatos.map((fmt, idx) => {
                   const val =
                     ordenFormato === "ocupacion"
                       ? safeNum(fmt.ocupacion_pct)
                       : safeNum(fmt.recaudacion_usd);
                   const ratio = Math.max(0.06, val / maxFormatoMetric);
+                  const isFocused = hoveredFormato === fmt.formato;
                   return (
                     <li key={fmt.formato}>
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="font-semibold text-heading">{fmt.formato}</span>
-                        <span className="font-mono text-control font-semibold tabular-nums text-heading">
-                          {ordenFormato === "ocupacion"
-                            ? fmtPct(fmt.ocupacion_pct)
-                            : fmtUsdCompact(fmt.recaudacion_usd)}
-                        </span>
-                      </div>
-                      <div className="mt-1 flex items-center justify-between gap-2 text-small text-muted">
-                        <span className="font-mono tabular-nums">
-                          {fmtInt(fmt.funciones)} funciones · boleto prom.{" "}
-                          {fmtUsd(fmt.ticket_promedio_usd, 2)}
-                        </span>
-                        <span className="font-mono tabular-nums">
-                          {ordenFormato === "ocupacion"
-                            ? fmtUsdCompact(fmt.recaudacion_usd)
-                            : `${fmtPct(fmt.ocupacion_pct, 0)} ocup.`}
-                        </span>
-                      </div>
-                      <div className="mt-2 h-2 w-full overflow-hidden rounded-sm bg-page">
-                        <div
-                          style={{
-                            transform: `scaleX(${ratio})`,
-                            backgroundColor:
-                              idx === 0 ? "var(--color-primary)" : "var(--color-secondary)",
-                          }}
-                          className="h-full w-full origin-left transition-transform duration-200 ease-out"
-                        />
-                      </div>
+                      <button
+                        type="button"
+                        onMouseEnter={() => setHoveredFormato(fmt.formato)}
+                        onMouseLeave={() => setHoveredFormato(null)}
+                        onFocus={() => setHoveredFormato(fmt.formato)}
+                        onBlur={() => setHoveredFormato(null)}
+                        className={`w-full rounded-sm px-3 py-2 text-left transition-colors duration-150 ${
+                          isFocused ? "bg-page" : "hover:bg-page/60"
+                        }`}
+                      >
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className="truncate font-semibold text-heading">
+                            {fmt.formato}
+                          </span>
+                          <span className="shrink-0 font-mono text-control font-semibold tabular-nums text-heading">
+                            {ordenFormato === "ocupacion"
+                              ? fmtPct(fmt.ocupacion_pct)
+                              : fmtUsdCompact(fmt.recaudacion_usd)}
+                          </span>
+                        </div>
+                        <div className="mt-1 flex items-center justify-between gap-2 text-small text-muted">
+                          <span className="font-mono tabular-nums">
+                            {fmtInt(fmt.funciones)} funciones · {fmtUsd(fmt.ticket_promedio_usd, 2)}/bol.
+                          </span>
+                          <span className="font-mono tabular-nums">
+                            {ordenFormato === "ocupacion"
+                              ? fmtUsdCompact(fmt.recaudacion_usd)
+                              : `${fmtPct(fmt.ocupacion_pct, 0)} ocup.`}
+                          </span>
+                        </div>
+                        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-sm bg-page">
+                          <div
+                            style={{
+                              transform: `scaleX(${barsEntered ? ratio : 0.02})`,
+                              transitionDelay: `${Math.min(idx * 35, 210)}ms`,
+                              backgroundColor:
+                                idx === 0 || isFocused
+                                  ? "var(--color-primary)"
+                                  : "var(--color-secondary)",
+                            }}
+                            className="h-full w-full origin-left transition-[transform,background-color] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
+                          />
+                        </div>
+                      </button>
                     </li>
                   );
                 })}
               </ol>
             )}
 
-            <div className="mt-5 flex items-center justify-between border-t border-subtle pt-4 text-small">
+            <div className="flex items-center justify-between border-t border-subtle pt-4 text-small">
               <span className="text-muted">Formatos oficiales Cines Unidos VE</span>
               <Link href="/cartelera" className="font-semibold text-primary-ink hover:underline">
                 Ver cartelera
