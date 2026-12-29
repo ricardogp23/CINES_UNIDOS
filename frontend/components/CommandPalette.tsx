@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ViewportPortal } from "@/components/ViewportPortal";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
-import { FEATURE_MANTENIMIENTO } from "@/lib/features";
+import { FEATURE_MANTENIMIENTO, FEATURE_RECLAMOS } from "@/lib/features";
 import { ROLES_GESTIONAR_TURNOS } from "@/lib/format";
 import type { Rol } from "@/types";
 
@@ -26,7 +26,11 @@ const ROUTES: readonly Omit<CommandEntry, "id" | "action">[] = [
   { href: "/checklists", label: "Checklist Operativo", group: "Operación", hint: "Auditoría de Apertura 10:30 y Cierre 23:00", permission: ["checklists", "ver"] },
   { href: "/sedes", label: "Sedes", group: "Operación", hint: "Complejos y salas del circuito", permission: ["sedes", "ver"] },
   { href: "/incidencias", label: "Incidencias", group: "Operación", hint: "Reportes y fallas en salas", permission: ["incidencias", "ver"] },
-  { href: "/reclamos", label: "Reclamos y NPS", group: "Operación", hint: "Reembolsos, cortesías y encuestas", permission: ["reclamos", "ver"] },
+  ...(FEATURE_RECLAMOS
+    ? ([
+        { href: "/reclamos", label: "Reclamos y NPS", group: "Operación", hint: "Reembolsos, cortesías y encuestas", permission: ["reclamos", "ver"] },
+      ] as const)
+    : []),
   { href: "/bitacora", label: "Bitácora y Circulares", group: "Operación", hint: "Plantas eléctricas, seguridad y circulares", permission: ["bitacora", "ver"] },
   ...(FEATURE_MANTENIMIENTO
     ? ([

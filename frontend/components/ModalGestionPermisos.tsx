@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { CheckboxPermiso } from "@/components/CheckboxPermiso";
 import { Modal } from "@/components/Modal";
 import { ApiError, api } from "@/lib/api";
+import { isModuloHabilitado } from "@/lib/features";
 import { ROL_LABEL } from "@/lib/format";
 import {
   MODULO_LABEL,
@@ -141,7 +142,9 @@ export function ModalGestionPermisos({
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            {Object.entries(catalogo).map(([modulo, acciones]) => (
+            {Object.entries(catalogo)
+              .filter(([modulo]) => isModuloHabilitado(modulo))
+              .map(([modulo, acciones]) => (
               <fieldset
                 key={modulo}
                 className="rounded-sm border border-subtle bg-surface p-3"

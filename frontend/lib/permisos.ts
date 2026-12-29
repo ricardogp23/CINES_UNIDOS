@@ -1,4 +1,4 @@
-import { FEATURE_MANTENIMIENTO, MODULOS_MANTENIMIENTO } from "@/lib/features";
+import { isModuloHabilitado } from "@/lib/features";
 import type { CatalogoPermisos, PermisoOverride, Rol } from "@/types";
 
 export const MODULO_LABEL: Record<string, string> = {
@@ -288,7 +288,7 @@ export function obtenerPerfilMeta(rol: Rol): PerfilPreconfigurado | undefined {
 export function resumenModulosDeRol(rol: Rol): { modulo: string; label: string; acciones: readonly string[] }[] {
   const mapa = PERMISOS_BASE_ROL[rol] ?? {};
   return Object.entries(mapa)
-    .filter(([modulo, acciones]) => acciones.length > 0 && (FEATURE_MANTENIMIENTO || !MODULOS_MANTENIMIENTO.has(modulo)))
+    .filter(([modulo, acciones]) => acciones.length > 0 && isModuloHabilitado(modulo))
     .map(([modulo, acciones]) => ({
       modulo,
       label: MODULO_LABEL[modulo] ?? modulo,

@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { useAuth } from "@/context/AuthContext";
-import { FEATURE_MANTENIMIENTO } from "@/lib/features";
+import { FEATURE_MANTENIMIENTO, FEATURE_RECLAMOS } from "@/lib/features";
 import { ROLES_GESTIONAR_TURNOS } from "@/lib/format";
 import type { Rol } from "@/types";
 
@@ -425,6 +425,7 @@ export function Sidebar({
     .map((group) => ({
       ...group,
       items: group.items.filter((item) => {
+        if (!FEATURE_RECLAMOS && item.href === "/reclamos") return false;
         if (item.permission) {
           return hasPermission(item.permission[0], item.permission[1]);
         }
