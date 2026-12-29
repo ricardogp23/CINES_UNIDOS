@@ -1,12 +1,15 @@
 import type { ReactNode } from "react";
 
 import { AppShell } from "@/components/AppShell";
+import { MantenimientoGate } from "@/components/MantenimientoGate";
 import { RequireAuth } from "@/components/RequireAuth";
 
 export default function ActivosLayout({ children }: { children: ReactNode }) {
   return (
     <RequireAuth>
-      <AppShell>{children}</AppShell>
+      <MantenimientoGate>
+        <AppShell>{children}</AppShell>
+      </MantenimientoGate>
     </RequireAuth>
   );
 }

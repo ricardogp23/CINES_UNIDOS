@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { useAuth } from "@/context/AuthContext";
+import { FEATURE_MANTENIMIENTO } from "@/lib/features";
 import { ROLES_GESTIONAR_TURNOS } from "@/lib/format";
 import type { Rol } from "@/types";
 
@@ -392,15 +393,19 @@ export function Sidebar({
     setPillRect({ top: nextTop, height: nextHeight, ready: true });
   }, [pathname, isCollapsed]);
 
-  const visibleGroups = NAV_GROUPS.map((group) => ({
-    ...group,
-    items: group.items.filter((item) => {
-      if (item.permission) {
-        return hasPermission(item.permission[0], item.permission[1]);
-      }
-      return !item.roles || hasRole(item.roles);
-    }),
-  })).filter((group) => group.items.length > 0);
+  const visibleGroups = NAV_GROUPS.filter(
+    (group) => FEATURE_MANTENIMIENTO || group.id !== "mantenimiento",
+  )
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => {
+        if (item.permission) {
+          return hasPermission(item.permission[0], item.permission[1]);
+        }
+        return !item.roles || hasRole(item.roles);
+      }),
+    }))
+    .filter((group) => group.items.length > 0);
 
   const sidebarContent = (collapsed: boolean, isDesktop: boolean) => (
     <div className="flex h-full flex-col bg-shell text-shell-text transition-colors duration-150">

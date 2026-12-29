@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ViewportPortal } from "@/components/ViewportPortal";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
+import { FEATURE_MANTENIMIENTO } from "@/lib/features";
 import { ROLES_GESTIONAR_TURNOS } from "@/lib/format";
 import type { Rol } from "@/types";
 
@@ -21,25 +22,29 @@ interface CommandEntry {
 }
 
 const ROUTES: readonly Omit<CommandEntry, "id" | "action">[] = [
-  { href: "/resumen", label: "Resumen hoy", group: "Operación", hint: "Excepciones activas y pulso del circuito" },
-  { href: "/checklists", label: "Checklist Operativo", group: "Operación", hint: "Auditoría de Apertura 10:30 y Cierre 23:00" },
-  { href: "/sedes", label: "Sedes", group: "Operación", hint: "Complejos y salas del circuito" },
-  { href: "/incidencias", label: "Incidencias", group: "Operación", hint: "Reportes y fallas en salas" },
-  { href: "/reclamos", label: "Reclamos y NPS", group: "Operación", hint: "Reembolsos, cortesías y encuestas" },
-  { href: "/bitacora", label: "Bitácora y Circulares", group: "Operación", hint: "Plantas eléctricas, seguridad y circulares" },
-  { href: "/activos", label: "Equipos de sala", group: "Mantenimiento", hint: "Proyectores, sonido y refrigeración" },
-  { href: "/ordenes", label: "Órdenes de mantenimiento", group: "Mantenimiento", hint: "Preventivo y correctivo" },
-  { href: "/preventivo", label: "Preventivo y Horas", group: "Mantenimiento", hint: "Horómetros lámpara/láser y calendario" },
-  { href: "/facturacion", label: "Facturación", group: "Comercial e Inventario", hint: "Taquilla, caramelería, películas e IVA/BCV" },
-  { href: "/eventos", label: "Eventos y Salas B2B", group: "Comercial e Inventario", hint: "Alquiler de salas y presupuestos" },
-  { href: "/productos", label: "Caramelería", group: "Comercial e Inventario", hint: "Catálogo consolidado y stock por sede" },
-  { href: "/movimientos", label: "Movimientos", group: "Comercial e Inventario", hint: "Almacenes, doble partida y tránsito" },
-  { href: "/mermas", label: "Mermas y Costos", group: "Comercial e Inventario", hint: "Costo teórico vs. real y recetas" },
-  { href: "/compras", label: "Compras y OCs", group: "Comercial e Inventario", hint: "Proveedores y órdenes de compra" },
-  { href: "/turnos", label: "Turnos", group: "Personal y admin", hint: "Cuadrante operativo del personal" },
+  { href: "/resumen", label: "Resumen hoy", group: "Operación", hint: "Excepciones activas y pulso del circuito", permission: ["resumen", "ver"] },
+  { href: "/checklists", label: "Checklist Operativo", group: "Operación", hint: "Auditoría de Apertura 10:30 y Cierre 23:00", permission: ["checklists", "ver"] },
+  { href: "/sedes", label: "Sedes", group: "Operación", hint: "Complejos y salas del circuito", permission: ["sedes", "ver"] },
+  { href: "/incidencias", label: "Incidencias", group: "Operación", hint: "Reportes y fallas en salas", permission: ["incidencias", "ver"] },
+  { href: "/reclamos", label: "Reclamos y NPS", group: "Operación", hint: "Reembolsos, cortesías y encuestas", permission: ["reclamos", "ver"] },
+  { href: "/bitacora", label: "Bitácora y Circulares", group: "Operación", hint: "Plantas eléctricas, seguridad y circulares", permission: ["bitacora", "ver"] },
+  ...(FEATURE_MANTENIMIENTO
+    ? ([
+        { href: "/activos", label: "Equipos de sala", group: "Mantenimiento", hint: "Proyectores, sonido y refrigeración", permission: ["activos", "ver"] },
+        { href: "/ordenes", label: "Órdenes de mantenimiento", group: "Mantenimiento", hint: "Preventivo y correctivo", permission: ["ordenes", "ver"] },
+        { href: "/preventivo", label: "Preventivo y Horas", group: "Mantenimiento", hint: "Horómetros lámpara/láser y calendario", permission: ["preventivo", "ver"] },
+      ] as const)
+    : []),
+  { href: "/facturacion", label: "Facturación", group: "Comercial e Inventario", hint: "Taquilla, caramelería, películas e IVA/BCV", permission: ["facturacion", "ver"] },
+  { href: "/eventos", label: "Eventos y Salas B2B", group: "Comercial e Inventario", hint: "Alquiler de salas y presupuestos", permission: ["eventos", "ver"] },
+  { href: "/productos", label: "Caramelería", group: "Comercial e Inventario", hint: "Catálogo consolidado y stock por sede", permission: ["productos", "ver"] },
+  { href: "/movimientos", label: "Movimientos", group: "Comercial e Inventario", hint: "Almacenes, doble partida y tránsito", permission: ["movimientos", "ver"] },
+  { href: "/mermas", label: "Mermas y Costos", group: "Comercial e Inventario", hint: "Costo teórico vs. real y recetas", permission: ["mermas", "ver"] },
+  { href: "/compras", label: "Compras y OCs", group: "Comercial e Inventario", hint: "Proveedores y órdenes de compra", permission: ["compras", "ver"] },
+  { href: "/turnos", label: "Turnos", group: "Personal y admin", hint: "Cuadrante operativo del personal", permission: ["turnos", "ver"] },
   { href: "/disponibilidad", label: "Disponibilidad", group: "Personal y admin", hint: "Personal libre por horario y rol", roles: ROLES_GESTIONAR_TURNOS },
   { href: "/usuarios", label: "Usuarios y permisos", group: "Personal y admin", hint: "Cuentas, roles y permisos", permission: ["usuarios", "admin"] },
-  { href: "/configuracion", label: "Configuración", group: "Personal y admin", hint: "Catálogos de sedes, salas y almacenes", permission: ["usuarios", "admin"] },
+  { href: "/configuracion", label: "Configuración", group: "Personal y admin", hint: "Catálogos de sedes, salas y almacenes", permission: ["configuracion", "admin"] },
 ];
 
 export function CommandPalette({

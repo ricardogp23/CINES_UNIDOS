@@ -10,6 +10,7 @@ import { OdometerNumber, RadialTickGauge } from "@/components/MotionCharts";
 import { useAuth } from "@/context/AuthContext";
 import { useSedeActiva } from "@/context/SedeContext";
 import { api, errorMessage } from "@/lib/api";
+import { FEATURE_MANTENIMIENTO } from "@/lib/features";
 import { ESTADO_ORDEN_LABEL, formatFecha, ROLES_REPORTAR } from "@/lib/format";
 import type { Incidencia, OrdenTrabajo, Producto, Sala } from "@/types";
 
@@ -33,8 +34,12 @@ export default function ResumenPage() {
       const [resSalas, resInc, resOrdPend, resOrdProc, resProd] = await Promise.all([
         api.listarSalas().catch(() => ({ items: [] as Sala[], total: 0 })),
         api.listarIncidencias({ estado: "abierta" }),
-        api.getOrdenes({ estado: "pendiente" }).catch(() => ({ items: [] as OrdenTrabajo[], total: 0 })),
-        api.getOrdenes({ estado: "en_proceso" }).catch(() => ({ items: [] as OrdenTrabajo[], total: 0 })),
+        FEATURE_MANTENIMIENTO
+          ? api.getOrdenes({ estado: "pendiente" }).catch(() => ({ items: [] as OrdenTrabajo[], total: 0 }))
+          : Promise.resolve({ items: [] as OrdenTrabajo[], total: 0 }),
+        FEATURE_MANTENIMIENTO
+          ? api.getOrdenes({ estado: "en_proceso" }).catch(() => ({ items: [] as OrdenTrabajo[], total: 0 }))
+          : Promise.resolve({ items: [] as OrdenTrabajo[], total: 0 }),
         api
           .getProductos({
             cineId: sedeActivaId ?? undefined,
@@ -91,7 +96,7 @@ export default function ResumenPage() {
   );
 
   const totalExcepciones =
-    incidenciasVisibles.length + ordenesActivas.length + bajoStock.length;
+    incidenciasVisibles.length + (FEATURE_MANTENIMIENTO ? ordenesActivas.length : 0) + bajoStock.length;
 
   return (
     <div className="space-y-6">
@@ -100,7 +105,9 @@ export default function ResumenPage() {
         subtitle={
           sedeActiva
             ? `Vista enfocada en ${sedeActiva.nombre} (${sedeActiva.ciudad}) · ${sedeActiva.total_salas} salas operativas.`
-            : `Estado en vivo de ${sedesActivasCount} sedes activas, incidencias abiertas, mantenimiento y caramelería.`
+            : FEATURE_MANTENIMIENTO
+              ? `Estado en vivo de ${sedesActivasCount} sedes activas, incidencias abiertas, mantenimiento y caramelería.`
+              : `Estado en vivo de ${sedesActivasCount} sedes activas, incidencias abiertas y caramelería.`
         }
         actions={
           <>
@@ -152,13 +159,17 @@ export default function ResumenPage() {
             subRight: incidenciasVisibles.length > 0 ? "Activas" : "OK",
             tone: incidenciasVisibles.length > 0 ? "primary" : "success",
           },
-          {
-            label: "Órdenes de mantenimiento",
-            href: "/ordenes",
-            value: cargando ? "—" : <OdometerNumber value={ordenesActivas.length} />,
-            subLeft: `${ordenesPendientes.length} pend., ${ordenesProceso.length} en proceso`,
-            subRight: "Mtto",
-          },
+          ...(FEATURE_MANTENIMIENTO
+            ? [
+                {
+                  label: "Órdenes de mantenimiento",
+                  href: "/ordenes",
+                  value: cargando ? "—" : <OdometerNumber value={ordenesActivas.length} />,
+                  subLeft: `${ordenesPendientes.length} pend., ${ordenesProceso.length} en proceso`,
+                  subRight: "Mtto",
+                },
+              ]
+            : []),
           {
             label: "Caramelería bajo stock",
             href: "/productos",
@@ -171,7 +182,7 @@ export default function ResumenPage() {
             href: "/sedes",
             value: <OdometerNumber value={sedesActivasCount} />,
             subLeft: `de ${sedes.length || 20} sedes`,
-            subRight: `${salas.length || 140} salas`,
+            subRight: `${salas.length} salas`,
             tone: "success",
           },
         ]}
@@ -238,30 +249,31 @@ export default function ResumenPage() {
                 </div>
               ))}
 
-              {ordenesActivas.slice(0, 4).map((ord) => (
-                <div key={`ord-${ord.id}`} className="flex flex-wrap items-start justify-between gap-3 px-5 py-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1 rounded-sm border border-warning bg-page px-2 py-0.5 text-small font-semibold text-warning">
-                        ● Orden #{ord.id}
-                      </span>
-                      <span className="text-small font-medium text-heading">
-                        {ESTADO_ORDEN_LABEL[ord.estado]}
-                      </span>
-                      <span className="font-mono text-small tabular-nums text-muted">
-                        {formatFecha(ord.fecha_programada)}
-                      </span>
+              {FEATURE_MANTENIMIENTO &&
+                ordenesActivas.slice(0, 4).map((ord) => (
+                  <div key={`ord-${ord.id}`} className="flex flex-wrap items-start justify-between gap-3 px-5 py-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1 rounded-sm border border-warning bg-page px-2 py-0.5 text-small font-semibold text-warning">
+                          ● Orden #{ord.id}
+                        </span>
+                        <span className="text-small font-medium text-heading">
+                          {ESTADO_ORDEN_LABEL[ord.estado]}
+                        </span>
+                        <span className="font-mono text-small tabular-nums text-muted">
+                          {formatFecha(ord.fecha_programada)}
+                        </span>
+                      </div>
+                      <p className="mt-1 line-clamp-1 text-body">{ord.descripcion}</p>
                     </div>
-                    <p className="mt-1 line-clamp-1 text-body">{ord.descripcion}</p>
+                    <Link
+                      href="/ordenes"
+                      className="shrink-0 rounded-sm border border-subtle bg-page px-3 py-2 text-small font-semibold text-heading transition-colors hover:border-primary hover:text-primary-ink"
+                    >
+                      Gestionar
+                    </Link>
                   </div>
-                  <Link
-                    href="/ordenes"
-                    className="shrink-0 rounded-sm border border-subtle bg-page px-3 py-2 text-small font-semibold text-heading transition-colors hover:border-primary hover:text-primary-ink"
-                  >
-                    Gestionar
-                  </Link>
-                </div>
-              ))}
+                ))}
 
               {bajoStock.slice(0, 4).map((prod) => (
                 <div key={`prod-${prod.id}`} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
@@ -334,16 +346,31 @@ export default function ResumenPage() {
                     deltaTone: salasAfectadas > 0 ? "danger" : "success",
                     tone: "heading",
                   },
-                  {
-                    id: "cmms",
-                    label: "Mantenimiento al día",
-                    value: Math.max(0, 20 - ordenesPendientes.length),
-                    max: 20,
-                    valueText: `${ordenesActivas.length} OTs`,
-                    deltaText: ordenesPendientes.length > 0 ? `${ordenesPendientes.length} pend.` : "Al día",
-                    deltaTone: ordenesPendientes.length > 0 ? "warning" : "success",
-                    tone: "primary",
-                  },
+                  ...(FEATURE_MANTENIMIENTO
+                    ? [
+                        {
+                          id: "cmms",
+                          label: "Mantenimiento al día",
+                          value: Math.max(0, 20 - ordenesPendientes.length),
+                          max: 20,
+                          valueText: `${ordenesActivas.length} OTs`,
+                          deltaText: ordenesPendientes.length > 0 ? `${ordenesPendientes.length} pend.` : "Al día",
+                          deltaTone: (ordenesPendientes.length > 0 ? "warning" : "success") as "warning" | "success",
+                          tone: "primary" as const,
+                        },
+                      ]
+                    : [
+                        {
+                          id: "stock",
+                          label: "Abastecimiento caramelería",
+                          value: Math.max(0, 20 - Math.min(20, bajoStock.length)),
+                          max: 20,
+                          valueText: bajoStock.length === 0 ? "Óptimo" : `${bajoStock.length} alertas`,
+                          deltaText: bajoStock.length === 0 ? "OK" : "Reponer",
+                          deltaTone: (bajoStock.length > 0 ? "warning" : "success") as "warning" | "success",
+                          tone: "primary" as const,
+                        },
+                      ]),
                 ]}
               />
             );
